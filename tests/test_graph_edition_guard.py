@@ -9,6 +9,7 @@ from __future__ import annotations
 import ast
 import inspect
 import pathlib
+import sys
 
 import runtime_contracts.graph as graph
 from runtime_contracts.graph import PORT_FORBIDDEN_PARAMETERS, PORT_METHODS, TRANSACTION_METHODS, GraphProvider
@@ -66,6 +67,6 @@ def test_the_package_is_additive_and_dependency_free():
                 imports |= {a.name.split(".")[0] for a in node.names}
             elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
                 imports.add(node.module.split(".")[0])
-    stdlib = {"__future__", "dataclasses", "datetime", "decimal", "enum", "inspect", "json", "math", "pathlib", "re",
-              "sys", "threading", "time", "typing"}
+    # Dependency-free means: nothing outside the standard library (the SQLite provider uses ``sqlite3``).
+    stdlib = set(sys.stdlib_module_names) | {"__future__"}
     assert imports <= stdlib, imports - stdlib

@@ -11,7 +11,7 @@ One small port, `GraphProvider`, that a graph backend implements (an edge table 
 engine, an Enterprise authorised graph), and the data a consumer can rely on across all of them: typed edges that
 carry provenance, bounded traversal that says when it was cut short, a statement of how completely the sources were
 extracted, and an identity for the stored graph. The package ships the port, the models, one relation vocabulary, the
-pack schema, and a pure-Python reference provider. It does not ship a storage engine, a planner or an extractor.
+pack schema, a pure-Python reference provider and a durable SQLite provider ([graph-sqlite-provider.md](graph-sqlite-provider.md)). It does not ship a planner or an extractor.
 
 ## What is claimed, and what is not
 
