@@ -48,6 +48,9 @@ class EntityKind(str, Enum):
     ASSET = "asset"; IDENTITY = "identity"; PERMISSION = "permission"; FINDING = "finding"
     INCIDENT = "incident"; DEPLOYMENT = "deployment"; REPOSITORY = "repository"; SERVICE = "service"
     PROPERTY = "property"; VENDOR = "vendor"; PRODUCT = "product"; TASK = "task"; APPROVAL = "approval"
+    # Business objects added for the integration plane (additive).
+    LEAD = "lead"; MESSAGE = "message"; ORDER = "order"; CAMPAIGN = "campaign"; APPOINTMENT = "appointment"
+    CONSENT = "consent"
 
 
 #: Known world event types (free-form for forward compatibility — a new type never forces a contract bump).

@@ -1,0 +1,277 @@
+{
+  "cases": {
+    "channel_vocabulary": {
+      "members": [
+        "app_event",
+        "discord",
+        "email",
+        "instagram",
+        "messenger",
+        "phone",
+        "scheduled",
+        "slack",
+        "sms",
+        "telegram",
+        "web",
+        "whatsapp"
+      ],
+      "why": "sms, instagram, messenger added"
+    },
+    "contact_point_normalisation": {
+      "vectors": {
+        "email:'+1 (415) 555-0100'": null,
+        "email:'00442079460958'": null,
+        "email:'4155550100'": null,
+        "email:'@Pat_Doe'": null,
+        "email:'Pat@Example.ORG '": "email:pat@example.org",
+        "email:'not an address'": null,
+        "handle:'+1 (415) 555-0100'": null,
+        "handle:'00442079460958'": "handle:instagram:00442079460958",
+        "handle:'4155550100'": "handle:instagram:4155550100",
+        "handle:'@Pat_Doe'": "handle:instagram:pat_doe",
+        "handle:'Pat@Example.ORG '": "handle:instagram:pat@example.org",
+        "handle:'not an address'": null,
+        "phone:'+1 (415) 555-0100'": "phone:+14155550100",
+        "phone:'00442079460958'": "phone:+442079460958",
+        "phone:'4155550100'": null,
+        "phone:'@Pat_Doe'": null,
+        "phone:'Pat@Example.ORG '": null,
+        "phone:'not an address'": null
+      },
+      "why": "input -> key (null = refused; no country code is ever guessed)"
+    },
+    "delivery_receipt_hash": {
+      "hash": "rcv1:e1823639f6ff7e1063a52923c2c2d8a5f0bb5104e8a73e27f2b343a1e7e196db",
+      "why": "unchanged shape"
+    },
+    "delivery_status_vocabulary": {
+      "members": [
+        "accepted",
+        "bounced",
+        "complained",
+        "deferred",
+        "delivered",
+        "dropped",
+        "failed",
+        "queued",
+        "read",
+        "sent",
+        "unknown",
+        "unsubscribed"
+      ],
+      "why": "closed vocabulary"
+    },
+    "identity_ignores_provenance_and_extension_order": {
+      "content_hash_differs": true,
+      "same": true,
+      "why": "same facts from another provider, extensions given in another order: same identity"
+    },
+    "identity_record_hash": {
+      "hash": "rcv1:4a040004a2a76f30316ba3d608aa95bc1615b98f3ae3ffe1794147d56d421367",
+      "why": "points and bindings are sorted; confidence is a canonical decimal"
+    },
+    "interaction_event_business_message_hash": {
+      "hash": "rcv1:b3e8935f71e699def05e3e26e258b52b958db6464a75e1d5f560607c5935578f",
+      "why": "the message model with direction, sender, recipients, evidence"
+    },
+    "interaction_event_pre_extension_hash": {
+      "hash": "rcv1:442431dea84f0a1708f3f21dff8e50618357465f42a67ae235139986d5ef9aed",
+      "why": "an event built without the business-message fields has the hash it had before they existed"
+    },
+    "money_canonical_form": {
+      "form": {
+        "amount_minor": 1250,
+        "currency": "USD"
+      },
+      "why": "integer minor units and an upper-case currency"
+    },
+    "object_account": {
+      "content_hash": "rcv1:096e07b79c53c86f438d8c7ab1e325fcde410408fb6e5e5448a1bdca18d46a78",
+      "identity": "rcv1:164f64c51746b1ef13c6c4177af7b1e3d8b4a5608fb13ffdeb1ed84543c1ecb4",
+      "why": "account/-: identity covers the facts, content_hash adds provenance"
+    },
+    "object_appointment": {
+      "content_hash": "rcv1:12431b4c760d3263f129f16b626ab8002ccaceb3e513f4b083e8762becf007d6",
+      "identity": "rcv1:200bfb22ea79fa279ec9d26625972100f89d54fb06a09324b9eeea5ccdc43dd7",
+      "why": "appointment/-: identity covers the facts, content_hash adds provenance"
+    },
+    "object_business_entity": {
+      "content_hash": "rcv1:789deef66a34a3ae6aab917ae17571b96a041eb658424baa6dee8cdbb15c64e8",
+      "identity": "rcv1:2f9e5b71f3c7f007943e074dd2cdaa5ae039d7b3f779ea71702fe4317760deaa",
+      "why": "employee/-: identity covers the facts, content_hash adds provenance"
+    },
+    "object_campaign": {
+      "content_hash": "rcv1:b4d41cf790a21a43264959ae6c8598293619af72ffa1ad8cf2177c23ac5f102b",
+      "identity": "rcv1:a314355e9e900d04f64822996762d127cf8cd15d6130c9f710c0f5b91ad8df98",
+      "why": "campaign/-: identity covers the facts, content_hash adds provenance"
+    },
+    "object_charge": {
+      "content_hash": "rcv1:2af98a369d71c50b54b4ca678bdc393e8c9bc5a14679eef4bf82ef90e4b64deb",
+      "identity": "rcv1:a88230a8ab9fb6a191555c6593b20c2489773fe822aa1cede9258a7fb7efff36",
+      "why": "payment/charge: identity covers the facts, content_hash adds provenance"
+    },
+    "object_contact": {
+      "content_hash": "rcv1:ef7f2c5a584f2c54dbaedb9840b9c37e16cf6160ed6341b61c3679fd53e8ca4e",
+      "identity": "rcv1:681c1d3447a083042250d12fd977b86d6d070d6d6424a1dc0c563f4237de1be4",
+      "why": "contact/-: identity covers the facts, content_hash adds provenance"
+    },
+    "object_customer": {
+      "content_hash": "rcv1:a5e6910f4f048b11e729a4136b0914070ef6cdc43187db60add638502a9b66c0",
+      "identity": "rcv1:5f2de20394f25ad51c935ffb045ab36553f4ebc3de86914417d76bdb9bd4910d",
+      "why": "customer/-: identity covers the facts, content_hash adds provenance"
+    },
+    "object_invoice": {
+      "content_hash": "rcv1:94eb10215a859dc3cff6db5b4ddc4b6674604419c9d69eeddde130540f93fd21",
+      "identity": "rcv1:205cede7a69f4a3901b8832fbbe269681b8758779b6633291c31bac1682408a1",
+      "why": "invoice/-: identity covers the facts, content_hash adds provenance"
+    },
+    "object_invoice_line": {
+      "content_hash": "rcv1:58e605925d729e11b9175bf7ae5325082bc51559102658cd799fc15920a5018f",
+      "identity": "rcv1:bac24731bce1b9502a22c357fe6d5d8530105f8670a9e0fedb8043b6dcaeac65",
+      "why": "invoice/line: identity covers the facts, content_hash adds provenance"
+    },
+    "object_lead": {
+      "content_hash": "rcv1:18796fc29f8a77eea40147c265313028f348444c194aaaab687f8cb0caeb0d1d",
+      "identity": "rcv1:bad0134e92868c7f270abf47479ea1c311383348890982b2ba98f2bbd585d1c2",
+      "why": "lead/-: identity covers the facts, content_hash adds provenance"
+    },
+    "object_opportunity": {
+      "content_hash": "rcv1:a0ecc4881ff01dae36a44bfe411058beab657b16427857d04a046bcfd48f6c16",
+      "identity": "rcv1:1740897abdc5b60f2a5dd5fc12cca5f7a93e36c1799c23bda8a48c6124a37efe",
+      "why": "opportunity/-: identity covers the facts, content_hash adds provenance"
+    },
+    "object_order": {
+      "content_hash": "rcv1:f80b170cdb4278491c2ea72c78706d583d92d5019327c36bfb50e2d1cf9ae19b",
+      "identity": "rcv1:01eeb633ad81a6070340b51adb1379df867f4edcc96070007e7894fb9d312ee6",
+      "why": "order/-: identity covers the facts, content_hash adds provenance"
+    },
+    "object_party_organization": {
+      "content_hash": "rcv1:ebaf15623cdce69238a868cd7789c912404bc32734a00429abd7e5f3957498be",
+      "identity": "rcv1:01094ac2281a56f3f36d22bbcda79b66cbc6eecc0e0f53c9556f981e92c2c5db",
+      "why": "organization/-: identity covers the facts, content_hash adds provenance"
+    },
+    "object_party_person": {
+      "content_hash": "rcv1:a21169289c6a18248a85130cc24013aba5371d8c90ef4b56d451c18dd7d0dc07",
+      "identity": "rcv1:f31bfc30175b423151a095a212c45ac0493409a291c3309402aeea689a78490c",
+      "why": "person/-: identity covers the facts, content_hash adds provenance"
+    },
+    "object_payment": {
+      "content_hash": "rcv1:5d7485e0fe39583375057241d6c23293ebfc0ad0b1cef95dcc55904cf6f2657d",
+      "identity": "rcv1:574f5150e37c8caa001e7253ebdc46e7a41f482e64295ad6b42032531d90a2f7",
+      "why": "payment/-: identity covers the facts, content_hash adds provenance"
+    },
+    "object_receivable": {
+      "content_hash": "rcv1:7fab4dc068964889207003bd0c70a9eaf48431242164b8d5e62e217d38f31158",
+      "identity": "rcv1:e0ad6f89211ebe5daa976e0c1dcb4f2246d387e9972935839771a60571544e7e",
+      "why": "invoice/receivable: identity covers the facts, content_hash adds provenance"
+    },
+    "object_refund": {
+      "content_hash": "rcv1:5d4e4df80e63da13151d0dea8fc3bc68a3838939eec92927a97e9858c51ba664",
+      "identity": "rcv1:c4b58e80938653fd7a709d4617173666735ba694c84075cd13c01635849d6414",
+      "why": "payment/refund: identity covers the facts, content_hash adds provenance"
+    },
+    "object_ticket": {
+      "content_hash": "rcv1:f521088c0d0ae8d544b03095d23464a735b4a42d5cf63704b983437174309a96",
+      "identity": "rcv1:371f50f295156511cba6604b08035abfcadc8798bb5e72d2260c4e6c90d31536",
+      "why": "ticket/-: identity covers the facts, content_hash adds provenance"
+    },
+    "send_receipt_identity": {
+      "hash": "rcv1:389cef31956389a758dd51f1bad74ef70265096b89816429245ace507ddb356d",
+      "to_delivery_receipt": "rcv1:95f7b8f1fac72a30303c7af7808561ae98c8c4df002f4394012459ed5165eafd",
+      "why": "receipt canonical form"
+    },
+    "send_request_identity": {
+      "hash": "rcv1:f5927cf57bd04fd01e53e86b327f33570b2f0ae532d222eda7d2a0d85fbce147",
+      "why": "rcv1 of the canonical form; the recipient is normalised before it is hashed"
+    },
+    "send_status_accepted": {
+      "reconcile": false,
+      "success": true,
+      "suppress": false,
+      "terminal": false,
+      "why": "how a receipt status behaves"
+    },
+    "send_status_bounced": {
+      "reconcile": false,
+      "success": false,
+      "suppress": true,
+      "terminal": true,
+      "why": "how a receipt status behaves"
+    },
+    "send_status_complained": {
+      "reconcile": false,
+      "success": false,
+      "suppress": true,
+      "terminal": true,
+      "why": "how a receipt status behaves"
+    },
+    "send_status_deferred": {
+      "reconcile": false,
+      "success": false,
+      "suppress": false,
+      "terminal": false,
+      "why": "how a receipt status behaves"
+    },
+    "send_status_delivered": {
+      "reconcile": false,
+      "success": true,
+      "suppress": false,
+      "terminal": true,
+      "why": "how a receipt status behaves"
+    },
+    "send_status_dropped": {
+      "reconcile": false,
+      "success": false,
+      "suppress": true,
+      "terminal": true,
+      "why": "how a receipt status behaves"
+    },
+    "send_status_failed": {
+      "reconcile": false,
+      "success": false,
+      "suppress": false,
+      "terminal": true,
+      "why": "how a receipt status behaves"
+    },
+    "send_status_queued": {
+      "reconcile": false,
+      "success": false,
+      "suppress": false,
+      "terminal": false,
+      "why": "how a receipt status behaves"
+    },
+    "send_status_read": {
+      "reconcile": false,
+      "success": true,
+      "suppress": false,
+      "terminal": true,
+      "why": "how a receipt status behaves"
+    },
+    "send_status_sent": {
+      "reconcile": false,
+      "success": true,
+      "suppress": false,
+      "terminal": false,
+      "why": "how a receipt status behaves"
+    },
+    "send_status_unknown": {
+      "reconcile": true,
+      "success": false,
+      "suppress": false,
+      "terminal": false,
+      "why": "how a receipt status behaves"
+    },
+    "send_status_unsubscribed": {
+      "reconcile": false,
+      "success": false,
+      "suppress": true,
+      "terminal": true,
+      "why": "how a receipt status behaves"
+    },
+    "tenant_is_part_of_identity": {
+      "same": false,
+      "why": "the same facts in another tenant are another object"
+    }
+  },
+  "contract_version": "0.3.x"
+}

@@ -171,6 +171,13 @@ production, and a data-use class for each kind of derived data, with learning an
 grant). Opt-in: import `runtime_contracts.integration`; nothing is re-exported at top level and no existing hash,
 schema or golden file changed. See [docs/INTEGRATION_FOUNDATION.md](docs/INTEGRATION_FOUNDATION.md).
 
+**Business contracts (`runtime_contracts/business/`)** — the shared vocabulary of business integrations: the `BusinessObject`
+family (leads, contacts, accounts, opportunities, invoices, payments, tickets, orders, campaigns, appointments) with money in
+integer minor units and typed vendor extensions, `ContactPoint` (email, E.164 phone, channel handle, one normalised key),
+`IdentityRecord`, and a channel-neutral `SendRequest` / `SendReceipt` that generalises the email send. A message is the existing
+`InteractionEvent`, extended additively. Opt-in: import `runtime_contracts.business`; nothing is re-exported at top level and no
+existing hash, schema or golden file changed. See [docs/BUSINESS_CONTRACTS.md](docs/BUSINESS_CONTRACTS.md).
+
 **Bounded decision provider protocol (`protocol/decision_provider.py`)** — the
 shared `decision-provider/v1` request/result contract for rules, compact
 decision models, LLM adapters and learned policies. A provider scores or selects
