@@ -7,6 +7,10 @@ No curated changelog is kept. History:
 - Release rules and what each version number means: [docs/RELEASE_DISCIPLINE.md](docs/RELEASE_DISCIPLINE.md).
 - `git log --oneline v0.3.13..v0.3.14` style ranges give per-release changes.
 
+## Unreleased
+
+- Graph contracts ([docs/graph-contracts.md](docs/graph-contracts.md)): `runtime_contracts.graph` (`GraphProvider` and `GraphTransaction` protocols, `GraphScope` with `session_document` and `user_memory` kinds, provenance-carrying `Edge`, `TraversalRequest` / `TraversalResult` with truncation reasons, per-relation-type coverage, a derived `complete` flag distinct from `exact`, `semantic_verification` fixed to `not_claimed`, `snapshot_id`, named-query specs, `aos.graph-pack/v1`, a unified relation `Vocabulary` with namespaced extensions, and `InMemoryGraphProvider`), `runtime_contracts.testing.graph_conformance` (a reusable conformance suite), `golden/graph.json` and `golden/graph.schema.json`. Additive: no existing schema, hash, golden file or top-level export changes.
+
 ## v0.3.17 (2026-11-10)
 
 - `authz/v1` (`runtime_contracts/authz/`, [docs/AUTHZ_QUALIFICATION.md](docs/AUTHZ_QUALIFICATION.md)): the decision envelope both authorization planes emit (`AuthorizationDecision`, `parse_envelope`, `validate_envelope`, `PolicyReason`, canonical `roles_hash`, `EnvelopeError`), the qualification vocabulary (`Qualification`, `Matrix`, `CaseResult`, `Invariant`, `qualification_to_verdict`, where `UNSUPPORTED` maps to `INDETERMINATE` and never to PASS), and the seven cross-edition invariants with a runner (`run_invariant`, `AuthzAdapter`, `AdapterBlocked`, `Unsupported`, `InvariantFailure`) that drives an implementation through its own enforcement seams rather than a mocked decision. Additive and opt-in: import `runtime_contracts.authz` — `runtime_contracts.__all__` is byte-identical to `v0.3.16`, and no golden file, canonicalization rule or `schema_version` changed.

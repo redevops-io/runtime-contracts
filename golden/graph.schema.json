@@ -1,0 +1,595 @@
+{
+  "$defs": {
+    "Completeness": {
+      "additionalProperties": false,
+      "properties": {
+        "complete": {
+          "type": "boolean"
+        },
+        "coverage": {
+          "items": {
+            "$ref": "#/$defs/CoverageRecord"
+          },
+          "type": "array"
+        },
+        "exhaustive": {
+          "type": "boolean"
+        },
+        "unresolved_seeds": {
+          "items": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "coverage",
+        "exhaustive",
+        "unresolved_seeds",
+        "complete"
+      ],
+      "type": "object"
+    },
+    "CoverageRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "relation_type": {
+          "pattern": "^(core\\.[a-z][a-z0-9_]{0,63}|x-[a-z][a-z0-9]*(-[a-z0-9]+)*\\.[a-z][a-z0-9_]{0,63})$",
+          "type": "string"
+        },
+        "source_id": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "source_version": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "partial",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "source_id",
+        "source_version",
+        "relation_type",
+        "status"
+      ],
+      "type": "object"
+    },
+    "Edge": {
+      "additionalProperties": false,
+      "properties": {
+        "dst": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^rcv1:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "relation_type": {
+          "pattern": "^(core\\.[a-z][a-z0-9_]{0,63}|x-[a-z][a-z0-9]*(-[a-z0-9]+)*\\.[a-z][a-z0-9_]{0,63})$",
+          "type": "string"
+        },
+        "src": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "relation_type",
+        "src",
+        "dst",
+        "provenance"
+      ],
+      "type": "object"
+    },
+    "EvidenceSpan": {
+      "additionalProperties": false,
+      "properties": {
+        "locator": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "quote_hash": {
+          "pattern": "^rcv1:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "locator",
+        "quote_hash"
+      ],
+      "type": "object"
+    },
+    "Extractor": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "rule",
+            "model",
+            "human",
+            "import"
+          ]
+        },
+        "version": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "version"
+      ],
+      "type": "object"
+    },
+    "GraphHit": {
+      "additionalProperties": false,
+      "properties": {
+        "depth": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "node_ref": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "path": {
+          "items": {
+            "pattern": "^rcv1:[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "seed": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "node_ref",
+        "seed",
+        "depth",
+        "path"
+      ],
+      "type": "object"
+    },
+    "Node": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^rcv1:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 500,
+          "type": "string"
+        },
+        "node_type": {
+          "pattern": "^[a-z][a-z0-9_.-]{0,63}$",
+          "type": "string"
+        },
+        "recorded_at": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$",
+          "type": "string"
+        },
+        "ref": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "scope": {
+          "$ref": "#/$defs/ScopeRef"
+        }
+      },
+      "required": [
+        "id",
+        "ref",
+        "node_type",
+        "scope",
+        "recorded_at"
+      ],
+      "type": "object"
+    },
+    "PackManifest": {
+      "additionalProperties": false,
+      "properties": {
+        "counts": {
+          "additionalProperties": false,
+          "properties": {
+            "edges": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "nodes": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "nodes",
+            "edges"
+          ],
+          "type": "object"
+        },
+        "coverage": {
+          "const": "not_transferred"
+        },
+        "digest": {
+          "pattern": "^rcv1:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "relation_types": {
+          "items": {
+            "pattern": "^(core\\.[a-z][a-z0-9_]{0,63}|x-[a-z][a-z0-9]*(-[a-z0-9]+)*\\.[a-z][a-z0-9_]{0,63})$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "schema": {
+          "const": "aos.graph-pack/v1"
+        },
+        "scope": {
+          "$ref": "#/$defs/ScopeRef"
+        },
+        "snapshot_id": {
+          "pattern": "^rcv1:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "trust": {
+          "const": "untrusted_claims"
+        }
+      },
+      "required": [
+        "schema",
+        "scope",
+        "counts",
+        "digest",
+        "relation_types",
+        "snapshot_id",
+        "coverage",
+        "trust"
+      ],
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "pattern": "^(0|1|0\\.[0-9]*[1-9])$",
+          "type": "string"
+        },
+        "content_hash": {
+          "pattern": "^rcv1:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "evidence_span": {
+          "$ref": "#/$defs/EvidenceSpan"
+        },
+        "extractor": {
+          "$ref": "#/$defs/Extractor"
+        },
+        "recorded_at": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$",
+          "type": "string"
+        },
+        "scope": {
+          "$ref": "#/$defs/ScopeRef"
+        },
+        "source_id": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "source_version": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "valid_from": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$",
+          "type": "string"
+        },
+        "valid_to": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "source_version",
+        "content_hash",
+        "evidence_span",
+        "extractor",
+        "confidence",
+        "recorded_at",
+        "scope"
+      ],
+      "type": "object"
+    },
+    "ScopeRef": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "session_document",
+            "user_memory"
+          ]
+        },
+        "subject": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "tenant": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "tenant",
+        "kind",
+        "subject"
+      ],
+      "type": "object"
+    },
+    "TraversalRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$",
+          "type": "string"
+        },
+        "direction": {
+          "enum": [
+            "out",
+            "in",
+            "both"
+          ]
+        },
+        "max_depth": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "max_nodes": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "relation_types": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "seeds": {
+          "items": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array"
+        },
+        "timeout_ms": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "token_budget": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "seeds",
+        "relation_types",
+        "direction",
+        "max_depth",
+        "max_nodes",
+        "timeout_ms"
+      ],
+      "type": "object"
+    },
+    "TraversalResult": {
+      "additionalProperties": false,
+      "properties": {
+        "clamped": {
+          "items": {
+            "enum": [
+              "max_depth",
+              "max_nodes",
+              "timeout_ms"
+            ]
+          },
+          "type": "array"
+        },
+        "completeness": {
+          "$ref": "#/$defs/Completeness"
+        },
+        "edges": {
+          "items": {
+            "$ref": "#/$defs/Edge"
+          },
+          "type": "array"
+        },
+        "effective": {
+          "additionalProperties": false,
+          "properties": {
+            "max_depth": {
+              "maximum": 8,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "max_nodes": {
+              "maximum": 10000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "timeout_ms": {
+              "maximum": 10000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "max_depth",
+            "max_nodes",
+            "timeout_ms"
+          ],
+          "type": "object"
+        },
+        "exact": {
+          "type": "boolean"
+        },
+        "hits": {
+          "items": {
+            "$ref": "#/$defs/GraphHit"
+          },
+          "type": "array"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/$defs/Node"
+          },
+          "type": "array"
+        },
+        "parameters_digest": {
+          "pattern": "^rcv1:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "query_name": {
+          "type": "string"
+        },
+        "scope": {
+          "$ref": "#/$defs/ScopeRef"
+        },
+        "semantic_verification": {
+          "const": "not_claimed"
+        },
+        "snapshot_id": {
+          "pattern": "^rcv1:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "truncation_reasons": {
+          "items": {
+            "enum": [
+              "max_depth",
+              "max_nodes",
+              "max_edges",
+              "timeout",
+              "token_budget"
+            ]
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "scope",
+        "snapshot_id",
+        "hits",
+        "nodes",
+        "edges",
+        "truncated",
+        "exact",
+        "truncation_reasons",
+        "completeness",
+        "effective",
+        "clamped",
+        "semantic_verification"
+      ],
+      "type": "object"
+    },
+    "VocabularyDocument": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "domain": {
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        "schema": {
+          "const": "aos.graph-vocabulary/v1"
+        },
+        "types": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "closure": {
+                "type": "boolean"
+              },
+              "description": {
+                "maxLength": 500,
+                "type": "string"
+              },
+              "directionality": {
+                "enum": [
+                  "directed",
+                  "symmetric"
+                ]
+              },
+              "name": {
+                "pattern": "^x-[a-z][a-z0-9]*(-[a-z0-9]+)*\\.[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "transitive": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "name",
+              "directionality",
+              "transitive",
+              "closure"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "schema",
+        "domain",
+        "types"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://schemas.redevops.io/aos.graph/v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Wire forms of the graph contracts. Structure only; digests are in golden/graph.json.",
+  "title": "aos.graph/v1"
+}

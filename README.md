@@ -66,7 +66,7 @@ only for repositories that are not public and is not demonstrable from this repo
 ## Docs
 
 [STATUS](STATUS.md) · [IMPLEMENTATION_STATUS](IMPLEMENTATION_STATUS.md) · [canonicalization](docs/CANONICALIZATION.md) ·
-[release discipline](docs/RELEASE_DISCIPLINE.md) · [QA contracts](docs/QA_V1.md) · [SECURITY](SECURITY.md) · [CONTRIBUTING](CONTRIBUTING.md) ·
+[release discipline](docs/RELEASE_DISCIPLINE.md) · [QA contracts](docs/QA_V1.md) · [graph contracts](docs/graph-contracts.md) · [SECURITY](SECURITY.md) · [CONTRIBUTING](CONTRIBUTING.md) ·
 [CHANGELOG](CHANGELOG.md)
 
 ---
