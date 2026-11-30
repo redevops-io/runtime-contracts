@@ -7,6 +7,10 @@ No curated changelog is kept. History:
 - Release rules and what each version number means: [docs/RELEASE_DISCIPLINE.md](docs/RELEASE_DISCIPLINE.md).
 - `git log --oneline v0.3.13..v0.3.14` style ranges give per-release changes.
 
+## Unreleased
+
+- `runtime_contracts.integration` ([docs/INTEGRATION_FOUNDATION.md](docs/INTEGRATION_FOUNDATION.md)): `ConsentRecord` (append-only, purpose- and channel-specific, revocable, never inferred), `ConnectivityBinding` (`direct` | `self_hosted` | `managed`, none privileged; credential reference and holder), `ProviderPolicy` (window, template classes, quotas, cost, operations, sandbox/production, data-use classes with learning and training excluded by default) and `StandingGrantTerms` (operations, spend limit, expiry, bound to a binding's authority fingerprint). Additive and opt-in: `runtime_contracts.__all__` and all existing golden files are unchanged. New fixture `golden/integration.json`.
+
 ## v0.3.17 (2026-11-10)
 
 - `authz/v1` (`runtime_contracts/authz/`, [docs/AUTHZ_QUALIFICATION.md](docs/AUTHZ_QUALIFICATION.md)): the decision envelope both authorization planes emit (`AuthorizationDecision`, `parse_envelope`, `validate_envelope`, `PolicyReason`, canonical `roles_hash`, `EnvelopeError`), the qualification vocabulary (`Qualification`, `Matrix`, `CaseResult`, `Invariant`, `qualification_to_verdict`, where `UNSUPPORTED` maps to `INDETERMINATE` and never to PASS), and the seven cross-edition invariants with a runner (`run_invariant`, `AuthzAdapter`, `AdapterBlocked`, `Unsupported`, `InvariantFailure`) that drives an implementation through its own enforcement seams rather than a mocked decision. Additive and opt-in: import `runtime_contracts.authz` — `runtime_contracts.__all__` is byte-identical to `v0.3.16`, and no golden file, canonicalization rule or `schema_version` changed.
