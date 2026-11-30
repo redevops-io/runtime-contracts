@@ -2,12 +2,14 @@
 
 No curated changelog is kept. History:
 
-- Tags: <https://github.com/redevops-io/runtime-contracts/tags> (`v0.1.0-alpha.1..3`, `v0.2.0..v0.2.4`, `v0.3.0..v0.3.17`; never delete or rewrite them).
+- Tags: <https://github.com/redevops-io/runtime-contracts/tags> (`v0.1.0-alpha.1..3`, `v0.2.0..v0.2.4`, `v0.3.0..v0.3.18`; never delete or rewrite them).
 - GitHub releases: none.
 - Release rules and what each version number means: [docs/RELEASE_DISCIPLINE.md](docs/RELEASE_DISCIPLINE.md).
 - `git log --oneline v0.3.13..v0.3.14` style ranges give per-release changes.
 
-## Unreleased
+## v0.3.18 (2026-11-30)
+
+- Additive, opt-in modules only: `runtime_contracts.graph` (with the SQLite provider), `runtime_contracts.integration` and `runtime_contracts.business`; `InteractionEvent`, `DeliveryReceipt` and `ConversationRef` gain optional fields that are omitted from the hash while empty (a test pins the v0.3.17 hashes). No existing export, schema or golden hash changed. Suite on a development machine: 2227 passed, 54 skipped, with 5 `tests/authz_contract` kernel-cell failures that appear only where the AGPL kernel is installed in the same environment; the gate is the clean-environment CI run of the release commit.
 
 - Graph contracts ([docs/graph-contracts.md](docs/graph-contracts.md)): `runtime_contracts.graph` (`GraphProvider` and `GraphTransaction` protocols, `GraphScope` with `session_document` and `user_memory` kinds, provenance-carrying `Edge`, `TraversalRequest` / `TraversalResult` with truncation reasons, per-relation-type coverage, a derived `complete` flag distinct from `exact`, `semantic_verification` fixed to `not_claimed`, `snapshot_id`, named-query specs, `aos.graph-pack/v1`, a unified relation `Vocabulary` with namespaced extensions, and `InMemoryGraphProvider`), `runtime_contracts.testing.graph_conformance` (a reusable conformance suite), `golden/graph.json` and `golden/graph.schema.json`. Additive: no existing schema, hash, golden file or top-level export changes.
 - `runtime_contracts.integration` ([docs/INTEGRATION_FOUNDATION.md](docs/INTEGRATION_FOUNDATION.md)): `ConsentRecord` (append-only, purpose- and channel-specific, revocable, never inferred), `ConnectivityBinding` (`direct` | `self_hosted` | `managed`, none privileged; credential reference and holder), `ProviderPolicy` (window, template classes, quotas, cost, operations, sandbox/production, data-use classes with learning and training excluded by default) and `StandingGrantTerms` (operations, spend limit, expiry, bound to a binding's authority fingerprint). Additive and opt-in: `runtime_contracts.__all__` and all existing golden files are unchanged. New fixture `golden/integration.json`.
