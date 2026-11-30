@@ -28,3 +28,12 @@ def open_provider(name: str, **config: object) -> GraphProvider:
 
 
 register_provider("memory", lambda **cfg: InMemoryGraphProvider(**cfg))
+
+
+def _sqlite_factory(**config: object) -> GraphProvider:
+    """The durable SQLite provider (stdlib only). Imported on first use; needs ``directory=``."""
+    from .sqlite_provider import SqliteGraphProvider
+    return SqliteGraphProvider(**config)  # type: ignore[arg-type]
+
+
+register_provider("sqlite", _sqlite_factory)
