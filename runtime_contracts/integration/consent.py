@@ -7,9 +7,11 @@ Rules the contract enforces (the store that persists records is the implementati
 * A record is **append-only**. Revocation is a new record with ``state=REVOKED``; nothing is edited or deleted, so
   the history (who agreed, when, on what evidence, when they withdrew) stays reconstructible.
 * A grant carries **evidence**: where it came from (``source``) and a pointer to the proof (``evidence_ref``).
-* The record belongs to the **tenant and the subject**, not to a provider. ``captured_via`` names the binding or
-  provider that happened to obtain it, as provenance only; it is not part of the key, so changing the connectivity
-  provider neither copies nor drops consent.
+* The record belongs to the **tenant and the subject**, not to a provider. ``captured_via`` names the binding that
+  obtained it, as provenance; it is not part of the key, so a record is never silently dropped or duplicated when the
+  connectivity provider changes. Whether a grant captured through one binding covers a send through another is the
+  enforcing runtime's policy, not this contract's: ``consent_decision`` answers for the key, and the runtime can
+  compare ``captured_via`` with the binding it is about to use. A revocation is never scoped to a binding.
 * Ordering among records of one key is ``(recorded_at, REVOKED after GRANTED, record_id)``: the latest wins, and at
   the same instant a revocation wins (fail closed).
 """

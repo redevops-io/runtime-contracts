@@ -17,7 +17,7 @@ Key: `(tenant, subject, channel, purpose)`. Fields: `state` (`granted` | `revoke
 
 * Exact-match only. A different channel, a different purpose, another tenant, a missing record, silence and an expired grant all decide *not consented*. Channel and purpose cannot be wildcards.
 * Append-only. A revocation is a new record. The latest record of a key wins; at the same instant a revocation wins.
-* A grant must carry `evidence_ref`. `captured_via` names the binding or provider that obtained it as provenance; it is not part of the key, so changing connectivity provider neither copies nor drops consent.
+* A grant must carry `evidence_ref`. `captured_via` names the binding that obtained it as provenance; it is not part of the key, so a record is never silently dropped or duplicated when the connectivity provider changes. Whether a grant captured through one binding covers a send through another is the enforcing runtime's policy (the reference runtime refuses until an explicit, recorded carry-over); a revocation is never scoped to a binding.
 * An address containing `@` is case-folded in the key, so `A@x.org` cannot dodge an opt-out of `a@x.org`.
 
 ## ConnectivityBinding
