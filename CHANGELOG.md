@@ -9,6 +9,7 @@ No curated changelog is kept. History:
 
 ## Unreleased
 
+- Graph contracts ([docs/graph-contracts.md](docs/graph-contracts.md)): `runtime_contracts.graph` (`GraphProvider` and `GraphTransaction` protocols, `GraphScope` with `session_document` and `user_memory` kinds, provenance-carrying `Edge`, `TraversalRequest` / `TraversalResult` with truncation reasons, per-relation-type coverage, a derived `complete` flag distinct from `exact`, `semantic_verification` fixed to `not_claimed`, `snapshot_id`, named-query specs, `aos.graph-pack/v1`, a unified relation `Vocabulary` with namespaced extensions, and `InMemoryGraphProvider`), `runtime_contracts.testing.graph_conformance` (a reusable conformance suite), `golden/graph.json` and `golden/graph.schema.json`. Additive: no existing schema, hash, golden file or top-level export changes.
 - `runtime_contracts.integration` ([docs/INTEGRATION_FOUNDATION.md](docs/INTEGRATION_FOUNDATION.md)): `ConsentRecord` (append-only, purpose- and channel-specific, revocable, never inferred), `ConnectivityBinding` (`direct` | `self_hosted` | `managed`, none privileged; credential reference and holder), `ProviderPolicy` (window, template classes, quotas, cost, operations, sandbox/production, data-use classes with learning and training excluded by default) and `StandingGrantTerms` (operations, spend limit, expiry, bound to a binding's authority fingerprint). Additive and opt-in: `runtime_contracts.__all__` and all existing golden files are unchanged. New fixture `golden/integration.json`.
 
 ## v0.3.17 (2026-11-10)

@@ -1,0 +1,446 @@
+{
+  "canonicalization": "rcv1",
+  "contract": "aos.graph/v1",
+  "hard_caps": {
+    "max_depth": 8,
+    "max_edges": 50000,
+    "max_nodes": 10000,
+    "max_seeds": 100,
+    "timeout_ms": 10000
+  },
+  "how_to_use": "For each vector, canonicalize `input` under rcv1: the bytes must equal `canonical_json` and the digest must equal `rcv1`. `ids` are the digests of the same identity forms. `relations` lists which ids must be equal and which different. `snapshot` and `pack` show the composite digests. A float is refused; confidence is a decimal string.",
+  "ids": {
+    "edge": "rcv1:eff5f1bbf3856dd9fc83736c66da1dfbc6ceb1d44ae2cc7933e753399695cdbc",
+    "edge_other_confidence": "rcv1:eff5f1bbf3856dd9fc83736c66da1dfbc6ceb1d44ae2cc7933e753399695cdbc",
+    "edge_other_extractor_version": "rcv1:92935b2deecc03817738fcccb30b82e6d240de281c372e38826f16b39a591fc6",
+    "edge_other_quote": "rcv1:0c33a174a32dca392359208634fed08da0e744dec4a6fb546259033ef0e0bd15",
+    "edge_other_recorded_at": "rcv1:eff5f1bbf3856dd9fc83736c66da1dfbc6ceb1d44ae2cc7933e753399695cdbc",
+    "edge_other_scope": "rcv1:e7aba5bb8bc19dc52158b07b3c5b0d8b8303a137a080d6e4b5515f3f5fb0599a",
+    "edge_other_source_version": "rcv1:dafcd7d22efa8146562e8710ca290a17e5c1d2be0393755e76e72f29f89dd583",
+    "edge_other_type": "rcv1:85a1c4b0cfe2692fd01da20dff5a3a1433ff5e935630a9307c447ab122313e12",
+    "edge_reversed": "rcv1:2b0f1985a59489f63803582a3aa2a741a8acf8fda4721286e8a51ff571d50a30",
+    "node": "rcv1:b6dd86ee7c18bbfbf2a23f7e0b71d4c1762b2470aa47ea2e9904827d919f8acc",
+    "quote_hash": "rcv1:578f7de4323d95209b9970bf1ec41ce9f7be0cafc8def9f64f13deaf0efd78de",
+    "scope_key": "rcv1:1f94823bacef3b25e0b51114b8df5402191f61faade4180435f788ac3559b0ea",
+    "symmetric_ab": "rcv1:ede4d292a63875ca10e6a86c10ac7836a03f273c440b4ebb1e62262c090c70fd",
+    "symmetric_ba": "rcv1:ede4d292a63875ca10e6a86c10ac7836a03f273c440b4ebb1e62262c090c70fd"
+  },
+  "pack": {
+    "digest": "rcv1:1bb2d1da5b10be40109215e8a33a5f2dac84683cb5fa649e7c81e3839a885313",
+    "edge_lines": [
+      "{\"dst\":\"definition-owner\",\"id\":\"rcv1:eff5f1bbf3856dd9fc83736c66da1dfbc6ceb1d44ae2cc7933e753399695cdbc\",\"provenance\":{\"confidence\":\"0.9\",\"content_hash\":\"rcv1:1111111111111111111111111111111111111111111111111111111111111111\",\"evidence_span\":{\"locator\":\"section-4.2\",\"quote_hash\":\"rcv1:578f7de4323d95209b9970bf1ec41ce9f7be0cafc8def9f64f13deaf0efd78de\"},\"extractor\":{\"id\":\"notice-rules\",\"kind\":\"rule\",\"version\":\"1\"},\"recorded_at\":\"2026-01-01T00:00:00Z\",\"scope\":{\"kind\":\"session_document\",\"subject\":\"registration-1\",\"tenant\":\"tenant-1\"},\"source_id\":\"contract-7\",\"source_version\":\"v1\"},\"relation_type\":\"core.depends_on\",\"src\":\"clause-4.2\"}"
+    ],
+    "manifest": {
+      "counts": {
+        "edges": 1,
+        "nodes": 2
+      },
+      "coverage": "not_transferred",
+      "digest": "rcv1:1bb2d1da5b10be40109215e8a33a5f2dac84683cb5fa649e7c81e3839a885313",
+      "relation_types": [
+        "core.depends_on"
+      ],
+      "schema": "aos.graph-pack/v1",
+      "scope": {
+        "kind": "session_document",
+        "subject": "registration-1",
+        "tenant": "tenant-1"
+      },
+      "snapshot_id": "rcv1:0b804d803600e21e253698d7fd4e4ae394fded8f2ca53d9cf593b845c31f390b",
+      "trust": "untrusted_claims"
+    },
+    "node_lines": [
+      "{\"id\":\"rcv1:b6dd86ee7c18bbfbf2a23f7e0b71d4c1762b2470aa47ea2e9904827d919f8acc\",\"node_type\":\"section\",\"recorded_at\":\"2026-01-01T00:00:00Z\",\"ref\":\"clause-4.2\",\"scope\":{\"kind\":\"session_document\",\"subject\":\"registration-1\",\"tenant\":\"tenant-1\"}}",
+      "{\"id\":\"rcv1:be5dfbc5b932faa7e58075c56167ba2453c90fd43096bf0defed72f54e28d646\",\"node_type\":\"definition\",\"recorded_at\":\"2026-01-01T00:00:00Z\",\"ref\":\"definition-owner\",\"scope\":{\"kind\":\"session_document\",\"subject\":\"registration-1\",\"tenant\":\"tenant-1\"}}"
+    ]
+  },
+  "relations": {
+    "different": [
+      [
+        "edge",
+        "edge_other_scope"
+      ],
+      [
+        "edge",
+        "edge_other_quote"
+      ],
+      [
+        "edge",
+        "edge_other_extractor_version"
+      ],
+      [
+        "edge",
+        "edge_other_source_version"
+      ],
+      [
+        "edge",
+        "edge_other_type"
+      ],
+      [
+        "edge",
+        "edge_reversed"
+      ]
+    ],
+    "equal": [
+      [
+        "edge",
+        "edge_other_confidence"
+      ],
+      [
+        "edge",
+        "edge_other_recorded_at"
+      ],
+      [
+        "symmetric_ab",
+        "symmetric_ba"
+      ]
+    ]
+  },
+  "snapshot": {
+    "coverage_input": [
+      [
+        "contract-7",
+        "v1",
+        "core.depends_on",
+        "complete"
+      ]
+    ],
+    "edges_input": [
+      [
+        "rcv1:eff5f1bbf3856dd9fc83736c66da1dfbc6ceb1d44ae2cc7933e753399695cdbc",
+        "active"
+      ]
+    ],
+    "empty": "rcv1:3630a142cf4c14b3c94693aac34d3c0a253852186702c3ca99bfa8897c1f7168",
+    "one_edge_one_coverage": "rcv1:0b804d803600e21e253698d7fd4e4ae394fded8f2ca53d9cf593b845c31f390b"
+  },
+  "vectors": [
+    {
+      "canonical_json": "{\"kind\":\"session_document\",\"schema\":\"aos.graph-scope/v1\",\"subject\":\"registration-1\",\"tenant\":\"tenant-1\"}",
+      "id": "scope",
+      "input": {
+        "kind": "session_document",
+        "schema": "aos.graph-scope/v1",
+        "subject": "registration-1",
+        "tenant": "tenant-1"
+      },
+      "rcv1": "rcv1:1f94823bacef3b25e0b51114b8df5402191f61faade4180435f788ac3559b0ea",
+      "sha256_hex": "1f94823bacef3b25e0b51114b8df5402191f61faade4180435f788ac3559b0ea",
+      "why": "a scope is its tenant, kind and subject; retention is not identity"
+    },
+    {
+      "canonical_json": "{\"node_type\":\"section\",\"ref\":\"clause-4.2\",\"schema\":\"aos.graph-node/v1\",\"scope\":{\"kind\":\"session_document\",\"schema\":\"aos.graph-scope/v1\",\"subject\":\"registration-1\",\"tenant\":\"tenant-1\"}}",
+      "id": "node",
+      "input": {
+        "node_type": "section",
+        "ref": "clause-4.2",
+        "schema": "aos.graph-node/v1",
+        "scope": {
+          "kind": "session_document",
+          "schema": "aos.graph-scope/v1",
+          "subject": "registration-1",
+          "tenant": "tenant-1"
+        }
+      },
+      "rcv1": "rcv1:b6dd86ee7c18bbfbf2a23f7e0b71d4c1762b2470aa47ea2e9904827d919f8acc",
+      "sha256_hex": "b6dd86ee7c18bbfbf2a23f7e0b71d4c1762b2470aa47ea2e9904827d919f8acc",
+      "why": "a node is its scope, type and ref; the label is display text"
+    },
+    {
+      "canonical_json": "{\"dst\":\"definition-owner\",\"provenance\":{\"content_hash\":\"rcv1:1111111111111111111111111111111111111111111111111111111111111111\",\"evidence_span\":{\"locator\":\"section-4.2\",\"quote_hash\":\"rcv1:578f7de4323d95209b9970bf1ec41ce9f7be0cafc8def9f64f13deaf0efd78de\"},\"extractor\":{\"id\":\"notice-rules\",\"kind\":\"rule\",\"version\":\"1\"},\"source_id\":\"contract-7\",\"source_version\":\"v1\"},\"relation_type\":\"core.depends_on\",\"schema\":\"aos.graph-edge/v1\",\"scope\":{\"kind\":\"session_document\",\"schema\":\"aos.graph-scope/v1\",\"subject\":\"registration-1\",\"tenant\":\"tenant-1\"},\"src\":\"clause-4.2\"}",
+      "id": "edge",
+      "input": {
+        "dst": "definition-owner",
+        "provenance": {
+          "content_hash": "rcv1:1111111111111111111111111111111111111111111111111111111111111111",
+          "evidence_span": {
+            "locator": "section-4.2",
+            "quote_hash": "rcv1:578f7de4323d95209b9970bf1ec41ce9f7be0cafc8def9f64f13deaf0efd78de"
+          },
+          "extractor": {
+            "id": "notice-rules",
+            "kind": "rule",
+            "version": "1"
+          },
+          "source_id": "contract-7",
+          "source_version": "v1",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "relation_type": "core.depends_on",
+        "schema": "aos.graph-edge/v1",
+        "scope": {
+          "kind": "session_document",
+          "schema": "aos.graph-scope/v1",
+          "subject": "registration-1",
+          "tenant": "tenant-1"
+        },
+        "src": "clause-4.2"
+      },
+      "rcv1": "rcv1:eff5f1bbf3856dd9fc83736c66da1dfbc6ceb1d44ae2cc7933e753399695cdbc",
+      "sha256_hex": "eff5f1bbf3856dd9fc83736c66da1dfbc6ceb1d44ae2cc7933e753399695cdbc",
+      "why": "an edge is its claim and where the claim comes from"
+    },
+    {
+      "canonical_json": "{\"quote\":\"The Contractor shall notify the Owner within ten days.\"}",
+      "id": "quote",
+      "input": {
+        "quote": "The Contractor shall notify the Owner within ten days."
+      },
+      "rcv1": "rcv1:578f7de4323d95209b9970bf1ec41ce9f7be0cafc8def9f64f13deaf0efd78de",
+      "sha256_hex": "578f7de4323d95209b9970bf1ec41ce9f7be0cafc8def9f64f13deaf0efd78de",
+      "why": "a quote is hashed verbatim (NFC)"
+    }
+  ],
+  "vocabulary": {
+    "aliases": {
+      "CALLS": "core.calls",
+      "CONDITION_OF": "core.condition_of",
+      "CONFLICTS_WITH": "core.conflicts_with",
+      "COVERED_BY_TEST": "core.covered_by_test",
+      "CROSS_REFERENCES": "core.cross_references",
+      "DEFINES": "core.defines",
+      "DEPENDS_ON": "core.depends_on",
+      "DERIVED_FROM": "core.derived_from",
+      "DUPLICATES": "core.duplicates",
+      "EXCEPTION_TO": "core.exception_to",
+      "IMPLEMENTS": "core.implements",
+      "INSTANTIATES": "core.instantiates",
+      "REFINES": "core.refines",
+      "SEMANTIC_EFFECT": "core.semantic_effect",
+      "SUPERSEDES": "core.supersedes",
+      "SURVIVES": "core.survives",
+      "TYPE_OF": "core.type_of",
+      "UNKNOWN": "core.unknown",
+      "USES_DEFINED_TERM": "core.uses_defined_term"
+    },
+    "core_types": [
+      {
+        "aliases": [
+          "CALLS"
+        ],
+        "closure": true,
+        "description": "code: subject calls the object",
+        "directionality": "directed",
+        "name": "core.calls",
+        "transitive": false
+      },
+      {
+        "closure": false,
+        "description": "subject (an action or condition) caused the object (a failure)",
+        "directionality": "directed",
+        "name": "core.caused_failure",
+        "transitive": false
+      },
+      {
+        "aliases": [
+          "CONDITION_OF"
+        ],
+        "closure": true,
+        "description": "documents: subject is a condition of the object",
+        "directionality": "directed",
+        "name": "core.condition_of",
+        "transitive": false
+      },
+      {
+        "aliases": [
+          "CONFLICTS_WITH"
+        ],
+        "closure": false,
+        "description": "the two cannot both hold, or two evidences disagree",
+        "directionality": "symmetric",
+        "name": "core.conflicts_with",
+        "transitive": false
+      },
+      {
+        "aliases": [
+          "COVERED_BY_TEST"
+        ],
+        "closure": true,
+        "description": "code: subject is covered by the object (a test)",
+        "directionality": "directed",
+        "name": "core.covered_by_test",
+        "transitive": false
+      },
+      {
+        "aliases": [
+          "CROSS_REFERENCES"
+        ],
+        "closure": true,
+        "description": "documents: subject refers to the object",
+        "directionality": "directed",
+        "name": "core.cross_references",
+        "transitive": false
+      },
+      {
+        "closure": false,
+        "description": "subject (an actor) decided the object (a decision)",
+        "directionality": "directed",
+        "name": "core.decided",
+        "transitive": false
+      },
+      {
+        "aliases": [
+          "DEFINES"
+        ],
+        "closure": true,
+        "description": "documents: subject defines the object (a term)",
+        "directionality": "directed",
+        "name": "core.defines",
+        "transitive": false
+      },
+      {
+        "aliases": [
+          "DEPENDS_ON"
+        ],
+        "closure": true,
+        "description": "subject cannot proceed until the object is satisfied",
+        "directionality": "directed",
+        "name": "core.depends_on",
+        "transitive": true
+      },
+      {
+        "aliases": [
+          "DERIVED_FROM"
+        ],
+        "closure": true,
+        "description": "subject was produced from the object (provenance)",
+        "directionality": "directed",
+        "name": "core.derived_from",
+        "transitive": true
+      },
+      {
+        "aliases": [
+          "DUPLICATES"
+        ],
+        "closure": false,
+        "description": "the same artifact seen again",
+        "directionality": "symmetric",
+        "name": "core.duplicates",
+        "transitive": true
+      },
+      {
+        "aliases": [
+          "EXCEPTION_TO"
+        ],
+        "closure": true,
+        "description": "documents: subject is an exception to the object",
+        "directionality": "directed",
+        "name": "core.exception_to",
+        "transitive": false
+      },
+      {
+        "aliases": [
+          "IMPLEMENTS"
+        ],
+        "closure": true,
+        "description": "code: subject implements the object",
+        "directionality": "directed",
+        "name": "core.implements",
+        "transitive": false
+      },
+      {
+        "aliases": [
+          "INSTANTIATES"
+        ],
+        "closure": true,
+        "description": "code: subject instantiates the object",
+        "directionality": "directed",
+        "name": "core.instantiates",
+        "transitive": false
+      },
+      {
+        "closure": false,
+        "description": "subject (an action or decision) was observed to produce the object (an outcome)",
+        "directionality": "directed",
+        "name": "core.observed_outcome",
+        "transitive": false
+      },
+      {
+        "closure": false,
+        "description": "subject happened before the object in a workflow or history",
+        "directionality": "directed",
+        "name": "core.preceded",
+        "transitive": true
+      },
+      {
+        "closure": false,
+        "description": "subject (an owner) prefers the object",
+        "directionality": "directed",
+        "name": "core.prefers",
+        "transitive": false
+      },
+      {
+        "aliases": [
+          "REFINES"
+        ],
+        "closure": false,
+        "description": "subject narrows or clarifies the object without replacing it",
+        "directionality": "directed",
+        "name": "core.refines",
+        "transitive": true
+      },
+      {
+        "aliases": [
+          "SEMANTIC_EFFECT"
+        ],
+        "closure": true,
+        "description": "inferred: a change to the object alters the meaning or effect of the subject",
+        "directionality": "directed",
+        "name": "core.semantic_effect",
+        "transitive": false
+      },
+      {
+        "aliases": [
+          "SUPERSEDES"
+        ],
+        "closure": false,
+        "description": "subject replaces the object; the object is retired",
+        "directionality": "directed",
+        "name": "core.supersedes",
+        "transitive": true
+      },
+      {
+        "aliases": [
+          "SURVIVES"
+        ],
+        "closure": true,
+        "description": "documents: subject survives termination of the object",
+        "directionality": "directed",
+        "name": "core.survives",
+        "transitive": false
+      },
+      {
+        "aliases": [
+          "TYPE_OF"
+        ],
+        "closure": true,
+        "description": "code: subject has the object as its type",
+        "directionality": "directed",
+        "name": "core.type_of",
+        "transitive": false
+      },
+      {
+        "aliases": [
+          "UNKNOWN"
+        ],
+        "closure": false,
+        "description": "a relation whose type is not established; never part of a closure",
+        "directionality": "directed",
+        "name": "core.unknown",
+        "transitive": false
+      },
+      {
+        "aliases": [
+          "USES_DEFINED_TERM"
+        ],
+        "closure": true,
+        "description": "documents: subject uses a term the object defines",
+        "directionality": "directed",
+        "name": "core.uses_defined_term",
+        "transitive": false
+      }
+    ],
+    "digest": "rcv1:19767ad33c932d708fd25f0327a50f437dced321ad4d6b59eabdd3fdb42bb07d"
+  }
+}
