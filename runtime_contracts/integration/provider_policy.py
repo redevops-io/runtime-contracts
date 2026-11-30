@@ -90,7 +90,7 @@ class QuotaRule:
     limit: int
     period_seconds: int
     scope: QuotaScope = QuotaScope.CREDENTIAL
-    operation: str = ""              # empty: counts every send operation of the provider
+    operation: str = ""              # empty: counts every operation the policy supports
 
     def __post_init__(self) -> None:
         require_ident(self.name, what="quota name")
