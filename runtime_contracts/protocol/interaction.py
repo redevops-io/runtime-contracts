@@ -48,6 +48,10 @@ class Channel(str, Enum):
     EMAIL = "email"
     APP_EVENT = "app_event"       # an application event / webhook
     SCHEDULED = "scheduled"       # a scheduled trigger
+    # Added for business messaging (additive: no existing member or hash changes).
+    SMS = "sms"
+    INSTAGRAM = "instagram"
+    MESSENGER = "messenger"
 
 
 class Modality(str, Enum):
@@ -58,6 +62,58 @@ class Modality(str, Enum):
     IMAGE = "image"
     DOCUMENT = "document"
     STRUCTURED = "structured"
+
+
+class Direction(str, Enum):
+    """Which way a message travelled, relative to the tenant. Absent (``None``) means not stated."""
+
+    INBOUND = "inbound"
+    OUTBOUND = "outbound"
+
+
+class DeliveryStatus(str, Enum):
+    """The normalized delivery lifecycle of an outbound message, on any channel.
+
+    ``DeliveryReceipt.status`` stays a free string for compatibility (``sent | delivered | read | failed`` were the
+    documented values); :func:`normalize_delivery_status` maps a string onto this vocabulary and refuses anything else
+    where a caller needs a closed set. The members after ``READ`` are the email lifecycle (``EmailDeliveryStatus``) and
+    the ones the messaging channels add. ``UNKNOWN`` means the submission's outcome is not known (timeout after the
+    request left): it is not a failure and not a success, and the only safe next step is to reconcile, never to retry.
+    """
+
+    QUEUED = "queued"
+    ACCEPTED = "accepted"
+    SENT = "sent"
+    DELIVERED = "delivered"
+    READ = "read"
+    DEFERRED = "deferred"
+    FAILED = "failed"
+    BOUNCED = "bounced"
+    COMPLAINED = "complained"
+    UNSUBSCRIBED = "unsubscribed"
+    DROPPED = "dropped"
+    UNKNOWN = "unknown"
+
+
+#: No further transition is expected for the message.
+TERMINAL_DELIVERY_STATUSES = frozenset({
+    DeliveryStatus.DELIVERED, DeliveryStatus.READ, DeliveryStatus.FAILED, DeliveryStatus.BOUNCED,
+    DeliveryStatus.COMPLAINED, DeliveryStatus.UNSUBSCRIBED, DeliveryStatus.DROPPED,
+})
+#: A recipient who produced one of these must not be contacted again until a person lifts it (a governed side effect).
+SUPPRESSING_DELIVERY_STATUSES = frozenset({
+    DeliveryStatus.BOUNCED, DeliveryStatus.COMPLAINED, DeliveryStatus.UNSUBSCRIBED, DeliveryStatus.DROPPED,
+})
+
+
+def normalize_delivery_status(value: "str | DeliveryStatus") -> DeliveryStatus:
+    """``value`` as a :class:`DeliveryStatus`; a string outside the vocabulary raises ``ValueError``."""
+    if isinstance(value, DeliveryStatus):
+        return value
+    try:
+        return DeliveryStatus(str(value).strip().lower())
+    except ValueError:
+        raise ValueError(f"{value!r} is not a delivery status ({', '.join(m.value for m in DeliveryStatus)})") from None
 
 
 def _norm_conf(value: Optional[Any]) -> Optional[str]:
@@ -235,6 +291,11 @@ class DeliveryReceipt:
     provider_ref: str = ""           # provider-side message id
     observed_at: str = ""
 
+    @property
+    def delivery_status(self) -> DeliveryStatus:
+        """``status`` in the closed vocabulary (``ValueError`` for a string outside it)."""
+        return normalize_delivery_status(self.status)
+
     def canonical_form(self) -> Dict[str, Any]:
         return {
             "interaction_id": self.interaction_id,
@@ -271,9 +332,22 @@ class InteractionEvent:
     confidence: Optional[str] = None             # decimal string in [0,1]
     provenance: str = ""                         # who/what produced it (channel adapter / provider)
     contract_version: str = CONTRACT_VERSION
+    # Business-message extension (additive). Every field below is left out of the canonical form while it is empty, so an
+    # event built without them has exactly the hash it had before they existed.
+    tenant: str = ""                             # whose conversation this is
+    direction: Optional[Direction] = None        # inbound | outbound; None = not stated
+    sender_ref: str = ""                         # who sent it (a contact-point key or a ref); participant_ref stays the counterparty
+    recipient_refs: Tuple[str, ...] = ()
+    subject: str = ""                            # email subject / thread title
+    evidence_refs: Tuple[str, ...] = ()          # refs to the raw provider payload kept as evidence (never inlined)
+    received_at: str = ""                        # when this system saw it; ``timestamp`` stays the message's own time
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "confidence", _norm_conf(self.confidence))
+        if self.direction is not None and not isinstance(self.direction, Direction):
+            object.__setattr__(self, "direction", Direction(str(self.direction)))
+        object.__setattr__(self, "recipient_refs", tuple(self.recipient_refs))
+        object.__setattr__(self, "evidence_refs", tuple(self.evidence_refs))
 
     def canonical_form(self) -> Dict[str, Any]:
         d: Dict[str, Any] = {
@@ -292,6 +366,20 @@ class InteractionEvent:
         }
         if self.confidence is not None:
             d["confidence"] = self.confidence
+        if self.tenant:
+            d["tenant"] = self.tenant
+        if self.direction is not None:
+            d["direction"] = self.direction.value
+        if self.sender_ref:
+            d["sender_ref"] = self.sender_ref
+        if self.recipient_refs:
+            d["recipient_refs"] = list(self.recipient_refs)      # order is the sender's, and is part of what was said
+        if self.subject:
+            d["subject"] = self.subject
+        if self.evidence_refs:
+            d["evidence_refs"] = sorted(self.evidence_refs)
+        if self.received_at:
+            d["received_at"] = self.received_at
         return d
 
     @property
