@@ -162,6 +162,15 @@ set, a cache, a log, a model's context — shows data stayed inside its boundary
 two kinds of evidence apart. Opt-in: import `runtime_contracts.authz`; nothing is re-exported at top level, no
 existing hash, schema or golden file changed. See [docs/AUTHZ_QUALIFICATION.md](docs/AUTHZ_QUALIFICATION.md).
 
+**Integration-foundation contracts (`runtime_contracts/integration/`)** — the records business integrations share whatever
+the provider and however it is connected: `ConsentRecord` (append-only, purpose- and channel-specific, revocable, never
+inferred from silence), `ConnectivityBinding` (`direct` | `self_hosted` | `managed`, none preferred; a credential
+reference and who holds it), `ProviderPolicy` (window, template classes, quotas, cost, operations, sandbox or
+production, and a data-use class for each kind of derived data, with learning and training excluded by default) and
+`StandingGrantTerms` (operations, spend limit, expiry, bound to a binding so a change of provider or mode needs a new
+grant). Opt-in: import `runtime_contracts.integration`; nothing is re-exported at top level and no existing hash,
+schema or golden file changed. See [docs/INTEGRATION_FOUNDATION.md](docs/INTEGRATION_FOUNDATION.md).
+
 **Bounded decision provider protocol (`protocol/decision_provider.py`)** — the
 shared `decision-provider/v1` request/result contract for rules, compact
 decision models, LLM adapters and learned policies. A provider scores or selects

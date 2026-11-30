@@ -1,0 +1,132 @@
+{
+  "cases": {
+    "binding_change_credential_ref": {
+      "requires_reauthorization": true,
+      "why": "changing credential_ref"
+    },
+    "binding_change_environment": {
+      "requires_reauthorization": true,
+      "why": "changing environment"
+    },
+    "binding_change_holder": {
+      "requires_reauthorization": true,
+      "why": "changing holder"
+    },
+    "binding_change_metering_terms": {
+      "requires_reauthorization": true,
+      "why": "changing metering_terms"
+    },
+    "binding_change_mode": {
+      "requires_reauthorization": true,
+      "why": "changing mode"
+    },
+    "binding_change_provider": {
+      "requires_reauthorization": true,
+      "why": "changing provider"
+    },
+    "binding_fingerprint": {
+      "hash": "rcv1:72929212fafa756dfc53232a1b984c96486c35eb7558c911561114a3a15b734b",
+      "why": "hash of every field whose change needs a fresh authorization"
+    },
+    "binding_hash": {
+      "hash": "rcv1:72929212fafa756dfc53232a1b984c96486c35eb7558c911561114a3a15b734b",
+      "why": "full canonical form"
+    },
+    "consent_decision_granted": {
+      "allowed": true,
+      "reason": "granted",
+      "record_id": "rcv1:00a763e0fd10ca5e6ea192fcef7be4f8d0ae3d45c1584cd4be941723492396d4",
+      "why": "consent decision: granted"
+    },
+    "consent_decision_other_channel": {
+      "allowed": false,
+      "reason": "no_record",
+      "record_id": "",
+      "why": "consent decision: other_channel"
+    },
+    "consent_decision_other_purpose": {
+      "allowed": false,
+      "reason": "no_record",
+      "record_id": "",
+      "why": "consent decision: other_purpose"
+    },
+    "consent_decision_revoked_after": {
+      "allowed": false,
+      "reason": "revoked",
+      "record_id": "rcv1:2695c5ef268ed1f49b5fdcac4611c6e239ca295093988aaaf63c85e751946880",
+      "why": "consent decision: revoked_after"
+    },
+    "consent_decision_silence": {
+      "allowed": false,
+      "reason": "no_record",
+      "record_id": "",
+      "why": "consent decision: silence"
+    },
+    "consent_grant_id": {
+      "hash": "rcv1:00a763e0fd10ca5e6ea192fcef7be4f8d0ae3d45c1584cd4be941723492396d4",
+      "why": "record_id is the rcv1 hash of the canonical form; the subject address is case-folded"
+    },
+    "consent_key_ignores_captured_via": {
+      "same_key": true,
+      "why": "captured_via is provenance: the key is (tenant, subject, channel, purpose)"
+    },
+    "consent_revocation_id": {
+      "hash": "rcv1:2695c5ef268ed1f49b5fdcac4611c6e239ca295093988aaaf63c85e751946880",
+      "why": "a revocation is a new record, never an edit"
+    },
+    "consent_revocation_wins_a_tie": {
+      "allowed": false,
+      "reason": "revoked",
+      "record_id": "rcv1:2695c5ef268ed1f49b5fdcac4611c6e239ca295093988aaaf63c85e751946880",
+      "why": "a grant and a revocation at the same instant decide as revoked"
+    },
+    "default_data_use_excludes_learning": {
+      "learning_or_training": false,
+      "why": "by default no class allows learning or training"
+    },
+    "provider_policy_hash": {
+      "hash": "rcv1:0c3c438fc32ffde2c574a3f4ada478168ae5378ce3f026d0952f932c9f3bc9c1",
+      "why": "restricted provider policy, canonical"
+    },
+    "standing_grant_allowed": {
+      "allowed": true,
+      "reason": "allowed",
+      "why": "evaluate_grant: allowed"
+    },
+    "standing_grant_binding_changed": {
+      "allowed": false,
+      "reason": "binding_changed",
+      "why": "evaluate_grant: binding_changed"
+    },
+    "standing_grant_calls": {
+      "allowed": false,
+      "reason": "call_limit_exceeded",
+      "why": "evaluate_grant: calls"
+    },
+    "standing_grant_expired": {
+      "allowed": false,
+      "reason": "expired",
+      "why": "evaluate_grant: expired"
+    },
+    "standing_grant_hash": {
+      "hash": "rcv1:659927f27b7f03e709c6c78d2867e3ee9aa320f4b5bbc147a79a870687abfdd2",
+      "why": "terms bound to the binding fingerprint"
+    },
+    "standing_grant_operation": {
+      "allowed": false,
+      "reason": "operation_not_granted",
+      "why": "evaluate_grant: operation"
+    },
+    "standing_grant_revoked": {
+      "allowed": false,
+      "reason": "revoked",
+      "why": "evaluate_grant: revoked"
+    },
+    "standing_grant_spend": {
+      "allowed": false,
+      "reason": "spend_limit_exceeded",
+      "why": "evaluate_grant: spend"
+    }
+  },
+  "contract_version": "0.3.x"
+}
