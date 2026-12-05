@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from .broker import CredentialDenied, LocalCredentialBroker
 from .registry import (
+    BackendAlreadyRegistered,
     available_brokers,
     available_secret_stores,
     open_broker,
@@ -28,4 +29,5 @@ __all__ = [
     "register_broker",
     "available_secret_stores",
     "available_brokers",
+    "BackendAlreadyRegistered",
 ]

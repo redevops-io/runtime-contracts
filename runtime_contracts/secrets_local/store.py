@@ -23,16 +23,37 @@ class SecretAccessError(RuntimeError):
 
 class EnvironmentSecretStore:
     """Reads secrets from environment variables. For local dev, CI fixtures, examples, and public demos
-    with **non-sensitive** credentials. Read-only: ``put``/``rotate`` are unsupported."""
+    with **non-sensitive** credentials. Read-only: ``put``/``rotate`` are unsupported.
+
+    Namespaces. With ``namespace=None`` (the default) the store is unscoped: it reads the variable
+    ``{prefix}{key or path}`` and does not use ``SecretRef.namespace`` for the lookup; tenant binding is then
+    enforced only by ``authorize_request`` in the broker (``TENANT_MISMATCH``). Given a ``namespace`` the
+    store serves that namespace only: a reference with any other namespace, including an empty one, is
+    refused before any variable is read, and the variable read is ``{prefix}{NS}__{key or path}``, where
+    ``NS`` is the namespace with ASCII letters and digits kept and every other byte written as ``_XX``
+    (upper-case hex). The encoding is one-to-one and never contains ``__``, so no reference in one namespace
+    can name another namespace's variable. Example: namespace ``tenant-a`` and key ``GITHUB_TOKEN`` read
+    ``tenant_2Da__GITHUB_TOKEN``."""
 
     provider = "env"
 
-    def __init__(self, *, prefix: str = "") -> None:
+    def __init__(self, *, prefix: str = "", namespace: Optional[str] = None) -> None:
+        if namespace is not None and not namespace:
+            raise ValueError("namespace must be None (unscoped) or a non-empty string")
         self._prefix = prefix
+        self._namespace = namespace
+        self._ns_part = _env_namespace(namespace) + "__" if namespace is not None else ""
+
+    @property
+    def namespace(self) -> Optional[str]:
+        """The namespace this store serves, or ``None`` for an unscoped store."""
+        return self._namespace
 
     def _var(self, ref: SecretRef) -> str:
+        if self._namespace is not None and ref.namespace != self._namespace:
+            raise SecretAccessError(f"secret reference is outside this store's namespace: {ref.redacted()}")
         base = ref.key or ref.path
-        return f"{self._prefix}{base}"
+        return f"{self._prefix}{self._ns_part}{base}"
 
     def describe(self, ref: SecretRef) -> SecretDescriptor:
         if self._var(ref) not in os.environ:
@@ -53,6 +74,16 @@ class EnvironmentSecretStore:
 
     def revoke(self, ref: SecretRef) -> None:  # nothing to revoke for an env var
         pass
+
+
+def _env_namespace(namespace: str) -> str:
+    """Encode a namespace for use in a variable name: ASCII letters and digits as-is, every other UTF-8 byte
+    as ``_XX``. One-to-one, and the result never contains ``__`` and never ends in ``_``."""
+    out = []
+    for b in namespace.encode("utf-8"):
+        ch = chr(b)
+        out.append(ch if ch.isascii() and ch.isalnum() else f"_{b:02X}")
+    return "".join(out)
 
 
 class FileSecretStore:
