@@ -6,9 +6,16 @@ no claim to distributed revocation, dynamic database users, renewable production
 signing, or rotation orchestration. Its ``assurance_level`` is ``"development"``, so any capability marked
 ``production_broker_required=True`` is refused — that is the fail-closed boundary an enterprise Vault/OpenBao
 broker exists to satisfy.
+
+Identifiers. ``grant_id`` and ``lease_id`` are random (128 bits each) and carry no issue order. They are
+identity: ``grant_id`` enters the grant's canonical form and so may appear in evidence. The ``handle`` is a
+separate 256-bit random token, never part of any canonical form, and ``redeem`` requires it: knowing a
+``grant_id`` from evidence is not enough to redeem the grant.
 """
 from __future__ import annotations
 
+import hmac
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Callable, Dict, Optional
 
@@ -61,7 +68,6 @@ class LocalCredentialBroker:
         self._clock = clock
         self._default_ttl = default_ttl_seconds
         self._active: Dict[str, _Active] = {}
-        self._n = 0
 
     def grant(self, request: CredentialRequest, *, authority_context: AuthorityContext) -> CredentialGrant:
         decision = authorize_request(request, authority_context, broker_assurance=self.assurance_level,
@@ -76,9 +82,11 @@ class LocalCredentialBroker:
         now = self._clock()
         expires = now + timedelta(seconds=ttl)
 
-        self._n += 1
-        gid = f"grant-{self._n:06d}"
-        lease_id = f"lease-{self._n:06d}"
+        gid = _new_id("grant")
+        while gid in self._active:  # a 128-bit collision is not expected; never reuse a live id regardless
+            gid = _new_id("grant")
+        lease_id = _new_id("lease")
+        handle = secrets.token_urlsafe(32)
         material_hash = ""
         ref = req.secret_ref
         if ref is not None:
@@ -93,7 +101,7 @@ class LocalCredentialBroker:
             authority_ref=getattr(authority_context, "chain_ref", "") or "",
             material_hash=material_hash, request_id=request.request_id, credential_ref=ref,
             lease_id=lease_id, issued_at=now.isoformat(), expires_at=expires.isoformat(),
-            renewable=False, revocable=True, handle=gid,
+            renewable=False, revocable=True, handle=handle,
         )
         self._active[gid] = _Active(grant, ref, request.capability_id, request.mission_id, expires)
         return grant
@@ -101,6 +109,8 @@ class LocalCredentialBroker:
     def redeem(self, grant: CredentialGrant, *, capability_id: str, mission_id: str) -> SecretMaterial:
         active = self._active.get(grant.grant_id)
         if active is None:
+            raise CredentialDenied("grant is not active (revoked, expired, or unknown)")
+        if not hmac.compare_digest((grant.handle or "").encode(), active.grant.handle.encode()):
             raise CredentialDenied("grant is not active (revoked, expired, or unknown)")
         if capability_id != active.capability_id or mission_id != active.mission_id:
             raise CredentialDenied("grant redeemed outside its Mission/capability binding")
@@ -125,6 +135,11 @@ class LocalCredentialBroker:
         for g in gids:
             self._active.pop(g, None)
         return len(gids)
+
+
+def _new_id(kind: str) -> str:
+    """A random, non-sequential identifier: ``<kind>-`` plus 32 hex characters (128 bits)."""
+    return f"{kind}-{secrets.token_hex(16)}"
 
 
 def _hash_material(material: bytes) -> str:
