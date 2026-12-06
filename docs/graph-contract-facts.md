@@ -1,0 +1,291 @@
+# Contract facts on the graph contracts
+
+Status: additive to `aos.graph/v1`, opt-in (`runtime_contracts.graph.typed_value`, `.x_contracts`, `.resolved`).
+Fixtures: `golden/graph_facts.json` (vectors), `golden/graph.schema.json` (wire schema, additions only).
+Tests: `tests/test_graph_contract_facts.py` and the `node_values` conformance check.
+
+## Purpose
+
+A contract states facts: "the Monthly Fee is USD 13,600", "the Warranty Period is 24 months". Later instruments
+change them, from a date, sometimes on a condition, sometimes in conflict with each other, and the same fact is often
+restated in an order form, a schedule or a recital. An answer that quotes passages cannot tell which statement is
+current. These contracts give the runtime one fact-level representation to build at indexing time and one output to
+render at question time:
+
+* **`TypedValue`**, a closed value type a graph node may carry as `Node.value`, with one canonical spelling per
+  value and deterministic equality.
+* **The `x-contracts` domain**: a relation vocabulary, closed node types, endpoint rules, ref conventions and
+  membership evidence rules, all on the existing graph nodes and edges, scopes and provenance.
+* **`ResolvedFact` / `ResolvedContext`**: the resolved state of each slot as of a date, with a status, the
+  provenance chain, the resolution basis, the uncertainty, the snapshot and the reader scope, plus the normative
+  rendering rule of each status.
+
+Nothing here extracts, links or resolves. An extractor, a verifier, a linker and a resolver live in a runtime; they
+write and read these items, and the checks here are structural.
+
+## TypedValue (`aos.typed-value/v1`)
+
+| kind | fields (besides `kind` and `raw`) | canonical form |
+|---|---|---|
+| `money` | `amount_minor` (int), `currency` (ISO 4217), `minor_exponent` (0..4) | integer minor units; the exponent is stated, and must match ISO 4217 for a known code; the value key is the exact major amount and the currency, so a code with no known exponent has one value per amount whatever exponent is stated |
+| `duration` | `amount` (decimal string), `unit` | `week` is stored as 7 `day`, `year` as 12 `month`; `hour`, `day`, `business_day`, `month` are never converted into each other |
+| `date` | `date` | `YYYY-MM-DD`, a calendar date |
+| `count` | `n` (int) | — |
+| `percent` | `amount` (decimal string) | `"5.0 %"` is `5` |
+| `rate` | `per` (period), `quantity` (money, percent or count, without `raw`) | periods are never converted: 12% per year is not 1% per month |
+| `none` | — | a stated absence: "no fee", "nil", "not applicable" |
+| `text` | `text` (NFC, whitespace collapsed) | a value that is not typed |
+
+Rules:
+
+1. `raw` is the verbatim surface text, NFC-normalised on construction (every provider stores and returns the same
+   spelling). It is part of a node's identity, and it is **not** part of the value:
+   `value_key()` drops it, and equality is equality of value keys. `"USD 13,600"`, `"13600 USD"` and
+   `"USD13,600.00"` are one value.
+2. `compare(a, b)` returns `equal`, `different` or `incomparable`. `text` is incomparable with everything, itself
+   included, so it can never make two statements "the same". Different kinds, currencies or (non-folded) units are
+   `different`; nothing is converted (no exchange rates, no month lengths).
+3. A value has no identity of its own. Two equal values in different slots are two facts; nothing in these contracts
+   relates, merges or links items because their values are equal.
+4. A wire form that is not canonical (a `year` unit, `"5.0"`, a field of another kind, a float) is refused, not
+   normalised silently. Floats are refused everywhere.
+5. Amounts are exact. An amount has at most 60 significant digits, a magnitude within 10^±60 and at most 200
+   characters of text (refused beyond, never rounded); its canonical
+   decimal string is formatted from its exact digits, and all arithmetic (scaling to minor units, folding, the
+   relative and setref computations) runs under a context that raises on any rounding. Digits are ASCII `0-9`
+   only, in amounts, dates and refs; other scripts' digits are refused.
+6. The parsers `parse_money`, `parse_duration` and `parse_percent` accept only ASCII digit forms: one currency code or an
+   unambiguous symbol (`€`, `£`, `US$`, ...; `$` alone and `¥` are refused), comma thousands groups of three, `.` as
+   the decimal point. Words for numbers, digits of other scripts, signs and European decimal commas are refused. They make producers and
+   consumers normalise the same surface the same way; recognising other surfaces is the extractor's job.
+
+### `Node.value` (decision D-A3)
+
+`Node` gains an optional, closed `value: TypedValue`, rather than a sibling facts table:
+
+* **Identity.** When present the value is part of the node's canonical form and id (`raw` included). When absent it is
+  left out of the canonical form, the wire form and every digest, so every existing node id is unchanged (the golden
+  test pins the `golden/graph.json` node id).
+* **No in-place change.** Re-upserting a ref with a different value (even a different `raw`) is refused by both
+  providers, as a different `node_type` already was, and a commit is atomic, so the whole batch is refused. The
+  sanctioned correction paths: a `session_document` scope is rebuilt (`drop`, then a full re-index, which is how a
+  registration is re-indexed anyway); a changed document is a new instrument version and so new refs; a corrected
+  value in a `user_memory` scope is written as a new node (a new ref, for example with a version suffix) with a
+  `core.supersedes` edge from the new node to the old one.
+* **Snapshot.** `compute_snapshot_id(scope, edges, coverage, nodes=())` adds a `values` key (the `[id, status]` of
+  every live valued node) only when at least one node carries a value, so a scope without valued nodes has the
+  snapshot id it had before. A value cannot change without the snapshot changing.
+* **Providers.** The reference provider keeps it on the node. The SQLite provider stores it in a `node_values` table
+  keyed by node **id** (canonical JSON), so a value attaches only to the node it was written with. A store gains the
+  table on its first valued write, and a store without it reads as having no values. (Opening a scope with
+  `open_scope` writes to the store, as it always has, so a store whose files are read-only does not open.) On read,
+  a stored value is re-checked against the node id, and a mismatch (a tampered or corrupted row) raises
+  `GraphStoreError`.
+  `drop`, `expire`, transactions, export and import cover it, and value rows whose node is gone are removed on the
+  next write. The `node_values` conformance check runs against both.
+* **Other providers.** A provider written against v0.3.18 accepts a valued `Node` and drops the value, so it fails the
+  `node_values` check. The context-runtime DuckDB provider needs value support before it raises its pin to this
+  version (planned with the resolver work).
+* **Mixed versions.** Do not downgrade a store that holds values: a v0.3.18 provider ignores `node_values` (it reads
+  the nodes without values) and its `expire` leaves value rows behind. Those rows never re-attach, because they are
+  keyed by node id, and the next write by this version removes them.
+* **Grounding.** A value is a claim. It is grounded by the provenance of the edge that connects the node: an
+  assertion's value by its `x-contracts.asserts` edge, a change's by its `x-contracts.made_by` edge.
+
+A sibling table would need the same snapshot, transaction and drop work and would split one item across two stores;
+the closed field keeps one item, one id, one snapshot.
+
+## The `x-contracts` domain
+
+### Relations
+
+Declared in `x_contracts.VOCABULARY_DOCUMENT` (`aos.graph-vocabulary/v1`, domain `contracts`); open a provider with
+`x_contracts.contracts_vocabulary()`. The document digest and the extended vocabulary digest are pinned in the golden
+file.
+
+| relation | from -> to | closure |
+|---|---|---|
+| `x-contracts.instrument_of` | instrument -> family | no |
+| `x-contracts.party_to` | party -> family or instrument | no |
+| `x-contracts.part_of` | provision -> instrument | no |
+| `x-contracts.asserts` | assertion -> slot | yes |
+| `x-contracts.made_by` | assertion or change -> provision | yes |
+| `x-contracts.changes` | change -> slot (`set`, `relative`, `delete`, `setref`), change (`patch`), instrument (`revoke`, `restate`) | yes |
+| `x-contracts.refers_to` | change (`setref`) -> slot | yes |
+| `x-contracts.effective` | effect -> change or instrument | yes |
+| `x-contracts.counts_from` | effect (`after`) -> condition or instrument | yes |
+| `x-contracts.satisfies` | provision -> condition | yes |
+| `x-contracts.ranks_higher` / `ranks_lower` | precedence (`ranked`) -> instrument | yes |
+| `x-contracts.governs` | precedence -> family | yes |
+| `x-contracts.listed_in_register` | provision of a register -> instrument | no |
+
+Core types used with these nodes: `core.defines`, `core.uses_defined_term`, `core.condition_of`, and, written by a
+resolver for a materialised view only, `core.supersedes` and `core.conflicts_with`. `core.unknown` records an
+ambiguous target and is never part of a closure. Every edge carries the graph `Provenance` it always required.
+
+### Node types
+
+Closed (`x_contracts.NODE_TYPES`); `check_node` refuses any other `x-contracts.*` type and enforces the value rule.
+
+| node type | value |
+|---|---|
+| `x-contracts.instrument.{base, amendment, restatement, exhibit, register, notice, other}`, `.family`, `.party`, `.provision`, `.term`, `.slot` | none |
+| `x-contracts.assertion` | required, any kind, not negative (an unparsed value is `text`) |
+| `x-contracts.change.set` | required, any kind, not negative |
+| `x-contracts.change.relative` | required: a signed money, percent, duration or count delta |
+| `x-contracts.change.setref` | optional percent multiplier |
+| `x-contracts.change.patch` | optional |
+| `x-contracts.change.{delete, revoke, restate}` | none |
+| `x-contracts.effect.{on_date, until, retroactive}` / `effect.after` / `effect.{on_signature, later_of}` | date / duration / none |
+| `x-contracts.condition` | optional date of satisfaction |
+| `x-contracts.precedence.{ranked, later_prevails, earlier_prevails}` | none |
+
+`check_edge(edge, src, dst)` enforces the endpoint table above, the change-op target (`CHANGE_TARGETS`) and the
+membership grounding rule below.
+
+### Refs
+
+| item | ref |
+|---|---|
+| instrument | `reg:<registration_id>/<path>@<content sha256 hex>`: one version of one document |
+| family | `fam:<digest of base instrument ref, normalised parties, base date>` |
+| party | `party:<normalised legal name>` |
+| provision | `<instrument ref>#<clause>` |
+| term / slot | `<family ref>#term:<key>` / `<family ref>#slot:<key>` |
+
+Keys are NFC, case-folded, quotes dropped and whitespace collapsed. Slot identity is the family plus the term or
+caption, **never** a value.
+
+### Membership evidence (decision D-A10)
+
+`MembershipEvidence`: `recital`, `heading`, `contract_id`, `human_confirmation` establish membership;
+`register_listing` only corroborates (`membership_established(["register_listing"])` is false). It is enforced in two
+places:
+
+* `check_edge` refuses an `x-contracts.instrument_of` edge whose provenance is not the instrument's own text
+  (`source_id` and `source_version` must be the registration and digest its ref names), unless a person confirmed it
+  (`extractor.kind = human`). A register is another document, so it can only write
+  `x-contracts.listed_in_register`.
+* A `ResolvedFact` with a value needs, for **each** instrument that contributes a controlling item or a change of
+  the chain, a verified establishing membership item from that instrument itself (same `source_id` and
+  `source_version`), or a person's confirmation recorded against it. One instrument's heading never covers another,
+  and a register listing never covers any. This includes the base agreement: a value stated only by the base
+  agreement needs the base agreement's own heading or title (its instrument identity) listed as `membership`
+  evidence of kind `heading` (or its contract id).
+
+### Reader scopes and cross-scope relations (decision D-A9)
+
+`ReaderScope` is the set of scopes one reader (a person, or an agent) may read; its `digest` names it. A relation
+between items of two scopes is a `CrossScopeRelation`: the edge plus the scopes it spans (at least two, one tenant).
+Its id covers the spans, and `admissible_for(reader)` is true only if the reader may read every spanned scope and
+the scope the edge itself was recorded in (its provenance names a source there). A reader scope never spans tenants,
+and scope membership is decided by scope identity (the NFC-normalised key). A
+`ChainStep` of a resolved fact carries the same `spans`, and the fact refuses a step that spans a scope outside its
+reader scope.
+
+## ResolvedFact (`aos.resolved-fact/v1`) and ResolvedContext (`aos.resolved-context/v1`)
+
+A `ResolvedFact` is one slot as of one date (`as_of`, always stated), over one `snapshot_id` and one `reader_scope`:
+`status`, `value` (only for `in_force` and `deleted`), `evidence` (each item: ref, role, status, kind, scope, source,
+version, content hash, span, extractor, verification state, optional stated value, effective date and
+`superseded_by`), `chain` (each change applied, with op, effective date, condition state, precedence clause,
+verification, spans), `basis` (why: `later_effective`, `precedence_clause` naming the clause, `revocation`, ...),
+`alternatives` (candidate values of a withheld fact), `uncertainty` (closed reasons), `gaps` (text) and the graph
+`completeness`.
+
+Verification states: `verified_rule` (a rule extractor's item that passed the verifier; needs a `rule` extractor),
+`verified_human`, `proposed` (not verified) and `refuted` (never part of a fact).
+
+### Status rules (normative; the constructor enforces them)
+
+| status | value | must hold |
+|---|---|---|
+| `in_force` | required | controlling evidence (kind clause, definition, restatement or change), all `in_force` and verified, none effective after `as_of`; every chain step verified, none effective after `as_of`, none with an unknown condition; no uncertainty; complete coverage; a basis; no candidates; established, verified family membership evidence; the value is what every controlling item states, or what a verified `relative` / `setref` chain step computes exactly from the value it replaces / the `reference` evidence |
+| `deleted` | required, kind `none` | as `in_force` (the controlling item is the deleting change), with basis `deletion` or `revocation` |
+| `superseded` | withheld | superseded evidence and a basis (the replacement states no typed value) |
+| `conditional` | withheld | uncertainty `condition_state_unknown`, a chain step whose condition state is `unknown`, and the candidate values |
+| `conflicted` | withheld | uncertainty `conflicting_changes`, at least two candidates; never with a precedence basis |
+| `unresolved` | withheld | a stated uncertainty (ambiguous target, proposed-only change, ...) |
+| `incomplete` | withheld | incomplete coverage, or uncertainty `partial_coverage` / `instrument_named_not_present` |
+| `not_stated` | withheld | no chain and no candidates |
+
+**Labels.** The status every evidence item renders with follows from the fact's status and the item's role:
+
+* role `superseded` and only it is labelled `superseded`, and names its replacement;
+* in a fact with a value, only `controlling` items carry the fact's status; every other item (precedence, condition,
+  effect, definition, membership, context, reference, scheduled) is labelled `not_stated`; a context or definition
+  item that states a value either controls (the same value: a restatement of the current value, including a
+  restatement of a computed value), is `superseded`, or takes effect after `as_of`;
+* an item that takes effect after `as_of` (a scheduled change) is listed with role `scheduled` (or `context`),
+  labelled `not_stated`, and is never applied: it cannot control, be in the chain or replace anything yet;
+* in a withheld fact, candidates carry the fact's status, other items the fact's status or `not_stated`; candidates
+  exist only in `conditional`, `conflicted` and `unresolved` facts;
+* in an `incomplete` fact every item is labelled `incomplete`;
+* one ref has one label across its roles.
+
+**Basis and chain.** `relative_change`, `setref`, `deletion`, `revocation`, `patch` and `restatement` bases need a
+verified chain step of that op; `later_effective` needs a chain. The chain lists changes in the order they apply
+(dated steps in non-decreasing date order). A step carries exactly the date of the item it cites (undated only if
+the item is undated), never takes effect after `as_of`, and never cites a `scheduled` item. Two changes of a fact
+with a value that take effect on the same day, or of which either has no stated date, need a `precedence_clause`
+basis naming the clause on one of those steps when their order can change the result (any pair except two identical
+`set` or `delete` changes); without one the fact is `conflicted`. Undated changes are never ordered silently.
+
+**The chain binds the value.** For a fact in force with a chain, the value is what the chain gives when applied in
+order (`set` and a `patch` with a stated value give that value; `relative` and `setref` compute it, below), on every
+path: a controlling statement (a restatement, an order form) that disagrees with the result of the last change is
+refused. A chain with changes whose result this contract does not compute (`revoke`, `restate`, a `patch` without a
+value) cannot back an in-force value.
+
+**Computed values.** A `relative` or `setref` step must be the last change of the chain and the only controlling
+change; other controlling items may only restate the computed value. The base of a `relative` step is the value in
+force right before it, following the chain in its applied order: the value the previous step gives (a `set` step's
+stated value, or the previous computation), or, before the first step, the value every original statement agrees on
+(superseded items that are not changes of the chain). Disagreeing originals, or none, give no base, and the fact
+cannot carry a value. Arithmetic: a delta of the same kind and unit is added (a percent delta of a percent is in
+percentage points: 5% "+10%" is 15%); a percent delta of a money, duration or count scales it (13,600 "+5%" is
+14,280); the result must be exact (whole minor units). A setref takes the single `reference` item's value, times the
+optional percent multiplier. A negative value is in force only for a slot declared `signed` (a credit, a balance).
+
+**Evidence refs.** An evidence item whose ref is an instrument ref (`reg:<registration>/<path>@<digest>#...`) must name
+its own `source_id` and `source_version` and, in a `session_document` scope, its scope's registration.
+
+**Scope.** Every evidence item and chain step lies inside the reader scope; every `superseded_by`, chain change,
+chain precedence clause, basis ref and alternative ref is among the evidence. `basis.detail` and `gaps` are free text;
+a resolver must not name an item outside the reader scope in them.
+
+**Precedence (decision D-A5).** An explicit order-of-precedence clause resolves a conflict only when it is
+deterministically verified: a `precedence_clause` basis must name an evidence item of role `precedence` that is
+`verified_rule` or `verified_human`. A conflict with no such clause is `conflicted`.
+
+### Rendering obligations (normative)
+
+| status | may show its lines | may present a value as current | consumer conveys |
+|---|---|---|---|
+| `in_force` | yes | yes | in force as of the date: the value, from the controlling span; the chain |
+| `deleted` | yes | yes (`none`) | deleted by the controlling span from its date; no value applies |
+| `superseded` | yes, labelled | no | replaced by what, from when; no current value is stated |
+| `conditional` | yes, labelled | no | the new value applies from the condition; whether it happened is not stated |
+| `conflicted` | yes, labelled | no | documents change this differently and nothing says which prevails |
+| `unresolved` | yes, labelled | no | a change may apply; which provision it changes cannot be told |
+| `not_stated` | yes | no | closest passages, not a checked answer |
+| `incomplete` | **no** | no | withheld, with the reason |
+
+`conditional`, `conflicted` and `unresolved` withhold the **value** and show the evidence with its status (D-A5).
+`incomplete` is the only status that withholds lines. The table is `resolved.RENDERING`; the golden file pins it.
+
+### ResolvedContext
+
+`snapshot_id`, `as_of`, `reader_scope`, `passages`, `line_annotations` and `facts`. It refuses a fact resolved on
+another snapshot, as-of date or reader scope (an answer names one snapshot), two facts for one slot, a passage outside
+the reader scope, a line annotation whose status differs from the status of the evidence item it cites, and a line
+annotation whose evidence item comes from another document (scope, source or version) than its passage. So every
+line that states a slot (base clause, order form, schedule, recital) carries that slot's status for that item, wherever
+it is written. `withheld_lines()` lists every annotated line of a slot whose fact is `incomplete`, decided by the
+fact's status rather than the line's label; a consumer must not show them.
+
+## What is not claimed
+
+These contracts state structure and rendering obligations. They do not claim that any extractor finds every change,
+that a resolver's statuses are correct, or that a fact is true; `semantic_verification` stays `not_claimed` on every
+traversal.

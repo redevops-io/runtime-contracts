@@ -10,7 +10,7 @@ from ..canonical import CanonicalizationError, decimal_string
 from .errors import GraphContractError
 
 HASH_RE = re.compile(r"^rcv1:[0-9a-f]{64}$")
-_TS = re.compile(r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))?Z$")
+_TS = re.compile(r"^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]{1,6}))?Z$", re.ASCII)
 MAX_REF_LEN = 512
 
 

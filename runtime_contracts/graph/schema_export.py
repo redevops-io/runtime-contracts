@@ -18,7 +18,11 @@ from typing import Any, Dict
 from .models import (MAX_DEPTH_HARD_CAP, MAX_NODES_HARD_CAP, MAX_SEEDS, MAX_TIMEOUT_MS_HARD_CAP, NOT_CLAIMED,
                      CoverageStatus, Direction, ExtractorKind, ScopeKind, TruncationReason)
 from .pack import PACK_SCHEMA
+from .resolved import (CONTEXT_SCHEMA, FACT_SCHEMA, BasisKind, ConditionState, EvidenceKind, EvidenceRole, FactStatus,
+                       Uncertainty, VerificationState)
+from .typed_value import CANONICAL_DURATION_UNITS, RATE_PERIODS, ValueKind
 from .vocabulary import VOCABULARY_SCHEMA, Directionality
+from .x_contracts import CHANGE_OPS
 
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
 DEFAULT_PATH = pathlib.Path(__file__).resolve().parents[2] / "golden" / "graph.schema.json"
@@ -53,7 +57,8 @@ def schema() -> Dict[str, Any]:
             ["source_id", "source_version", "content_hash", "evidence_span", "extractor", "confidence", "recorded_at",
              "scope"]),
         "Node": _obj({"id": HASH, "ref": STR, "node_type": {"type": "string", "pattern": r"^[a-z][a-z0-9_.-]{0,63}$"},
-                      "scope": _ref("ScopeRef"), "recorded_at": TS, "label": {"type": "string", "maxLength": 500}},
+                      "scope": _ref("ScopeRef"), "recorded_at": TS, "label": {"type": "string", "maxLength": 500},
+                      "value": _ref("TypedValue")},
                      ["id", "ref", "node_type", "scope", "recorded_at"]),
         "Edge": _obj({"id": HASH, "relation_type": RELTYPE, "src": STR, "dst": STR, "provenance": _ref("Provenance")},
                      ["id", "relation_type", "src", "dst", "provenance"]),
@@ -106,9 +111,96 @@ def schema() -> Dict[str, Any]:
                 ["name", "directionality", "transitive", "closure"])}},
             ["schema", "domain", "types"]),
     }
+    defs.update(_fact_defs())
     return {"$schema": DIALECT, "$id": "https://schemas.redevops.io/aos.graph/v1.json", "title": "aos.graph/v1",
             "description": "Wire forms of the graph contracts. Structure only; digests are in golden/graph.json.",
             "$defs": defs}
+
+
+DATE = {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}$"}
+DECIMAL = {"type": "string", "pattern": r"^-?(0|[1-9][0-9]*)(\.[0-9]*[1-9])?$"}
+RAW = {"type": "string", "minLength": 1, "maxLength": 1000}
+CURRENCY = {"type": "string", "pattern": r"^[A-Z]{3}$"}
+
+
+def _typed_value_defs() -> Dict[str, Any]:
+    """``TypedValue``: one object shape per kind (``oneOf``), each closed."""
+    money = {"kind": {"const": ValueKind.MONEY.value}, "amount_minor": {"type": "integer"}, "currency": CURRENCY,
+             "minor_exponent": {"type": "integer", "minimum": 0, "maximum": 4}}
+    shapes = {
+        "money": (money, ["amount_minor", "currency", "minor_exponent"]),
+        "duration": ({"kind": {"const": "duration"}, "amount": DECIMAL,
+                      "unit": {"enum": [u.value for u in CANONICAL_DURATION_UNITS]}}, ["amount", "unit"]),
+        "date": ({"kind": {"const": "date"}, "date": DATE}, ["date"]),
+        "count": ({"kind": {"const": "count"}, "n": {"type": "integer"}}, ["n"]),
+        "percent": ({"kind": {"const": "percent"}, "amount": DECIMAL}, ["amount"]),
+        "rate": ({"kind": {"const": "rate"}, "per": {"enum": [u.value for u in RATE_PERIODS]},
+                  "quantity": _ref("RateQuantity")}, ["per", "quantity"]),
+        "none": ({"kind": {"const": "none"}}, []),
+        "text": ({"kind": {"const": "text"}, "text": {"type": "string", "minLength": 1, "maxLength": 2000}}, ["text"]),
+    }
+    assert set(shapes) == {k.value for k in ValueKind}
+    one = [_obj({**props, "raw": RAW}, ["kind", *req, "raw"]) for props, req in shapes.values()]
+    quantity = [_obj(shapes[k][0], ["kind", *shapes[k][1]]) for k in ("money", "percent", "count")]
+    return {"TypedValue": {"oneOf": one}, "RateQuantity": {"oneOf": quantity}}
+
+
+def _fact_defs() -> Dict[str, Any]:
+    """``ReaderScope``, ``CrossScopeRelation``, ``ResolvedFact`` and ``ResolvedContext`` (structure only; the status
+    rules are enforced by the Python models and pinned by ``golden/graph_facts.json``)."""
+    enum = lambda cls: {"enum": [m.value for m in cls]}  # noqa: E731
+    arr = lambda item: {"type": "array", "items": item}  # noqa: E731
+    span = _ref("EvidenceSpan")
+    defs: Dict[str, Any] = _typed_value_defs()
+    defs.update({
+        "ReaderScope": _obj({"digest": HASH, "scopes": {"type": "array", "minItems": 1, "items": _ref("ScopeRef")}},
+                            ["digest", "scopes"]),
+        "CrossScopeRelation": _obj({"id": HASH, "edge": _ref("Edge"),
+                                    "spans": {"type": "array", "minItems": 2, "items": _ref("ScopeRef")}},
+                                   ["id", "edge", "spans"]),
+        "SlotRef": _obj({"family": STR, "key": STR, "label": {"type": "string", "minLength": 1, "maxLength": 500},
+                         "term": STR}, ["family", "key", "label"]),
+        "EvidenceItem": _obj({
+            "ref": STR, "role": enum(EvidenceRole), "status": enum(FactStatus), "kind": enum(EvidenceKind),
+            "scope": _ref("ScopeRef"), "source_id": STR, "source_version": {"type": "string", "minLength": 1,
+                                                                              "maxLength": 200},
+            "content_hash": HASH, "span": span, "extractor": _ref("Extractor"),
+            "verification": {"enum": [v.value for v in VerificationState if v is not VerificationState.REFUTED]},
+            "value": _ref("TypedValue"), "effective_from": DATE, "superseded_by": STR},
+            ["ref", "role", "status", "kind", "scope", "source_id", "source_version", "content_hash", "span",
+             "extractor", "verification"]),
+        "ChainStep": _obj({
+            "change": STR, "op": {"enum": list(CHANGE_OPS)},
+            "verification": {"enum": [v.value for v in VerificationState if v is not VerificationState.REFUTED]},
+            "spans": {"type": "array", "minItems": 1, "items": _ref("ScopeRef")},
+            "condition_state": enum(ConditionState), "effective_from": DATE, "precedence": STR},
+            ["change", "op", "verification", "spans", "condition_state"]),
+        "ResolutionBasis": _obj({"kind": enum(BasisKind), "ref": STR,
+                                 "detail": {"type": "string", "minLength": 1, "maxLength": 500}}, ["kind"]),
+        "Alternative": _obj({"refs": {"type": "array", "minItems": 1, "items": STR}, "basis": enum(BasisKind),
+                             "value": _ref("TypedValue"), "applies_from": DATE}, ["refs", "basis"]),
+        "ResolvedFact": _obj({
+            "schema": {"const": FACT_SCHEMA}, "slot": _ref("SlotRef"), "as_of": DATE, "status": enum(FactStatus),
+            "value": _ref("TypedValue"), "evidence": arr(_ref("EvidenceItem")),
+            "completeness": _ref("Completeness"), "snapshot_id": HASH, "reader_scope": _ref("ReaderScope"),
+            "chain": arr(_ref("ChainStep")), "basis": arr(_ref("ResolutionBasis")),
+            "alternatives": arr(_ref("Alternative")), "uncertainty": arr(enum(Uncertainty)),
+            "gaps": arr({"type": "string", "minLength": 1, "maxLength": 500})},
+            ["schema", "slot", "as_of", "status", "evidence", "completeness", "snapshot_id", "reader_scope", "chain",
+             "basis", "alternatives", "uncertainty", "gaps"]),
+        "Passage": _obj({"id": STR, "scope": _ref("ScopeRef"), "source_id": STR,
+                         "source_version": {"type": "string", "minLength": 1, "maxLength": 200}, "span": span},
+                        ["id", "scope", "source_id", "source_version", "span"]),
+        "LineAnnotation": _obj({"line_id": STR, "passage_id": STR, "slot": STR, "ref": STR,
+                                "status": enum(FactStatus)}, ["line_id", "passage_id", "slot", "ref", "status"]),
+        "ResolvedContext": _obj({
+            "schema": {"const": CONTEXT_SCHEMA}, "snapshot_id": HASH, "as_of": DATE,
+            "reader_scope": _ref("ReaderScope"), "passages": arr(_ref("Passage")),
+            "line_annotations": arr(_ref("LineAnnotation")), "facts": arr(_ref("ResolvedFact")),
+            "gaps": arr({"type": "string", "minLength": 1, "maxLength": 500})},
+            ["schema", "snapshot_id", "as_of", "reader_scope", "passages", "line_annotations", "facts", "gaps"]),
+    })
+    return defs
 
 
 def render() -> str:

@@ -1,5 +1,114 @@
 {
   "$defs": {
+    "Alternative": {
+      "additionalProperties": false,
+      "properties": {
+        "applies_from": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "basis": {
+          "enum": [
+            "sole_statement",
+            "later_effective",
+            "precedence_clause",
+            "patch",
+            "relative_change",
+            "setref",
+            "restatement",
+            "revocation",
+            "deletion",
+            "condition_met",
+            "condition_unmet",
+            "condition_unknown",
+            "same_day_conflict",
+            "ambiguous_target",
+            "proposed_only",
+            "partial_coverage",
+            "membership_not_established",
+            "replaced_without_value",
+            "no_statement"
+          ]
+        },
+        "refs": {
+          "items": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "value": {
+          "$ref": "#/$defs/TypedValue"
+        }
+      },
+      "required": [
+        "refs",
+        "basis"
+      ],
+      "type": "object"
+    },
+    "ChainStep": {
+      "additionalProperties": false,
+      "properties": {
+        "change": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "condition_state": {
+          "enum": [
+            "met",
+            "unmet",
+            "unknown",
+            "n/a"
+          ]
+        },
+        "effective_from": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "op": {
+          "enum": [
+            "set",
+            "relative",
+            "delete",
+            "setref",
+            "patch",
+            "revoke",
+            "restate"
+          ]
+        },
+        "precedence": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "spans": {
+          "items": {
+            "$ref": "#/$defs/ScopeRef"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "verification": {
+          "enum": [
+            "verified_rule",
+            "verified_human",
+            "proposed"
+          ]
+        }
+      },
+      "required": [
+        "change",
+        "op",
+        "verification",
+        "spans",
+        "condition_state"
+      ],
+      "type": "object"
+    },
     "Completeness": {
       "additionalProperties": false,
       "properties": {
@@ -65,6 +174,31 @@
       ],
       "type": "object"
     },
+    "CrossScopeRelation": {
+      "additionalProperties": false,
+      "properties": {
+        "edge": {
+          "$ref": "#/$defs/Edge"
+        },
+        "id": {
+          "pattern": "^rcv1:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "spans": {
+          "items": {
+            "$ref": "#/$defs/ScopeRef"
+          },
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "edge",
+        "spans"
+      ],
+      "type": "object"
+    },
     "Edge": {
       "additionalProperties": false,
       "properties": {
@@ -96,6 +230,117 @@
         "src",
         "dst",
         "provenance"
+      ],
+      "type": "object"
+    },
+    "EvidenceItem": {
+      "additionalProperties": false,
+      "properties": {
+        "content_hash": {
+          "pattern": "^rcv1:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "effective_from": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "extractor": {
+          "$ref": "#/$defs/Extractor"
+        },
+        "kind": {
+          "enum": [
+            "definition",
+            "clause",
+            "restatement",
+            "change",
+            "effect",
+            "condition",
+            "satisfaction",
+            "precedence_clause",
+            "recital",
+            "heading",
+            "contract_id",
+            "register_listing",
+            "human_confirmation",
+            "passage"
+          ]
+        },
+        "ref": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "controlling",
+            "superseded",
+            "candidate",
+            "condition",
+            "effect",
+            "precedence",
+            "definition",
+            "membership",
+            "context",
+            "reference",
+            "scheduled"
+          ]
+        },
+        "scope": {
+          "$ref": "#/$defs/ScopeRef"
+        },
+        "source_id": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "source_version": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/EvidenceSpan"
+        },
+        "status": {
+          "enum": [
+            "in_force",
+            "superseded",
+            "conditional",
+            "conflicted",
+            "unresolved",
+            "deleted",
+            "incomplete",
+            "not_stated"
+          ]
+        },
+        "superseded_by": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/TypedValue"
+        },
+        "verification": {
+          "enum": [
+            "verified_rule",
+            "verified_human",
+            "proposed"
+          ]
+        }
+      },
+      "required": [
+        "ref",
+        "role",
+        "status",
+        "kind",
+        "scope",
+        "source_id",
+        "source_version",
+        "content_hash",
+        "span",
+        "extractor",
+        "verification"
       ],
       "type": "object"
     },
@@ -180,6 +425,51 @@
       ],
       "type": "object"
     },
+    "LineAnnotation": {
+      "additionalProperties": false,
+      "properties": {
+        "line_id": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "passage_id": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "ref": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "slot": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "in_force",
+            "superseded",
+            "conditional",
+            "conflicted",
+            "unresolved",
+            "deleted",
+            "incomplete",
+            "not_stated"
+          ]
+        }
+      },
+      "required": [
+        "line_id",
+        "passage_id",
+        "slot",
+        "ref",
+        "status"
+      ],
+      "type": "object"
+    },
     "Node": {
       "additionalProperties": false,
       "properties": {
@@ -206,6 +496,9 @@
         },
         "scope": {
           "$ref": "#/$defs/ScopeRef"
+        },
+        "value": {
+          "$ref": "#/$defs/TypedValue"
         }
       },
       "required": [
@@ -278,6 +571,40 @@
       ],
       "type": "object"
     },
+    "Passage": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "scope": {
+          "$ref": "#/$defs/ScopeRef"
+        },
+        "source_id": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "source_version": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/EvidenceSpan"
+        }
+      },
+      "required": [
+        "id",
+        "scope",
+        "source_id",
+        "source_version",
+        "span"
+      ],
+      "type": "object"
+    },
     "Provenance": {
       "additionalProperties": false,
       "properties": {
@@ -333,6 +660,293 @@
       ],
       "type": "object"
     },
+    "RateQuantity": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "amount_minor": {
+              "type": "integer"
+            },
+            "currency": {
+              "pattern": "^[A-Z]{3}$",
+              "type": "string"
+            },
+            "kind": {
+              "const": "money"
+            },
+            "minor_exponent": {
+              "maximum": 4,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "amount_minor",
+            "currency",
+            "minor_exponent"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "amount": {
+              "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]*[1-9])?$",
+              "type": "string"
+            },
+            "kind": {
+              "const": "percent"
+            }
+          },
+          "required": [
+            "kind",
+            "amount"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "count"
+            },
+            "n": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "n"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "ReaderScope": {
+      "additionalProperties": false,
+      "properties": {
+        "digest": {
+          "pattern": "^rcv1:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "scopes": {
+          "items": {
+            "$ref": "#/$defs/ScopeRef"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "digest",
+        "scopes"
+      ],
+      "type": "object"
+    },
+    "ResolutionBasis": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "sole_statement",
+            "later_effective",
+            "precedence_clause",
+            "patch",
+            "relative_change",
+            "setref",
+            "restatement",
+            "revocation",
+            "deletion",
+            "condition_met",
+            "condition_unmet",
+            "condition_unknown",
+            "same_day_conflict",
+            "ambiguous_target",
+            "proposed_only",
+            "partial_coverage",
+            "membership_not_established",
+            "replaced_without_value",
+            "no_statement"
+          ]
+        },
+        "ref": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "ResolvedContext": {
+      "additionalProperties": false,
+      "properties": {
+        "as_of": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "facts": {
+          "items": {
+            "$ref": "#/$defs/ResolvedFact"
+          },
+          "type": "array"
+        },
+        "gaps": {
+          "items": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "line_annotations": {
+          "items": {
+            "$ref": "#/$defs/LineAnnotation"
+          },
+          "type": "array"
+        },
+        "passages": {
+          "items": {
+            "$ref": "#/$defs/Passage"
+          },
+          "type": "array"
+        },
+        "reader_scope": {
+          "$ref": "#/$defs/ReaderScope"
+        },
+        "schema": {
+          "const": "aos.resolved-context/v1"
+        },
+        "snapshot_id": {
+          "pattern": "^rcv1:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema",
+        "snapshot_id",
+        "as_of",
+        "reader_scope",
+        "passages",
+        "line_annotations",
+        "facts",
+        "gaps"
+      ],
+      "type": "object"
+    },
+    "ResolvedFact": {
+      "additionalProperties": false,
+      "properties": {
+        "alternatives": {
+          "items": {
+            "$ref": "#/$defs/Alternative"
+          },
+          "type": "array"
+        },
+        "as_of": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "basis": {
+          "items": {
+            "$ref": "#/$defs/ResolutionBasis"
+          },
+          "type": "array"
+        },
+        "chain": {
+          "items": {
+            "$ref": "#/$defs/ChainStep"
+          },
+          "type": "array"
+        },
+        "completeness": {
+          "$ref": "#/$defs/Completeness"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceItem"
+          },
+          "type": "array"
+        },
+        "gaps": {
+          "items": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "reader_scope": {
+          "$ref": "#/$defs/ReaderScope"
+        },
+        "schema": {
+          "const": "aos.resolved-fact/v1"
+        },
+        "slot": {
+          "$ref": "#/$defs/SlotRef"
+        },
+        "snapshot_id": {
+          "pattern": "^rcv1:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "in_force",
+            "superseded",
+            "conditional",
+            "conflicted",
+            "unresolved",
+            "deleted",
+            "incomplete",
+            "not_stated"
+          ]
+        },
+        "uncertainty": {
+          "items": {
+            "enum": [
+              "condition_state_unknown",
+              "conflicting_changes",
+              "ambiguous_target",
+              "proposed_only",
+              "partial_coverage",
+              "instrument_named_not_present",
+              "unparsed_value",
+              "membership_corroborated_only",
+              "outside_reader_scope"
+            ]
+          },
+          "type": "array"
+        },
+        "value": {
+          "$ref": "#/$defs/TypedValue"
+        }
+      },
+      "required": [
+        "schema",
+        "slot",
+        "as_of",
+        "status",
+        "evidence",
+        "completeness",
+        "snapshot_id",
+        "reader_scope",
+        "chain",
+        "basis",
+        "alternatives",
+        "uncertainty",
+        "gaps"
+      ],
+      "type": "object"
+    },
     "ScopeRef": {
       "additionalProperties": false,
       "properties": {
@@ -357,6 +971,37 @@
         "tenant",
         "kind",
         "subject"
+      ],
+      "type": "object"
+    },
+    "SlotRef": {
+      "additionalProperties": false,
+      "properties": {
+        "family": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "key": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        "term": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "family",
+        "key",
+        "label"
       ],
       "type": "object"
     },
@@ -529,6 +1174,218 @@
         "semantic_verification"
       ],
       "type": "object"
+    },
+    "TypedValue": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "amount_minor": {
+              "type": "integer"
+            },
+            "currency": {
+              "pattern": "^[A-Z]{3}$",
+              "type": "string"
+            },
+            "kind": {
+              "const": "money"
+            },
+            "minor_exponent": {
+              "maximum": 4,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "raw": {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "amount_minor",
+            "currency",
+            "minor_exponent",
+            "raw"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "amount": {
+              "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]*[1-9])?$",
+              "type": "string"
+            },
+            "kind": {
+              "const": "duration"
+            },
+            "raw": {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "unit": {
+              "enum": [
+                "hour",
+                "day",
+                "business_day",
+                "month"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "amount",
+            "unit",
+            "raw"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "date": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            },
+            "kind": {
+              "const": "date"
+            },
+            "raw": {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "date",
+            "raw"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "count"
+            },
+            "n": {
+              "type": "integer"
+            },
+            "raw": {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "n",
+            "raw"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "amount": {
+              "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]*[1-9])?$",
+              "type": "string"
+            },
+            "kind": {
+              "const": "percent"
+            },
+            "raw": {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "amount",
+            "raw"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "rate"
+            },
+            "per": {
+              "enum": [
+                "hour",
+                "day",
+                "business_day",
+                "week",
+                "month",
+                "year"
+              ]
+            },
+            "quantity": {
+              "$ref": "#/$defs/RateQuantity"
+            },
+            "raw": {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "per",
+            "quantity",
+            "raw"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "none"
+            },
+            "raw": {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "raw"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "text"
+            },
+            "raw": {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "text": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "text",
+            "raw"
+          ],
+          "type": "object"
+        }
+      ]
     },
     "VocabularyDocument": {
       "additionalProperties": false,

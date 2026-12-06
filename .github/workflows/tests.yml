@@ -28,9 +28,18 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: pyproject.toml
+      - name: Check out v0.3.18 for the cross-version tests
+        # tests/test_graph_contract_facts_adversarial.py (D2, D3) drive a v0.3.18 provider against stores this
+        # version writes; RC_V0318 points them at this checkout. It is excluded from collection below.
+        uses: actions/checkout@v4
+        with:
+          ref: v0.3.18
+          path: rc-v0318
       - name: Install
         run: python -m pip install -e ".[dev]"
       - name: Test
         # `python -m pytest` (not bare `pytest`) puts the repo root on sys.path so tests can
         # import the top-level `adapters` and `golden` packages; bare pytest fails collection.
-        run: python -m pytest -q
+        env:
+          RC_V0318: ${{ github.workspace }}/rc-v0318
+        run: python -m pytest -q --ignore=rc-v0318

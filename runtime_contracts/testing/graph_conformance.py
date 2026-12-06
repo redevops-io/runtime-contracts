@@ -39,6 +39,7 @@ from ..graph import (MAX_DEPTH_HARD_CAP, MAX_NODES_HARD_CAP, MAX_TIMEOUT_MS_HARD
                      PackError, ParamType, Provenance, EvidenceSpan, RequestError, Retention, ScopeError, ScopeKind,
                      ScopeNotFound, TraversalRequest, TraversalResult, TransactionError, TruncationReason,
                      UndeclaredRelationType, UnknownNamedQuery, Vocabulary, compute_snapshot_id, quote_hash)
+from ..graph.typed_value import TypedValue
 from ..protocol.lineage import RelationKind
 
 ProviderFactory = Callable[..., GraphProvider]
@@ -822,6 +823,46 @@ def check_port_is_scope_only(env: Env) -> None:
         _require(vocab.resolve(kind).name == f"core.{kind.value.lower()}", f"RelationKind.{kind.name} must resolve")
 
 
+def check_node_values(env: Env) -> None:
+    """``Node.value`` is stored, returned, exported and imported unchanged; a ref cannot change its value; the
+    snapshot covers values and is unchanged for scopes without them."""
+    s = session(reg="values")
+    p = env.provider()
+    p.open_scope(s)
+    fee = TypedValue.money("13600", "USD", raw="USD 13,600")
+    a = Node("fam#slot:monthly fee#a1", "entity", s.ref, T0, "a1", value=fee)
+    b = node(s, "fam#slot:monthly fee")
+    commit(p, s, [b])
+    plain = p.snapshot_id(s)
+    _require(plain == compute_snapshot_id(s.ref, [], [], [b]), "a valueless node must not enter the snapshot")
+    commit(p, s, [a], [edge(s, "core.derived_from", a.ref, b.ref)])
+    got = p.get_node(s, a.ref)
+    _require(got is not None and got.value == fee and got.id == a.id, f"the stored value did not round-trip: {got}")
+    hit_nodes = p.traverse(s, req(a.ref, "core.derived_from", depth=2)).nodes
+    _require(any(n.ref == a.ref and n.value == fee for n in hit_nodes), "a traversal must return the node's value")
+    e1 = edge(s, "core.derived_from", a.ref, b.ref)
+    _require(p.snapshot_id(s) == compute_snapshot_id(s.ref, [e1], [], [a, b]), "not the contract's snapshot function")
+    before = p.snapshot_id(s)
+    res = commit(p, s, [a])
+    _require(res.nodes_unchanged == 1 and p.snapshot_id(s) == before, "re-upserting the same valued node changed it")
+    other = Node(a.ref, "entity", s.ref, T0, "a1", value=TypedValue.money("5600", "USD", raw="USD 5,600"))
+    _raises(TransactionError, lambda: commit(p, s, [other]), "a ref must not change its value in place")
+    _require(p.get_node(s, a.ref).value == fee, "a refused commit changed the stored value")
+    lone = Node("lone", "entity", s.ref, T0, value=TypedValue.none(raw="no fee"))
+    commit(p, s, [lone])
+    _require(p.snapshot_id(s) != before, "adding a valued node must change the snapshot")
+    pack = p.export_pack(s)
+    _require(any(n.value == fee for n in pack.verify()[0]), "an export must carry node values")
+    dst = session("t9", "values-dst")
+    q = env.provider()
+    q.open_scope(dst)
+    q.import_pack(dst, pack)
+    imported = q.get_node(dst, a.ref)
+    _require(imported is not None and imported.value == fee and imported.status is ItemStatus.DISABLED,
+             "an import must carry node values and arrive disabled")
+    _require(p.drop(s).status is DropStatus.DROPPED, "drop")
+
+
 CHECKS: Dict[str, Callable[[Env], None]] = {
     "provenance_required": check_provenance_required,
     "idempotent_upsert": check_idempotent_upsert,
@@ -839,6 +880,7 @@ CHECKS: Dict[str, Callable[[Env], None]] = {
     "explain": check_explain,
     "valid_time": check_valid_time,
     "port_is_scope_only": check_port_is_scope_only,
+    "node_values": check_node_values,
 }
 
 
