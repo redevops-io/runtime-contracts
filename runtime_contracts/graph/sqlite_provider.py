@@ -89,7 +89,7 @@ def _dt_us(moment: datetime) -> int:
 _NODE_VALUES_TABLE = ("CREATE TABLE IF NOT EXISTS node_values (id TEXT PRIMARY KEY, value_json TEXT NOT NULL) "
                       "WITHOUT ROWID")
 _HAS_VALUES_SQL = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'node_values'"
-_VALUES_BY_REF_SQL = ("SELECT n.ref, v.value_json FROM nodes n JOIN node_values v ON v.id = n.id "
+_VALUES_BY_REF_SQL = ("SELECT n.ref, n.id, v.value_json FROM nodes n JOIN node_values v ON v.id = n.id "
                       "WHERE n.ref IN (SELECT value FROM json_each(:refs))")
 _VALUED_NODES_SQL = ("SELECT n.id, n.status FROM nodes n JOIN node_values v ON v.id = n.id "
                      "WHERE n.recorded_us > ?")
@@ -232,23 +232,30 @@ def _edge_from_row(row: Sequence[Any], scope: ScopeRef) -> Edge:
     return Edge(rel, src, dst, prov, ItemStatus(status), imported)
 
 
-def _node_from_row(row: Sequence[Any], scope: ScopeRef, values: Optional[Mapping[str, str]] = None) -> Node:
+def _node_from_row(row: Sequence[Any], scope: ScopeRef,
+                   values: Optional[Mapping[str, Tuple[str, str]]] = None) -> Node:
     ref, node_type, label, rec, status = row
-    raw = values.get(ref) if values else None
-    value = TypedValue.from_dict(json.loads(raw)) if raw is not None else None
-    return Node(ref, node_type, scope, rec, label, ItemStatus(status), value)
+    stored = values.get(ref) if values else None
+    if stored is None:
+        return Node(ref, node_type, scope, rec, label, ItemStatus(status))
+    node_id, raw = stored
+    node = Node(ref, node_type, scope, rec, label, ItemStatus(status), TypedValue.from_dict(json.loads(raw)))
+    if node.id != node_id:   # a tampered or corrupted value row
+        raise GraphStoreError(f"the stored value of node {ref!r} does not match the node's id")
+    return node
 
 
 def _has_values(conn: sqlite3.Connection) -> bool:
     return conn.execute(_HAS_VALUES_SQL).fetchone() is not None
 
 
-def _values_of(conn: sqlite3.Connection, refs: Iterable[str]) -> Dict[str, str]:
-    """The stored value JSON of each of ``refs`` that has one (joined on the node id, never on the ref alone)."""
+def _values_of(conn: sqlite3.Connection, refs: Iterable[str]) -> Dict[str, Tuple[str, str]]:
+    """``ref -> (node id, value JSON)`` for each of ``refs`` that has a value (joined on the node id, never on the ref
+    alone)."""
     refs = list(refs)
     if not refs or not _has_values(conn):
         return {}
-    return dict(conn.execute(_VALUES_BY_REF_SQL, {"refs": json.dumps(refs)}).fetchall())
+    return {r: (i, v) for r, i, v in conn.execute(_VALUES_BY_REF_SQL, {"refs": json.dumps(refs)}).fetchall()}
 
 
 # ---------------------------------------------------------------------------------------------- handles
@@ -1027,8 +1034,8 @@ class SqliteGraphProvider:
     @staticmethod
     def _node_tokens(conn: sqlite3.Connection, scope: ScopeRef, ref: str) -> int:
         row = conn.execute("SELECT node_type, label, recorded_at FROM nodes WHERE ref = ?", (ref,)).fetchone()
-        raw = _values_of(conn, [ref]).get(ref)
-        value = TypedValue.from_dict(json.loads(raw)) if raw is not None else None
+        stored = _values_of(conn, [ref]).get(ref)
+        value = TypedValue.from_dict(json.loads(stored[1])) if stored is not None else None
         return estimate_node_tokens(Node(ref, row[0], scope, row[2], row[1], value=value))
 
     def run_named_query(self, scope: GraphScope, name: str, params: Mapping[str, Any]) -> TraversalResult:

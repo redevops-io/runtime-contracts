@@ -87,13 +87,18 @@ SUPP_5600 = f"{VARIATION}#2#c1"
 PRECEDENCE = f"{LETTER}#p"
 MEMBER_RECITAL = f"{VARIATION}#recital"
 MEMBER_REGISTER = f"{REGISTER}#row-7"
+MEMBER_TITLE = f"{MSA}#title"
 
 
 def membership() -> List[EvidenceItem]:
+    """Membership evidence: the Variation's recital, a register listing of it (corroborates only) and the MSA's own
+    title (each contributing instrument establishes its own membership)."""
     return [item(MEMBER_RECITAL, EvidenceRole.MEMBERSHIP, FactStatus.NOT_STATED, EvidenceKind.RECITAL, scope=SCOPE_B,
                  quote="supplemental to the Master Services Agreement dated 15 January 2022"),
             item(MEMBER_REGISTER, EvidenceRole.MEMBERSHIP, FactStatus.NOT_STATED, EvidenceKind.REGISTER_LISTING,
-                 quote="7 | Variation (Second) | 2023-01-02")]
+                 quote="7 | Variation (Second) | 2023-01-02"),
+            item(MEMBER_TITLE, EvidenceRole.MEMBERSHIP, FactStatus.NOT_STATED, EvidenceKind.HEADING,
+                 quote="MASTER SERVICES AGREEMENT between Alpha Services Ltd and Beta Holdings plc")]
 
 
 def _fact(slot: SlotRef, status: Any, evidence: List[EvidenceItem], **kw: Any) -> ResolvedFact:

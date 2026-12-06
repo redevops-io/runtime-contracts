@@ -49,7 +49,8 @@ Rules:
    relates, merges or links items because their values are equal.
 4. A wire form that is not canonical (a `year` unit, `"5.0"`, a field of another kind, a float) is refused, not
    normalised silently. Floats are refused everywhere.
-5. Amounts are exact. An amount has at most 60 significant digits (refused beyond, never rounded); its canonical
+5. Amounts are exact. An amount has at most 60 significant digits, a magnitude within 10^±60 and at most 200
+   characters of text (refused beyond, never rounded); its canonical
    decimal string is formatted from its exact digits, and all arithmetic (scaling to minor units, folding, the
    relative and setref computations) runs under a context that raises on any rounding. Digits are ASCII `0-9`
    only, in amounts, dates and refs; other scripts' digits are refused.
@@ -76,7 +77,10 @@ Rules:
   snapshot id it had before. A value cannot change without the snapshot changing.
 * **Providers.** The reference provider keeps it on the node. The SQLite provider stores it in a `node_values` table
   keyed by node **id** (canonical JSON), so a value attaches only to the node it was written with. A store gains the
-  table on its first valued write; a store without it reads as having no values, so a read-only store still opens.
+  table on its first valued write, and a store without it reads as having no values. (Opening a scope with
+  `open_scope` writes to the store, as it always has, so a store whose files are read-only does not open.) On read,
+  a stored value is re-checked against the node id, and a mismatch (a tampered or corrupted row) raises
+  `GraphStoreError`.
   `drop`, `expire`, transactions, export and import cover it, and value rows whose node is gone are removed on the
   next write. The `node_values` conformance check runs against both.
 * **Other providers.** A provider written against v0.3.18 accepts a valued `Node` and drops the value, so it fails the
@@ -162,7 +166,12 @@ places:
   (`source_id` and `source_version` must be the registration and digest its ref names), unless a person confirmed it
   (`extractor.kind = human`). A register is another document, so it can only write
   `x-contracts.listed_in_register`.
-* A `ResolvedFact` with a value refuses membership evidence that has no verified establishing item.
+* A `ResolvedFact` with a value needs, for **each** instrument that contributes a controlling item or a change of
+  the chain, a verified establishing membership item from that instrument itself (same `source_id` and
+  `source_version`), or a person's confirmation recorded against it. One instrument's heading never covers another,
+  and a register listing never covers any. This includes the base agreement: a value stated only by the base
+  agreement needs the base agreement's own heading or title (its instrument identity) listed as `membership`
+  evidence of kind `heading` (or its contract id).
 
 ### Reader scopes and cross-scope relations (decision D-A9)
 
@@ -204,17 +213,34 @@ Verification states: `verified_rule` (a rule extractor's item that passed the ve
 
 * role `superseded` and only it is labelled `superseded`, and names its replacement;
 * in a fact with a value, only `controlling` items carry the fact's status; every other item (precedence, condition,
-  effect, definition, membership, context, reference) is labelled `not_stated`; a context or definition item that
-  states a value either controls (the same value: a restatement of the current value) or is `superseded`;
+  effect, definition, membership, context, reference, scheduled) is labelled `not_stated`; a context or definition
+  item that states a value either controls (the same value: a restatement of the current value, including a
+  restatement of a computed value), is `superseded`, or takes effect after `as_of`;
+* an item that takes effect after `as_of` (a scheduled change) is listed with role `scheduled` (or `context`),
+  labelled `not_stated`, and is never applied: it cannot control, be in the chain or replace anything yet;
 * in a withheld fact, candidates carry the fact's status, other items the fact's status or `not_stated`; candidates
   exist only in `conditional`, `conflicted` and `unresolved` facts;
 * in an `incomplete` fact every item is labelled `incomplete`;
 * one ref has one label across its roles.
 
 **Basis and chain.** `relative_change`, `setref`, `deletion`, `revocation`, `patch` and `restatement` bases need a
-verified chain step of that op; `later_effective` needs a chain. Two absolute changes (`set`, `delete`) of a fact with a
-value effective on the same day need a `precedence_clause` basis naming the clause on one of those steps; without one
-the fact is `conflicted`.
+verified chain step of that op; `later_effective` needs a chain. The chain lists changes in the order they apply
+(dated steps in non-decreasing date order). Two absolute changes (`set`, `delete`) of a fact with a value that take
+effect on the same day, or of which either has no stated date, need a `precedence_clause` basis naming the clause on
+one of those steps; without one the fact is `conflicted`. Undated changes are never ordered silently.
+
+**Computed values.** A `relative` or `setref` step must be the last change of the chain and the only controlling
+change; other controlling items may only restate the computed value. The base of a `relative` step is the value in
+force right before it, following the chain in its applied order: the value the previous step gives (a `set` step's
+stated value, or the previous computation), or, before the first step, the value every original statement agrees on
+(superseded items that are not changes of the chain). Disagreeing originals, or none, give no base, and the fact
+cannot carry a value. Arithmetic: a delta of the same kind and unit is added (a percent delta of a percent is in
+percentage points: 5% "+10%" is 15%); a percent delta of a money, duration or count scales it (13,600 "+5%" is
+14,280); the result must be exact (whole minor units). A setref takes the single `reference` item's value, times the
+optional percent multiplier. A negative value is in force only for a slot declared `signed` (a credit, a balance).
+
+**Evidence refs.** An evidence item whose ref is an instrument ref (`reg:<registration>/<path>@<digest>#...`) must name
+its own `source_id` and `source_version` and, in a `session_document` scope, its scope's registration.
 
 **Scope.** Every evidence item and chain step lies inside the reader scope; every `superseded_by`, chain change,
 chain precedence clause, basis ref and alternative ref is among the evidence. `basis.detail` and `gaps` are free text;

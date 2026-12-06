@@ -72,7 +72,7 @@
     ]
   ],
   "context": {
-    "id": "rcv1:8d353a6601b3d232f20aa40946be94f22bc4be5e7ab77bb3d951b3d72daa6a79",
+    "id": "rcv1:477f5842fc38e92acf9dced552198361c197747323708a760bb3376c7d502397",
     "wire": {
       "as_of": "2024-01-01",
       "facts": [
@@ -260,6 +260,30 @@
                 "minor_exponent": 2,
                 "raw": "9000 USD"
               },
+              "verification": "verified_rule"
+            },
+            {
+              "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "extractor": {
+                "id": "contract-rules",
+                "kind": "rule",
+                "version": "1"
+              },
+              "kind": "heading",
+              "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title",
+              "role": "membership",
+              "scope": {
+                "kind": "session_document",
+                "subject": "registration-1",
+                "tenant": "tenant-1"
+              },
+              "source_id": "registration-1",
+              "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "span": {
+                "locator": "title",
+                "quote_hash": "rcv1:33df9e3505706bd841310badaec5768eee872b8664276b426e5cccf579591695"
+              },
+              "status": "not_stated",
               "verification": "verified_rule"
             },
             {
@@ -568,6 +592,30 @@
                 "raw": "24 months",
                 "unit": "month"
               },
+              "verification": "verified_rule"
+            },
+            {
+              "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "extractor": {
+                "id": "contract-rules",
+                "kind": "rule",
+                "version": "1"
+              },
+              "kind": "heading",
+              "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title",
+              "role": "membership",
+              "scope": {
+                "kind": "session_document",
+                "subject": "registration-1",
+                "tenant": "tenant-1"
+              },
+              "source_id": "registration-1",
+              "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "span": {
+                "locator": "title",
+                "quote_hash": "rcv1:33df9e3505706bd841310badaec5768eee872b8664276b426e5cccf579591695"
+              },
+              "status": "not_stated",
               "verification": "verified_rule"
             },
             {
@@ -1467,7 +1515,7 @@
       }
     },
     "deleted": {
-      "id": "rcv1:639d0fb52df06e5010f03137fb319e48c25a6ca5f3984eac9d28fb02ff2ec878",
+      "id": "rcv1:0b7dc43aac19e54a85c2a3e8918f4dae56c5d0bdbd38e5786f76d6859868d788",
       "status": "deleted",
       "wire": {
         "alternatives": [],
@@ -1573,6 +1621,30 @@
             "verification": "verified_rule"
           },
           {
+            "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "heading",
+            "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title",
+            "role": "membership",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-1",
+            "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "span": {
+              "locator": "title",
+              "quote_hash": "rcv1:33df9e3505706bd841310badaec5768eee872b8664276b426e5cccf579591695"
+            },
+            "status": "not_stated",
+            "verification": "verified_rule"
+          },
+          {
             "content_hash": "rcv1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
             "effective_from": "2023-02-01",
             "extractor": {
@@ -1654,7 +1726,7 @@
       }
     },
     "in_force_by_precedence": {
-      "id": "rcv1:7ddfa478f88f4a3cf1b3dd6277403bebba4af6f51b7b5d3bd167e44cadc145be",
+      "id": "rcv1:38df33e5820fccdec82e1277f5c89e14fb5cade0716d6963b4a47905e4522d18",
       "status": "in_force",
       "wire": {
         "alternatives": [],
@@ -1843,6 +1915,30 @@
             "verification": "verified_rule"
           },
           {
+            "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "heading",
+            "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title",
+            "role": "membership",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-1",
+            "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "span": {
+              "locator": "title",
+              "quote_hash": "rcv1:33df9e3505706bd841310badaec5768eee872b8664276b426e5cccf579591695"
+            },
+            "status": "not_stated",
+            "verification": "verified_rule"
+          },
+          {
             "content_hash": "rcv1:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
             "extractor": {
               "id": "contract-rules",
@@ -1958,7 +2054,7 @@
       }
     },
     "in_force_later_effective": {
-      "id": "rcv1:a0934cf722f4d7ed7f5b413c9d6fc5ccf1c04a8e4bb92e54a766ab4e85e983d9",
+      "id": "rcv1:b67325a57b0158f1e08b1418401e4553bfd815e721e972808fd0b5200027a518",
       "status": "in_force",
       "wire": {
         "alternatives": [],
@@ -2063,6 +2159,30 @@
               "raw": "24 months",
               "unit": "month"
             },
+            "verification": "verified_rule"
+          },
+          {
+            "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "heading",
+            "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title",
+            "role": "membership",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-1",
+            "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "span": {
+              "locator": "title",
+              "quote_hash": "rcv1:33df9e3505706bd841310badaec5768eee872b8664276b426e5cccf579591695"
+            },
+            "status": "not_stated",
             "verification": "verified_rule"
           },
           {

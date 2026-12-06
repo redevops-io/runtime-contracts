@@ -823,3 +823,98 @@ def test_sqlite_read_only_store_without_values_still_reads(tmp_path):
     finally:
         for f in path.parent.iterdir():
             os.chmod(f, 0o600)
+
+
+# ============================================================================================== review round 2
+def _three_step_fee(claimed, names):
+    """9,000 (clause) -> 13,600 (change order, 2023-01-13) -> +5% (2023-03-01); ``names`` picks the clause refs, so
+    every sort order of the evidence is tried."""
+    orig, co, rel = (f"{gf.MSA}#{names[0]}#a1", f"{gf.MSA}#{names[1]}#c1", f"{gf.VARIATION}#{names[2]}#c1")
+    ev = [gf.item(orig, EvidenceRole.SUPERSEDED, FactStatus.SUPERSEDED, EvidenceKind.CLAUSE,
+                  value=parse_money("USD 9,000"), superseded_by=rel),
+          gf.item(co, EvidenceRole.SUPERSEDED, FactStatus.SUPERSEDED, EvidenceKind.CHANGE,
+                  value=parse_money("USD 13,600"), superseded_by=rel, effective_from="2023-01-13"),
+          gf.item(rel, EvidenceRole.CONTROLLING, FactStatus.IN_FORCE, EvidenceKind.CHANGE, scope=gf.SCOPE_B,
+                  value=parse_percent("5%"), effective_from="2023-03-01"), *gf.membership()]
+    return gf._fact(gf.FEE, FactStatus.IN_FORCE, ev, value=claimed, chain=(
+        ChainStep(co, "set", VerificationState.VERIFIED_RULE, (gf.SCOPE_A,), "2023-01-13"),
+        ChainStep(rel, "relative", VerificationState.VERIFIED_RULE, (gf.SCOPE_A, gf.SCOPE_B), "2023-03-01")),
+        basis=(ResolutionBasis(BasisKind.RELATIVE_CHANGE),))
+
+
+def test_relative_base_comes_from_the_chain_in_every_ref_ordering():
+    import itertools
+    for names in itertools.permutations(["a", "m", "z"]):
+        assert _three_step_fee(parse_money("USD 14,280"), names).value.amount_minor == 1428000, names
+        with pytest.raises(ResolvedFactError):
+            _three_step_fee(parse_money("USD 9,450"), names)
+
+
+def test_disagreeing_original_statements_give_no_base():
+    f = _relative_fact(parse_money("USD 8,100"))
+    other = gf.item(f"{gf.MSA}#schedule-2#a1", EvidenceRole.SUPERSEDED, FactStatus.SUPERSEDED, EvidenceKind.RESTATEMENT,
+                    value=parse_money("USD 9,500"), superseded_by=gf.SUPP_5600)
+    with pytest.raises(ResolvedFactError, match="computation"):
+        _replace(f, evidence=(*f.evidence, other))
+
+
+def test_scheduled_changes_are_listed_never_applied():
+    f = FACTS["in_force_later_effective"]
+    future = gf.item(f"{gf.VARIATION}#9#c1", EvidenceRole.SCHEDULED, FactStatus.NOT_STATED, EvidenceKind.CHANGE,
+                     scope=gf.SCOPE_B, value=parse_duration("48 months"), effective_from="2030-01-01")
+    assert _replace(f, evidence=(*f.evidence, future)).value == f.value
+    with pytest.raises(ResolvedFactError):
+        _replace(f, evidence=(*f.evidence, dataclasses.replace(future, effective_from="2023-06-01")))
+
+
+def test_undated_absolute_changes_need_a_precedence_clause():
+    p = FACTS["in_force_by_precedence"]
+    undated_ev = tuple(dataclasses.replace(e, effective_from="") for e in p.evidence)
+    undated_chain = tuple(dataclasses.replace(s, effective_from="") for s in p.chain)
+    assert _replace(p, evidence=undated_ev, chain=undated_chain).status is FactStatus.IN_FORCE   # ordered by clause
+    with pytest.raises(ResolvedFactError, match="precedence"):
+        _replace(p, evidence=undated_ev, chain=tuple(dataclasses.replace(s, precedence="") for s in undated_chain),
+                 basis=(ResolutionBasis(BasisKind.LATER_EFFECTIVE),))
+
+
+def test_negative_values_only_for_signed_slots():
+    def mk(slot):
+        base = gf.item(gf.FEE_ORIG, EvidenceRole.SUPERSEDED, FactStatus.SUPERSEDED, EvidenceKind.CLAUSE,
+                       value=parse_money("USD 100"), superseded_by=gf.SUPP_5600)
+        cut = gf.item(gf.SUPP_5600, EvidenceRole.CONTROLLING, FactStatus.IN_FORCE, EvidenceKind.CHANGE,
+                      scope=gf.SCOPE_B, value=TypedValue.money("-150", "USD", raw="less USD 150"),
+                      effective_from="2023-01-13")
+        return gf._fact(slot, FactStatus.IN_FORCE, [base, cut, *gf.membership()],
+                        value=TypedValue.money("-50", "USD", raw="computed"),
+                        chain=(ChainStep(gf.SUPP_5600, "relative", VerificationState.VERIFIED_RULE,
+                                         (gf.SCOPE_A, gf.SCOPE_B), "2023-01-13"),),
+                        basis=(ResolutionBasis(BasisKind.RELATIVE_CHANGE),))
+    with pytest.raises(ResolvedFactError, match="signed"):
+        mk(gf.FEE)
+    credit = SlotRef(gf.FAMILY, "Account Credit", "Account Credit", signed=True)
+    f = mk(credit)
+    assert ResolvedFact.from_dict(f.to_dict()) == f and f.to_dict()["slot"]["signed"] is True
+
+
+@pytest.mark.parametrize("amount", ["1E+61", "1E-61", "1" * 201])
+def test_amount_magnitude_and_length_are_bounded(amount):
+    with pytest.raises(TypedValueError):
+        TypedValue.percent(amount, raw="x")
+
+
+def test_sqlite_refuses_a_value_row_that_does_not_match_its_node(tmp_path):
+    from runtime_contracts.graph.sqlite_provider import GraphStoreError
+    s = session(reg="tamper")
+    p = SqliteGraphProvider(tmp_path / "g", clock=FakeClock().now)
+    p.open_scope(s)
+    commit(p, s, [Node("fee", "entity", s.ref, "2026-01-01T00:00:00Z", value=parse_money("USD 9,000"))])
+    path = p._path(s)
+    p.close()
+    conn = sqlite3.connect(path)
+    conn.execute("UPDATE node_values SET value_json = ?", (json.dumps(parse_money("USD 1").to_dict()),))
+    conn.commit()
+    conn.close()
+    q = SqliteGraphProvider(tmp_path / "g", clock=FakeClock().now)
+    with pytest.raises(GraphStoreError):
+        q.get_node(s, "fee")
+    q.close()

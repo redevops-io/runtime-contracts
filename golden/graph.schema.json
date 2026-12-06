@@ -281,7 +281,8 @@
             "definition",
             "membership",
             "context",
-            "reference"
+            "reference",
+            "scheduled"
           ]
         },
         "scope": {

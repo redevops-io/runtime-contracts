@@ -44,6 +44,8 @@ MAX_MINOR_EXPONENT = 4
 #: refused, never rounded. Below it every amount is exact: the canonical decimal string is formatted from the exact
 #: digits (no 28-digit context is involved) and arithmetic runs under :data:`_EXACT`, which traps any rounding.
 MAX_SIGNIFICANT_DIGITS = 60
+#: An amount's magnitude is bounded too (``|adjusted exponent| <= MAX_SIGNIFICANT_DIGITS``), and so is its text.
+MAX_AMOUNT_TEXT = 200
 #: Exact arithmetic: any rounding raises instead of changing a value.
 _EXACT = Context(prec=80, traps=[Inexact, Rounded])
 
@@ -134,12 +136,16 @@ def _dec(value: Any, name: str) -> str:
         raise TypedValueError(f"{name} must be a decimal string or an integer, not {type(value).__name__}")
     if isinstance(value, str) and not value.isascii():
         raise TypedValueError(f"{name} must be written with ASCII digits, got {value!r}")
+    if isinstance(value, str) and len(value) > MAX_AMOUNT_TEXT:
+        raise TypedValueError(f"{name} is longer than {MAX_AMOUNT_TEXT} characters")
     if isinstance(value, str) and (value.strip().startswith(".") or value.strip().endswith(".")):
         raise TypedValueError(f"{name} has an empty integer or fraction part: {value!r}")
     try:
         d = Decimal(value) if isinstance(value, (str, int)) else value
         if not isinstance(d, Decimal) or not d.is_finite():
             raise TypeError
+        if d and abs(d.adjusted()) > MAX_SIGNIFICANT_DIGITS:
+            raise TypedValueError(f"{name} has a magnitude beyond 10^±{MAX_SIGNIFICANT_DIGITS}; refused")
         if _digits(d.normalize(_EXACT)) > MAX_SIGNIFICANT_DIGITS:
             raise TypedValueError(f"{name} has more than {MAX_SIGNIFICANT_DIGITS} significant digits; refused, "
                                   "not rounded")

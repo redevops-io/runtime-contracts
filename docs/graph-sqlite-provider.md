@@ -19,7 +19,8 @@ p = open_provider("sqlite", directory="/var/lib/app/graphs")     # or SqliteGrap
   `BEGIN IMMEDIATE` write transactions. A batch is committed whole or not at all. Writes of one scope are
   serialised; any number of readers run on their own read-only connections and each reads one snapshot.
 * Tables: `nodes`, `node_values` (the canonical JSON of each valued node's `TypedValue`, keyed by node id; a store
-  gains it on its first valued write, and a store without it reads as having no values, so a read-only store opens),
+  gains it on its first valued write, and a store without it reads as having no values; stored values are
+  re-checked against the node id on read),
   `edges` (every provenance column, review `status`, `imported_from`, validity
   window as text and as integer microseconds), `coverage`, `tombstones`, `meta`. Two covering indexes (`ix_edges_out`,
   `ix_edges_in`) serve the two traversal directions; `ix_edges_source` serves the contributing-source scan.
