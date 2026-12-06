@@ -918,3 +918,57 @@ def test_sqlite_refuses_a_value_row_that_does_not_match_its_node(tmp_path):
     with pytest.raises(GraphStoreError):
         q.get_node(s, "fee")
     q.close()
+
+
+# ============================================================================================== review round 3
+def test_the_chain_binds_the_value_on_every_path():
+    f = FACTS["in_force_later_effective"]      # chain: set 36 months
+    stale = gf.item(f"{gf.MSA}#order-form#w1", EvidenceRole.CONTROLLING, FactStatus.IN_FORCE, EvidenceKind.RESTATEMENT,
+                    value=parse_duration("24 months"))
+    ev = tuple(e for e in f.evidence if e.role is not EvidenceRole.CONTROLLING) + (stale,)
+    with pytest.raises(ResolvedFactError, match="chain"):
+        _replace(f, evidence=ev, value=parse_duration("24 months"))
+
+
+def test_a_chain_step_carries_its_items_date_and_never_a_scheduled_item():
+    f = FACTS["in_force_later_effective"]
+    with pytest.raises(ResolvedFactError, match="date of the item"):
+        _replace(f, chain=(dataclasses.replace(f.chain[0], effective_from="2023-01-01"),))
+    with pytest.raises(ResolvedFactError, match="date of the item"):
+        _replace(f, chain=(dataclasses.replace(f.chain[0], effective_from=""),))
+    ctrl = next(e for e in f.evidence if e.role is EvidenceRole.CONTROLLING)
+    sched = dataclasses.replace(ctrl, role=EvidenceRole.SCHEDULED, status=FactStatus.NOT_STATED,
+                                effective_from="2030-01-01")
+    with pytest.raises(ResolvedFactError):
+        _replace(f, evidence=(*f.evidence, sched))   # same ref with two labels, or a scheduled item in the chain
+
+
+def test_same_day_steps_whose_order_matters_need_a_precedence_clause():
+    def mk(prec):
+        clause = gf.item(gf.PRECEDENCE, EvidenceRole.PRECEDENCE, FactStatus.NOT_STATED, EvidenceKind.PRECEDENCE_CLAUSE)
+        ev = [gf.item(gf.FEE_ORIG, EvidenceRole.SUPERSEDED, FactStatus.SUPERSEDED, EvidenceKind.CLAUSE,
+                      value=parse_money("USD 9,000"), superseded_by=gf.SUPP_5600),
+              gf.item(gf.CO_13600, EvidenceRole.SUPERSEDED, FactStatus.SUPERSEDED, EvidenceKind.CHANGE,
+                      value=parse_money("USD 13,600"), superseded_by=gf.SUPP_5600, effective_from="2023-03-01"),
+              gf.item(gf.SUPP_5600, EvidenceRole.CONTROLLING, FactStatus.IN_FORCE, EvidenceKind.CHANGE,
+                      scope=gf.SCOPE_B, value=parse_percent("5%"), effective_from="2023-03-01"),
+              clause, *gf.membership()]
+        basis = [ResolutionBasis(BasisKind.RELATIVE_CHANGE)]
+        if prec:
+            basis.append(ResolutionBasis(BasisKind.PRECEDENCE_CLAUSE, gf.PRECEDENCE))
+        return gf._fact(gf.FEE, FactStatus.IN_FORCE, ev, value=parse_money("USD 14,280"), chain=(
+            ChainStep(gf.CO_13600, "set", VerificationState.VERIFIED_RULE, (gf.SCOPE_A,), "2023-03-01"),
+            ChainStep(gf.SUPP_5600, "relative", VerificationState.VERIFIED_RULE, (gf.SCOPE_A, gf.SCOPE_B),
+                      "2023-03-01", precedence=gf.PRECEDENCE if prec else "")), basis=tuple(basis))
+    with pytest.raises(ResolvedFactError, match="order changes the result"):
+        mk(False)
+    assert mk(True).value.amount_minor == 1428000
+
+
+def test_identical_same_day_sets_commute():
+    p = FACTS["in_force_by_precedence"]
+    same = tuple(dataclasses.replace(e, value=parse_money("USD 5,600")) if e.ref == gf.CO_13600 else e
+                 for e in p.evidence if e.role is not EvidenceRole.PRECEDENCE)
+    f = _replace(p, evidence=same, chain=tuple(dataclasses.replace(s, precedence="") for s in p.chain),
+                 basis=(ResolutionBasis(BasisKind.LATER_EFFECTIVE),))
+    assert f.value.amount_minor == 560000

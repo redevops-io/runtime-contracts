@@ -225,9 +225,17 @@ Verification states: `verified_rule` (a rule extractor's item that passed the ve
 
 **Basis and chain.** `relative_change`, `setref`, `deletion`, `revocation`, `patch` and `restatement` bases need a
 verified chain step of that op; `later_effective` needs a chain. The chain lists changes in the order they apply
-(dated steps in non-decreasing date order). Two absolute changes (`set`, `delete`) of a fact with a value that take
-effect on the same day, or of which either has no stated date, need a `precedence_clause` basis naming the clause on
-one of those steps; without one the fact is `conflicted`. Undated changes are never ordered silently.
+(dated steps in non-decreasing date order). A step carries exactly the date of the item it cites (undated only if
+the item is undated), never takes effect after `as_of`, and never cites a `scheduled` item. Two changes of a fact
+with a value that take effect on the same day, or of which either has no stated date, need a `precedence_clause`
+basis naming the clause on one of those steps when their order can change the result (any pair except two identical
+`set` or `delete` changes); without one the fact is `conflicted`. Undated changes are never ordered silently.
+
+**The chain binds the value.** For a fact in force with a chain, the value is what the chain gives when applied in
+order (`set` and a `patch` with a stated value give that value; `relative` and `setref` compute it, below), on every
+path: a controlling statement (a restatement, an order form) that disagrees with the result of the last change is
+refused. A chain with changes whose result this contract does not compute (`revoke`, `restate`, a `patch` without a
+value) cannot back an in-force value.
 
 **Computed values.** A `relative` or `setref` step must be the last change of the chain and the only controlling
 change; other controlling items may only restate the computed value. The base of a `relative` step is the value in

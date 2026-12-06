@@ -616,6 +616,14 @@ class ResolvedFact:
                 raise ResolvedFactError(f"chain step {step.change!r} spans a scope outside the reader scope")
             if step.change not in refs:
                 raise ResolvedFactError(f"chain step {step.change!r} is not among the evidence")
+            cited = [e for e in self.evidence if e.ref == step.change]
+            if any(e.role is EvidenceRole.SCHEDULED for e in cited):
+                raise ResolvedFactError(f"chain step {step.change!r} cites a scheduled item, which is never applied")
+            if any(e.effective_from != step.effective_from for e in cited):
+                raise ResolvedFactError(f"chain step {step.change!r} is dated {step.effective_from or 'nothing'}, "
+                                        "not the date of the item it cites")
+            if step.effective_from > self.as_of:
+                raise ResolvedFactError(f"chain step {step.change!r} takes effect after as_of; it is not applied")
             if step.precedence and step.precedence not in self._precedence_refs():
                 raise ResolvedFactError(f"chain step {step.change!r} names a precedence clause that is not verified "
                                         "precedence evidence of this fact")
@@ -710,16 +718,21 @@ class ResolvedFact:
             if dates != sorted(dates):
                 raise ResolvedFactError("the chain lists changes in the order they apply (by effective date)")
             prec = {b.ref for b in self.basis if b.kind is BasisKind.PRECEDENCE_CLAUSE}
-            absolute = [s for s in self.chain if s.op in ("set", "delete")]
-            for i, a in enumerate(absolute):
-                for b in absolute[i + 1:]:
+            stated = {e.ref: e.value for e in self.evidence if e.value is not None}
+            for i, a in enumerate(self.chain):
+                for b in self.chain[i + 1:]:
                     unordered = not a.effective_from or not b.effective_from or a.effective_from == b.effective_from
-                    if unordered and not ((a.precedence and a.precedence in prec)
-                                          or (b.precedence and b.precedence in prec)):
-                        when = a.effective_from if a.effective_from == b.effective_from else "an unstated date"
-                        raise ResolvedFactError(f"two absolute changes take effect on {when or 'an unstated date'} "
-                                                "and no verified precedence clause orders them: the fact is "
-                                                "conflicted")
+                    if not unordered or (a.precedence and a.precedence in prec) or \
+                            (b.precedence and b.precedence in prec):
+                        continue
+                    va, vb = stated.get(a.change), stated.get(b.change)
+                    commutes = (a.op == b.op and a.op in ("set", "delete") and
+                                (va.value_key() if va else None) == (vb.value_key() if vb else None))
+                    if not commutes:
+                        when = a.effective_from if a.effective_from == b.effective_from else ""
+                        raise ResolvedFactError(f"two changes ({a.op}, {b.op}) take effect on "
+                                                f"{when or 'an unstated date'}, their order changes the result, and "
+                                                "no verified precedence clause orders them: the fact is conflicted")
 
     def _check_value(self, controlling: List[EvidenceItem]) -> None:
         """The value of an in-force fact is what its controlling evidence states, or what a verified relative or
@@ -758,6 +771,11 @@ class ResolvedFact:
         for v in stated:
             if v.value_key() != self.value.value_key():
                 raise ResolvedFactError("the in-force value is not the value its controlling evidence states")
+        if self.chain:
+            result = self._value_after(len(self.chain) - 1)
+            if result is None or result.value_key() != self.value.value_key():
+                raise ResolvedFactError("the in-force value is not what the chain gives: a statement that disagrees "
+                                        "with the last change applied cannot control")
 
     def _value_after(self, index: int) -> Optional[TypedValue]:
         """The value in force right after chain step ``index``, following the chain in its applied order. Before the
@@ -774,7 +792,7 @@ class ResolvedFact:
         if step.verification not in VERIFIED:
             return None
         stated = next((e.value for e in self.evidence if e.ref == step.change and e.value is not None), None)
-        if step.op == "set":
+        if step.op in ("set", "patch"):   # a patch with a stated value sets that value at its place in the chain
             return stated
         if step.op == "relative":
             base = self._value_after(index - 1)
