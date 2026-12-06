@@ -265,6 +265,8 @@ class InMemoryGraphProvider:
                 new_nodes[n.ref] = n
             elif have.node_type != n.node_type:
                 rejected.append((n.id, f"node {n.ref!r} already exists with type {have.node_type!r}"))
+            elif have.id != n.id:
+                rejected.append((n.id, f"node {n.ref!r} already exists with a different value"))
             else:
                 node_unchanged += 1
         refs = set(st.nodes) | set(new_nodes)
@@ -357,7 +359,9 @@ class InMemoryGraphProvider:
         return [e for e in st.edges.values() if not self._expired(st, e.provenance.recorded_at, now)]
 
     def _snapshot(self, st: _State) -> str:
-        return compute_snapshot_id(st.scope.ref, self._live_edges(st, self._clock()), st.coverage.values())
+        now = self._clock()
+        return compute_snapshot_id(st.scope.ref, self._live_edges(st, now), st.coverage.values(),
+                                   [n for n in st.nodes.values() if not self._expired(st, n.recorded_at, now)])
 
     def snapshot_id(self, scope: GraphScope) -> str:
         with self._lock:
@@ -505,7 +509,8 @@ class InMemoryGraphProvider:
         with self._lock:
             st = self._state(scope)
             stamp = format_ts(self._clock())
-            nodes = [Node(n.ref, n.node_type, scope.ref, stamp, n.label, ItemStatus.DISABLED) for n in p_nodes]
+            nodes = [Node(n.ref, n.node_type, scope.ref, stamp, n.label, ItemStatus.DISABLED, n.value)
+                     for n in p_nodes]
             edges: List[Edge] = []
             rejected: List[Tuple[str, str]] = []
             for e in p_edges:

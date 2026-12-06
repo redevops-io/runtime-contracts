@@ -57,7 +57,9 @@ The edge id is the `rcv1` hash of the claim and its origin: type, endpoints, sco
 hash, evidence span, extractor, validity window. `confidence`, `recorded_at`, review `status` and the import marker are
 custody and excluded, so re-extracting the same claim is idempotent and a different quote, extractor version or source
 version is a different claim. A symmetric type orders its endpoints, so both orientations are one claim. Nodes carry
-no free properties (`ref`, `node_type`, `label`); the label is display text and not identity.
+no free properties (`ref`, `node_type`, `label`); the label is display text and not identity. A node may carry one
+closed `value` (`TypedValue`), which is part of its identity when present and absent from every form when not; see
+[contract facts](graph-contract-facts.md).
 
 Because edge identity includes the extractor, two extractors asserting the same edge are two claims, each explainable.
 
@@ -103,8 +105,8 @@ filter, end exclusive). Providers enforce the hard caps whatever the request say
 and refuses a chain that is broken or no longer present.
 
 `snapshot_id` is the digest of the committed edge set (each id with its review status) plus the coverage records of
-the scope, computed by `compute_snapshot_id`. It changes **iff** an edge, an edge's review status or a coverage record
-changes; node labels, confidences and insertion order do not move it, and two providers holding the same claims
+the scope, computed by `compute_snapshot_id`, plus the ids of valued nodes when the scope has any. It changes **iff**
+an edge, an edge's review status, a coverage record or a node value changes; node labels, confidences and insertion order do not move it, and two providers holding the same claims
 compute the same id. Every result names the snapshot it read, so a plan cache can key on it.
 
 ## Named queries
@@ -154,7 +156,7 @@ class TestMyProvider(GraphProviderConformance):
 `run_conformance(factory)` does the same without pytest. The checks: `provenance_required`, `idempotent_upsert`,
 `transactions`, `vocabulary_enforced`, `traversal_semantics`, `hard_caps_and_truncation`, `completeness_semantics`,
 `snapshot_identity`, `scope_isolation`, `drop_removes_everything`, `retention`, `pack_round_trip`, `named_queries`,
-`explain`, `valid_time`, `port_is_scope_only`. `tests/test_graph_reference_provider.py` breaks the reference
+`explain`, `valid_time`, `port_is_scope_only`, `node_values`. `tests/test_graph_reference_provider.py` breaks the reference
 provider one rule at a time (fourteen mutants) and requires the named check to fail. What the suite does not measure:
 durability, crash recovery, performance, memory, concurrency across processes, or erasure at the storage layer
 (bytes left in a write-ahead log or a page cache). Those are provider properties and need their own qualification.
@@ -176,7 +178,7 @@ interfaces. A Go provider that talks to a Python sidecar needs only the wire sch
 2. `max_depth` counts as truncation when eligible edges lie beyond it; asking for more than a hard cap is clamped
    and reported, not refused.
 3. Edge identity includes the extractor; custody (confidence, time, status) does not.
-4. Nodes have no free properties; the snapshot covers edges and coverage, not nodes.
+4. Nodes have no free properties; the snapshot covers edges, coverage and node values, not labels.
 5. `closure` flags on core types (which relations a closure must follow).
 6. Coverage is not transferred by a pack; import resets recording time.
 7. `drop` always purges, whatever the retention's deletion semantics.

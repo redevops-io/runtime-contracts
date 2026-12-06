@@ -1,0 +1,3185 @@
+{
+  "canonicalization": "rcv1",
+  "change_targets": {
+    "delete": "slot",
+    "patch": "change",
+    "relative": "slot",
+    "restate": "instrument",
+    "revoke": "instrument",
+    "set": "slot",
+    "setref": "slot"
+  },
+  "comparisons": [
+    [
+      "money_usd_13600_a",
+      "money_usd_13600_b",
+      "equal"
+    ],
+    [
+      "money_usd_13600_a",
+      "money_usd_13600_c",
+      "equal"
+    ],
+    [
+      "money_usd_13600_a",
+      "money_eur_13600",
+      "different"
+    ],
+    [
+      "money_usd_13600_a",
+      "money_jpy",
+      "different"
+    ],
+    [
+      "duration_2y",
+      "duration_24m",
+      "equal"
+    ],
+    [
+      "duration_3w",
+      "duration_21d",
+      "equal"
+    ],
+    [
+      "duration_21d",
+      "duration_21bd",
+      "different"
+    ],
+    [
+      "percent_5",
+      "percent_5_0",
+      "equal"
+    ],
+    [
+      "none_no_fee",
+      "none_nil",
+      "equal"
+    ],
+    [
+      "none_no_fee",
+      "money_usd_13600_a",
+      "different"
+    ],
+    [
+      "text_a",
+      "text_b",
+      "incomparable"
+    ],
+    [
+      "text_a",
+      "money_usd_13600_a",
+      "incomparable"
+    ]
+  ],
+  "context": {
+    "id": "rcv1:faf8089c02c62f4345b6b71ae7c28d0cd787b4d7e53618d7e4ef2ff11af71d81",
+    "wire": {
+      "as_of": "2024-01-01",
+      "facts": [
+        {
+          "alternatives": [],
+          "as_of": "2024-01-01",
+          "basis": [
+            {
+              "kind": "precedence_clause",
+              "ref": "reg:registration-1/contracts/order-of-precedence-letter.txt@cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc#p"
+            }
+          ],
+          "chain": [
+            {
+              "change": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1",
+              "condition_state": "n/a",
+              "effective_from": "2023-01-13",
+              "op": "set",
+              "spans": [
+                {
+                  "kind": "session_document",
+                  "subject": "registration-1",
+                  "tenant": "tenant-1"
+                }
+              ],
+              "verification": "verified_rule"
+            },
+            {
+              "change": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
+              "condition_state": "n/a",
+              "effective_from": "2023-01-13",
+              "op": "set",
+              "precedence": "reg:registration-1/contracts/order-of-precedence-letter.txt@cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc#p",
+              "spans": [
+                {
+                  "kind": "session_document",
+                  "subject": "registration-1",
+                  "tenant": "tenant-1"
+                },
+                {
+                  "kind": "session_document",
+                  "subject": "registration-2",
+                  "tenant": "tenant-1"
+                }
+              ],
+              "verification": "verified_rule"
+            }
+          ],
+          "completeness": {
+            "complete": true,
+            "coverage": [
+              {
+                "relation_type": "x-contracts.changes",
+                "source_id": "registration-1",
+                "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "status": "complete"
+              },
+              {
+                "relation_type": "x-contracts.changes",
+                "source_id": "registration-2",
+                "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "status": "complete"
+              }
+            ],
+            "exhaustive": true,
+            "unresolved_seeds": []
+          },
+          "evidence": [
+            {
+              "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "extractor": {
+                "id": "contract-rules",
+                "kind": "rule",
+                "version": "1"
+              },
+              "kind": "clause",
+              "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#3.1#a1",
+              "role": "superseded",
+              "scope": {
+                "kind": "session_document",
+                "subject": "registration-1",
+                "tenant": "tenant-1"
+              },
+              "source_id": "registration-1",
+              "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "span": {
+                "locator": "3.1#a1",
+                "quote_hash": "rcv1:ee5d0084d1f31b3899eba02253fb02d7f3571c906cfcb24d2e8214288f38ada5"
+              },
+              "status": "superseded",
+              "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
+              "value": {
+                "amount_minor": 900000,
+                "currency": "USD",
+                "kind": "money",
+                "minor_exponent": 2,
+                "raw": "USD 9,000"
+              },
+              "verification": "verified_rule"
+            },
+            {
+              "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "effective_from": "2023-01-13",
+              "extractor": {
+                "id": "contract-rules",
+                "kind": "rule",
+                "version": "1"
+              },
+              "kind": "change",
+              "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1",
+              "role": "superseded",
+              "scope": {
+                "kind": "session_document",
+                "subject": "registration-1",
+                "tenant": "tenant-1"
+              },
+              "source_id": "registration-1",
+              "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "span": {
+                "locator": "co1-1#c1",
+                "quote_hash": "rcv1:2ce617e58467947a62c7c87d1b76abc691f23020d5e34646a0ead41251372bb6"
+              },
+              "status": "superseded",
+              "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
+              "value": {
+                "amount_minor": 1360000,
+                "currency": "USD",
+                "kind": "money",
+                "minor_exponent": 2,
+                "raw": "USD 13,600"
+              },
+              "verification": "verified_rule"
+            },
+            {
+              "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "extractor": {
+                "id": "contract-rules",
+                "kind": "rule",
+                "version": "1"
+              },
+              "kind": "restatement",
+              "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#order-form#a1",
+              "role": "superseded",
+              "scope": {
+                "kind": "session_document",
+                "subject": "registration-1",
+                "tenant": "tenant-1"
+              },
+              "source_id": "registration-1",
+              "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "span": {
+                "locator": "order-form#a1",
+                "quote_hash": "rcv1:b2f37a6e0eb0a5cb38ba43eb7de15e7de7f5229332e060ab72cdec2fe4547c46"
+              },
+              "status": "superseded",
+              "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
+              "value": {
+                "amount_minor": 900000,
+                "currency": "USD",
+                "kind": "money",
+                "minor_exponent": 2,
+                "raw": "9000 USD"
+              },
+              "verification": "verified_rule"
+            },
+            {
+              "content_hash": "rcv1:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "extractor": {
+                "id": "contract-rules",
+                "kind": "rule",
+                "version": "1"
+              },
+              "kind": "precedence_clause",
+              "ref": "reg:registration-1/contracts/order-of-precedence-letter.txt@cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc#p",
+              "role": "precedence",
+              "scope": {
+                "kind": "session_document",
+                "subject": "registration-1",
+                "tenant": "tenant-1"
+              },
+              "source_id": "registration-1",
+              "source_version": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "span": {
+                "locator": "p",
+                "quote_hash": "rcv1:f78439c3a0c4a428cb229bad33f5adf1978d6de5de48c19c0aa26f2c54856341"
+              },
+              "status": "in_force",
+              "verification": "verified_rule"
+            },
+            {
+              "content_hash": "rcv1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "effective_from": "2023-01-13",
+              "extractor": {
+                "id": "contract-rules",
+                "kind": "rule",
+                "version": "1"
+              },
+              "kind": "change",
+              "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
+              "role": "controlling",
+              "scope": {
+                "kind": "session_document",
+                "subject": "registration-2",
+                "tenant": "tenant-1"
+              },
+              "source_id": "registration-2",
+              "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "span": {
+                "locator": "2#c1",
+                "quote_hash": "rcv1:eb276c4525e035c91bab02afc868ba344e4dcf73bf73dd2b1b96cac1fa8f44ab"
+              },
+              "status": "in_force",
+              "value": {
+                "amount_minor": 560000,
+                "currency": "USD",
+                "kind": "money",
+                "minor_exponent": 2,
+                "raw": "USD 5,600"
+              },
+              "verification": "verified_rule"
+            }
+          ],
+          "gaps": [],
+          "reader_scope": {
+            "digest": "rcv1:1913bf145cee6087ba85c1cfdc8b0c53e45a8ff1dce42dbbd2ab74147cc8f65b",
+            "scopes": [
+              {
+                "kind": "session_document",
+                "subject": "registration-1",
+                "tenant": "tenant-1"
+              },
+              {
+                "kind": "session_document",
+                "subject": "registration-2",
+                "tenant": "tenant-1"
+              }
+            ]
+          },
+          "schema": "aos.resolved-fact/v1",
+          "slot": {
+            "family": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6",
+            "key": "monthly fee",
+            "label": "Monthly Fee"
+          },
+          "snapshot_id": "rcv1:5555555555555555555555555555555555555555555555555555555555555555",
+          "status": "in_force",
+          "uncertainty": [],
+          "value": {
+            "amount_minor": 560000,
+            "currency": "USD",
+            "kind": "money",
+            "minor_exponent": 2,
+            "raw": "USD 5,600"
+          }
+        },
+        {
+          "alternatives": [],
+          "as_of": "2024-01-01",
+          "basis": [
+            {
+              "kind": "partial_coverage"
+            }
+          ],
+          "chain": [],
+          "completeness": {
+            "complete": false,
+            "coverage": [
+              {
+                "relation_type": "x-contracts.changes",
+                "source_id": "registration-1",
+                "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "status": "complete"
+              },
+              {
+                "relation_type": "x-contracts.changes",
+                "source_id": "registration-2",
+                "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "status": "partial"
+              }
+            ],
+            "exhaustive": true,
+            "unresolved_seeds": []
+          },
+          "evidence": [
+            {
+              "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "extractor": {
+                "id": "contract-rules",
+                "kind": "rule",
+                "version": "1"
+              },
+              "kind": "clause",
+              "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#4.2#a1",
+              "role": "candidate",
+              "scope": {
+                "kind": "session_document",
+                "subject": "registration-1",
+                "tenant": "tenant-1"
+              },
+              "source_id": "registration-1",
+              "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "span": {
+                "locator": "4.2#a1",
+                "quote_hash": "rcv1:1bc36659647787cce32495aef00b8c9f86ab1f43fdbd5e5eccdac96a17049d43"
+              },
+              "status": "incomplete",
+              "value": {
+                "amount": "3",
+                "kind": "percent",
+                "raw": "3 per cent"
+              },
+              "verification": "verified_rule"
+            }
+          ],
+          "gaps": [
+            "variation-second.txt was read in part"
+          ],
+          "reader_scope": {
+            "digest": "rcv1:1913bf145cee6087ba85c1cfdc8b0c53e45a8ff1dce42dbbd2ab74147cc8f65b",
+            "scopes": [
+              {
+                "kind": "session_document",
+                "subject": "registration-1",
+                "tenant": "tenant-1"
+              },
+              {
+                "kind": "session_document",
+                "subject": "registration-2",
+                "tenant": "tenant-1"
+              }
+            ]
+          },
+          "schema": "aos.resolved-fact/v1",
+          "slot": {
+            "family": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6",
+            "key": "volume discount",
+            "label": "Volume Discount"
+          },
+          "snapshot_id": "rcv1:5555555555555555555555555555555555555555555555555555555555555555",
+          "status": "incomplete",
+          "uncertainty": [
+            "partial_coverage"
+          ]
+        },
+        {
+          "alternatives": [],
+          "as_of": "2024-01-01",
+          "basis": [
+            {
+              "kind": "later_effective"
+            }
+          ],
+          "chain": [
+            {
+              "change": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#1#c1",
+              "condition_state": "n/a",
+              "effective_from": "2023-02-01",
+              "op": "set",
+              "spans": [
+                {
+                  "kind": "session_document",
+                  "subject": "registration-1",
+                  "tenant": "tenant-1"
+                },
+                {
+                  "kind": "session_document",
+                  "subject": "registration-2",
+                  "tenant": "tenant-1"
+                }
+              ],
+              "verification": "verified_rule"
+            }
+          ],
+          "completeness": {
+            "complete": true,
+            "coverage": [
+              {
+                "relation_type": "x-contracts.changes",
+                "source_id": "registration-1",
+                "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "status": "complete"
+              },
+              {
+                "relation_type": "x-contracts.changes",
+                "source_id": "registration-2",
+                "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "status": "complete"
+              }
+            ],
+            "exhaustive": true,
+            "unresolved_seeds": []
+          },
+          "evidence": [
+            {
+              "content_hash": "rcv1:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "extractor": {
+                "id": "contract-rules",
+                "kind": "rule",
+                "version": "1"
+              },
+              "kind": "register_listing",
+              "ref": "reg:registration-1/contracts/contract-register.txt@dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd#row-7",
+              "role": "membership",
+              "scope": {
+                "kind": "session_document",
+                "subject": "registration-1",
+                "tenant": "tenant-1"
+              },
+              "source_id": "registration-1",
+              "source_version": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "span": {
+                "locator": "row-7",
+                "quote_hash": "rcv1:4cfea927c45f6d2473a84bb75a360fcaaddec7ef8a387e428bdc2f2bc78b3c83"
+              },
+              "status": "not_stated",
+              "verification": "verified_rule"
+            },
+            {
+              "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "effective_from": "2022-01-15",
+              "extractor": {
+                "id": "contract-rules",
+                "kind": "rule",
+                "version": "1"
+              },
+              "kind": "clause",
+              "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#5.1#a1",
+              "role": "superseded",
+              "scope": {
+                "kind": "session_document",
+                "subject": "registration-1",
+                "tenant": "tenant-1"
+              },
+              "source_id": "registration-1",
+              "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "span": {
+                "locator": "5.1#a1",
+                "quote_hash": "rcv1:ef9984f5f824b5ae4d46c15ed81885d2d6d68975134da72e03b3fddd3754fa83"
+              },
+              "status": "superseded",
+              "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#1#c1",
+              "value": {
+                "amount": "24",
+                "kind": "duration",
+                "raw": "24 months",
+                "unit": "month"
+              },
+              "verification": "verified_rule"
+            },
+            {
+              "content_hash": "rcv1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "effective_from": "2023-02-01",
+              "extractor": {
+                "id": "contract-rules",
+                "kind": "rule",
+                "version": "1"
+              },
+              "kind": "change",
+              "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#1#c1",
+              "role": "controlling",
+              "scope": {
+                "kind": "session_document",
+                "subject": "registration-2",
+                "tenant": "tenant-1"
+              },
+              "source_id": "registration-2",
+              "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "span": {
+                "locator": "1#c1",
+                "quote_hash": "rcv1:adfa8adb30c0f9a5162aeb588e503d7d3baaa5c8463a5246fb0246cb9e759956"
+              },
+              "status": "in_force",
+              "value": {
+                "amount": "36",
+                "kind": "duration",
+                "raw": "36 months",
+                "unit": "month"
+              },
+              "verification": "verified_rule"
+            },
+            {
+              "content_hash": "rcv1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "extractor": {
+                "id": "contract-rules",
+                "kind": "rule",
+                "version": "1"
+              },
+              "kind": "recital",
+              "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital",
+              "role": "membership",
+              "scope": {
+                "kind": "session_document",
+                "subject": "registration-2",
+                "tenant": "tenant-1"
+              },
+              "source_id": "registration-2",
+              "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "span": {
+                "locator": "recital",
+                "quote_hash": "rcv1:9d9f7e091d11fd7f192211ab2c1d52baef151f4d1e9a36d250b02808f780b30a"
+              },
+              "status": "not_stated",
+              "verification": "verified_rule"
+            }
+          ],
+          "gaps": [],
+          "reader_scope": {
+            "digest": "rcv1:1913bf145cee6087ba85c1cfdc8b0c53e45a8ff1dce42dbbd2ab74147cc8f65b",
+            "scopes": [
+              {
+                "kind": "session_document",
+                "subject": "registration-1",
+                "tenant": "tenant-1"
+              },
+              {
+                "kind": "session_document",
+                "subject": "registration-2",
+                "tenant": "tenant-1"
+              }
+            ]
+          },
+          "schema": "aos.resolved-fact/v1",
+          "slot": {
+            "family": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6",
+            "key": "warranty period",
+            "label": "Warranty Period",
+            "term": "Warranty Period"
+          },
+          "snapshot_id": "rcv1:5555555555555555555555555555555555555555555555555555555555555555",
+          "status": "in_force",
+          "uncertainty": [],
+          "value": {
+            "amount": "36",
+            "kind": "duration",
+            "raw": "36 months",
+            "unit": "month"
+          }
+        }
+      ],
+      "gaps": [],
+      "line_annotations": [
+        {
+          "line_id": "p1:L12",
+          "passage_id": "p1",
+          "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#4.2#a1",
+          "slot": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:volume discount",
+          "status": "incomplete"
+        },
+        {
+          "line_id": "p1:L4",
+          "passage_id": "p1",
+          "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#5.1#a1",
+          "slot": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:warranty period",
+          "status": "superseded"
+        },
+        {
+          "line_id": "p2:L2",
+          "passage_id": "p2",
+          "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#1#c1",
+          "slot": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:warranty period",
+          "status": "in_force"
+        },
+        {
+          "line_id": "p3:L9",
+          "passage_id": "p3",
+          "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#order-form#a1",
+          "slot": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee",
+          "status": "superseded"
+        }
+      ],
+      "passages": [
+        {
+          "id": "p1",
+          "scope": {
+            "kind": "session_document",
+            "subject": "registration-1",
+            "tenant": "tenant-1"
+          },
+          "source_id": "registration-1",
+          "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "span": {
+            "locator": "lines",
+            "quote_hash": "rcv1:85c8bb1853082f7572d23303df0c1da2caab2270b3f589166c8680eaae7c46a8"
+          }
+        },
+        {
+          "id": "p2",
+          "scope": {
+            "kind": "session_document",
+            "subject": "registration-2",
+            "tenant": "tenant-1"
+          },
+          "source_id": "registration-2",
+          "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "span": {
+            "locator": "lines",
+            "quote_hash": "rcv1:aebd5f54fdb6018bddd607dc9887591c1273bdae5c80413c5c7a96847f67b517"
+          }
+        },
+        {
+          "id": "p3",
+          "scope": {
+            "kind": "session_document",
+            "subject": "registration-1",
+            "tenant": "tenant-1"
+          },
+          "source_id": "registration-1",
+          "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "span": {
+            "locator": "lines",
+            "quote_hash": "rcv1:8e75d7bfeb1e5ab6f58ea510075df4acb7e3ae24ee4650de2df27342754ccac8"
+          }
+        }
+      ],
+      "reader_scope": {
+        "digest": "rcv1:1913bf145cee6087ba85c1cfdc8b0c53e45a8ff1dce42dbbd2ab74147cc8f65b",
+        "scopes": [
+          {
+            "kind": "session_document",
+            "subject": "registration-1",
+            "tenant": "tenant-1"
+          },
+          {
+            "kind": "session_document",
+            "subject": "registration-2",
+            "tenant": "tenant-1"
+          }
+        ]
+      },
+      "schema": "aos.resolved-context/v1",
+      "snapshot_id": "rcv1:5555555555555555555555555555555555555555555555555555555555555555"
+    },
+    "withheld_lines": [
+      [
+        "p1",
+        "p1:L12"
+      ]
+    ]
+  },
+  "contract": "aos.graph/v1 contract facts",
+  "cross_scope": {
+    "admissible_for_reader": true,
+    "admissible_without_b": false,
+    "id": "rcv1:8f2675488f6dae7148ee48b3b2a765bb42d33bde27dc5adb6d760da805a66e88",
+    "wire": {
+      "edge": {
+        "dst": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:warranty period",
+        "id": "rcv1:0b5451fccb3b4824fe5103539e7cd89ee31414bc5384e06d241c44ca81b011f5",
+        "provenance": {
+          "confidence": "1",
+          "content_hash": "rcv1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "evidence_span": {
+            "locator": "1",
+            "quote_hash": "rcv1:394430d560b4ba90d8bbdb49ad8c40e5699165026a2946fbb5881072ef05d9b8"
+          },
+          "extractor": {
+            "id": "contract-rules",
+            "kind": "rule",
+            "version": "1"
+          },
+          "recorded_at": "2026-01-01T00:00:00Z",
+          "scope": {
+            "kind": "session_document",
+            "subject": "registration-2",
+            "tenant": "tenant-1"
+          },
+          "source_id": "registration-2",
+          "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "relation_type": "x-contracts.changes",
+        "src": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#1#c1"
+      },
+      "id": "rcv1:8f2675488f6dae7148ee48b3b2a765bb42d33bde27dc5adb6d760da805a66e88",
+      "spans": [
+        {
+          "kind": "session_document",
+          "subject": "registration-1",
+          "tenant": "tenant-1"
+        },
+        {
+          "kind": "session_document",
+          "subject": "registration-2",
+          "tenant": "tenant-1"
+        }
+      ]
+    }
+  },
+  "edge_rules": [
+    {
+      "dst": [
+        "change",
+        "effect",
+        "instrument"
+      ],
+      "relation_type": "core.condition_of",
+      "src": [
+        "condition"
+      ]
+    },
+    {
+      "dst": [
+        "assertion",
+        "change"
+      ],
+      "relation_type": "core.conflicts_with",
+      "src": [
+        "assertion",
+        "change"
+      ]
+    },
+    {
+      "dst": [
+        "term"
+      ],
+      "relation_type": "core.defines",
+      "src": [
+        "provision"
+      ]
+    },
+    {
+      "dst": [
+        "assertion",
+        "change"
+      ],
+      "relation_type": "core.supersedes",
+      "src": [
+        "assertion",
+        "change"
+      ]
+    },
+    {
+      "dst": [
+        "change",
+        "family",
+        "instrument",
+        "provision",
+        "slot"
+      ],
+      "relation_type": "core.unknown",
+      "src": [
+        "assertion",
+        "change",
+        "instrument"
+      ]
+    },
+    {
+      "dst": [
+        "term"
+      ],
+      "relation_type": "core.uses_defined_term",
+      "src": [
+        "assertion",
+        "change",
+        "provision"
+      ]
+    },
+    {
+      "dst": [
+        "slot"
+      ],
+      "relation_type": "x-contracts.asserts",
+      "src": [
+        "assertion"
+      ]
+    },
+    {
+      "dst": [
+        "change",
+        "instrument",
+        "slot"
+      ],
+      "relation_type": "x-contracts.changes",
+      "src": [
+        "change"
+      ]
+    },
+    {
+      "dst": [
+        "condition",
+        "instrument"
+      ],
+      "relation_type": "x-contracts.counts_from",
+      "src": [
+        "effect"
+      ],
+      "src_subtypes": [
+        "after"
+      ]
+    },
+    {
+      "dst": [
+        "change",
+        "instrument"
+      ],
+      "relation_type": "x-contracts.effective",
+      "src": [
+        "effect"
+      ]
+    },
+    {
+      "dst": [
+        "family"
+      ],
+      "relation_type": "x-contracts.governs",
+      "src": [
+        "precedence"
+      ]
+    },
+    {
+      "dst": [
+        "family"
+      ],
+      "relation_type": "x-contracts.instrument_of",
+      "src": [
+        "instrument"
+      ]
+    },
+    {
+      "dst": [
+        "instrument"
+      ],
+      "relation_type": "x-contracts.listed_in_register",
+      "src": [
+        "provision"
+      ]
+    },
+    {
+      "dst": [
+        "provision"
+      ],
+      "relation_type": "x-contracts.made_by",
+      "src": [
+        "assertion",
+        "change"
+      ]
+    },
+    {
+      "dst": [
+        "instrument"
+      ],
+      "relation_type": "x-contracts.part_of",
+      "src": [
+        "provision"
+      ]
+    },
+    {
+      "dst": [
+        "family",
+        "instrument"
+      ],
+      "relation_type": "x-contracts.party_to",
+      "src": [
+        "party"
+      ]
+    },
+    {
+      "dst": [
+        "instrument"
+      ],
+      "relation_type": "x-contracts.ranks_higher",
+      "src": [
+        "precedence"
+      ],
+      "src_subtypes": [
+        "ranked"
+      ]
+    },
+    {
+      "dst": [
+        "instrument"
+      ],
+      "relation_type": "x-contracts.ranks_lower",
+      "src": [
+        "precedence"
+      ],
+      "src_subtypes": [
+        "ranked"
+      ]
+    },
+    {
+      "dst": [
+        "slot"
+      ],
+      "relation_type": "x-contracts.refers_to",
+      "src": [
+        "change"
+      ],
+      "src_subtypes": [
+        "setref"
+      ]
+    },
+    {
+      "dst": [
+        "condition"
+      ],
+      "relation_type": "x-contracts.satisfies",
+      "src": [
+        "provision"
+      ]
+    }
+  ],
+  "facts": {
+    "conditional": {
+      "id": "rcv1:45c2adb5222c59eb8c541c652a04df2645193c72c8564083b585963d73b34e5c",
+      "status": "conditional",
+      "wire": {
+        "alternatives": [
+          {
+            "basis": "condition_unmet",
+            "refs": [
+              "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#14.2#a1"
+            ],
+            "value": {
+              "amount": "60",
+              "kind": "duration",
+              "raw": "60 days",
+              "unit": "day"
+            }
+          },
+          {
+            "basis": "condition_met",
+            "refs": [
+              "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#3#c1"
+            ],
+            "value": {
+              "amount": "15",
+              "kind": "duration",
+              "raw": "15 days",
+              "unit": "day"
+            }
+          }
+        ],
+        "as_of": "2024-01-01",
+        "basis": [
+          {
+            "kind": "condition_unknown",
+            "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#k1"
+          }
+        ],
+        "chain": [
+          {
+            "change": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#3#c1",
+            "condition_state": "unknown",
+            "op": "set",
+            "spans": [
+              {
+                "kind": "session_document",
+                "subject": "registration-1",
+                "tenant": "tenant-1"
+              },
+              {
+                "kind": "session_document",
+                "subject": "registration-2",
+                "tenant": "tenant-1"
+              }
+            ],
+            "verification": "verified_rule"
+          }
+        ],
+        "completeness": {
+          "complete": true,
+          "coverage": [
+            {
+              "relation_type": "x-contracts.changes",
+              "source_id": "registration-1",
+              "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "status": "complete"
+            },
+            {
+              "relation_type": "x-contracts.changes",
+              "source_id": "registration-2",
+              "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "status": "complete"
+            }
+          ],
+          "exhaustive": true,
+          "unresolved_seeds": []
+        },
+        "evidence": [
+          {
+            "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "definition",
+            "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#14.2#a1",
+            "role": "candidate",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-1",
+            "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "span": {
+              "locator": "14.2#a1",
+              "quote_hash": "rcv1:e5f3db64adde1a465957d4c2b4b1c63a744f2b669b535a60c893da012c06d7c6"
+            },
+            "status": "conditional",
+            "value": {
+              "amount": "60",
+              "kind": "duration",
+              "raw": "60 days",
+              "unit": "day"
+            },
+            "verification": "verified_rule"
+          },
+          {
+            "content_hash": "rcv1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "effect",
+            "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1#e",
+            "role": "effect",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-2",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-2",
+            "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "span": {
+              "locator": "2#c1#e",
+              "quote_hash": "rcv1:336261ae897ca9e702d3d22167f255dd0a9585e6d749533595d86f0232b9451c"
+            },
+            "status": "conditional",
+            "value": {
+              "amount": "45",
+              "kind": "duration",
+              "raw": "45 days",
+              "unit": "day"
+            },
+            "verification": "verified_rule"
+          },
+          {
+            "content_hash": "rcv1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "change",
+            "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#3#c1",
+            "role": "candidate",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-2",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-2",
+            "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "span": {
+              "locator": "3#c1",
+              "quote_hash": "rcv1:d2c75b663a0c4593938eedfaa31268be5a5a1cd27780d1d9a86e3ec94e1ebc28"
+            },
+            "status": "conditional",
+            "value": {
+              "amount": "15",
+              "kind": "duration",
+              "raw": "15 days",
+              "unit": "day"
+            },
+            "verification": "verified_rule"
+          },
+          {
+            "content_hash": "rcv1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "condition",
+            "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#k1",
+            "role": "condition",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-2",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-2",
+            "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "span": {
+              "locator": "k1",
+              "quote_hash": "rcv1:ef6f18281dd666015b5f9d075c47bd454971c2ece889767aa35f2696d24da57f"
+            },
+            "status": "conditional",
+            "verification": "verified_rule"
+          }
+        ],
+        "gaps": [],
+        "reader_scope": {
+          "digest": "rcv1:1913bf145cee6087ba85c1cfdc8b0c53e45a8ff1dce42dbbd2ab74147cc8f65b",
+          "scopes": [
+            {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            {
+              "kind": "session_document",
+              "subject": "registration-2",
+              "tenant": "tenant-1"
+            }
+          ]
+        },
+        "schema": "aos.resolved-fact/v1",
+        "slot": {
+          "family": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6",
+          "key": "cure period",
+          "label": "Cure Period",
+          "term": "Cure Period"
+        },
+        "snapshot_id": "rcv1:5555555555555555555555555555555555555555555555555555555555555555",
+        "status": "conditional",
+        "uncertainty": [
+          "condition_state_unknown"
+        ]
+      }
+    },
+    "conflicted": {
+      "id": "rcv1:9fb7898678b98a2d892b39949946e6d44427ad09a43dbc1be3a87b9c3da79c84",
+      "status": "conflicted",
+      "wire": {
+        "alternatives": [
+          {
+            "applies_from": "2023-01-13",
+            "basis": "same_day_conflict",
+            "refs": [
+              "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
+            ],
+            "value": {
+              "amount_minor": 1360000,
+              "currency": "USD",
+              "kind": "money",
+              "minor_exponent": 2,
+              "raw": "USD 13,600"
+            }
+          },
+          {
+            "applies_from": "2023-01-13",
+            "basis": "same_day_conflict",
+            "refs": [
+              "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1"
+            ],
+            "value": {
+              "amount_minor": 560000,
+              "currency": "USD",
+              "kind": "money",
+              "minor_exponent": 2,
+              "raw": "USD 5,600"
+            }
+          }
+        ],
+        "as_of": "2024-01-01",
+        "basis": [
+          {
+            "kind": "same_day_conflict"
+          }
+        ],
+        "chain": [
+          {
+            "change": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1",
+            "condition_state": "n/a",
+            "effective_from": "2023-01-13",
+            "op": "set",
+            "spans": [
+              {
+                "kind": "session_document",
+                "subject": "registration-1",
+                "tenant": "tenant-1"
+              }
+            ],
+            "verification": "verified_rule"
+          },
+          {
+            "change": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
+            "condition_state": "n/a",
+            "effective_from": "2023-01-13",
+            "op": "set",
+            "spans": [
+              {
+                "kind": "session_document",
+                "subject": "registration-1",
+                "tenant": "tenant-1"
+              },
+              {
+                "kind": "session_document",
+                "subject": "registration-2",
+                "tenant": "tenant-1"
+              }
+            ],
+            "verification": "verified_rule"
+          }
+        ],
+        "completeness": {
+          "complete": true,
+          "coverage": [
+            {
+              "relation_type": "x-contracts.changes",
+              "source_id": "registration-1",
+              "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "status": "complete"
+            },
+            {
+              "relation_type": "x-contracts.changes",
+              "source_id": "registration-2",
+              "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "status": "complete"
+            }
+          ],
+          "exhaustive": true,
+          "unresolved_seeds": []
+        },
+        "evidence": [
+          {
+            "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "clause",
+            "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#3.1#a1",
+            "role": "superseded",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-1",
+            "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "span": {
+              "locator": "3.1#a1",
+              "quote_hash": "rcv1:ee5d0084d1f31b3899eba02253fb02d7f3571c906cfcb24d2e8214288f38ada5"
+            },
+            "status": "superseded",
+            "superseded_by": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1",
+            "value": {
+              "amount_minor": 900000,
+              "currency": "USD",
+              "kind": "money",
+              "minor_exponent": 2,
+              "raw": "USD 9,000"
+            },
+            "verification": "verified_rule"
+          },
+          {
+            "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "effective_from": "2023-01-13",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "change",
+            "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1",
+            "role": "candidate",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-1",
+            "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "span": {
+              "locator": "co1-1#c1",
+              "quote_hash": "rcv1:2ce617e58467947a62c7c87d1b76abc691f23020d5e34646a0ead41251372bb6"
+            },
+            "status": "conflicted",
+            "value": {
+              "amount_minor": 1360000,
+              "currency": "USD",
+              "kind": "money",
+              "minor_exponent": 2,
+              "raw": "USD 13,600"
+            },
+            "verification": "verified_rule"
+          },
+          {
+            "content_hash": "rcv1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "effective_from": "2023-01-13",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "change",
+            "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
+            "role": "candidate",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-2",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-2",
+            "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "span": {
+              "locator": "2#c1",
+              "quote_hash": "rcv1:eb276c4525e035c91bab02afc868ba344e4dcf73bf73dd2b1b96cac1fa8f44ab"
+            },
+            "status": "conflicted",
+            "value": {
+              "amount_minor": 560000,
+              "currency": "USD",
+              "kind": "money",
+              "minor_exponent": 2,
+              "raw": "USD 5,600"
+            },
+            "verification": "verified_rule"
+          }
+        ],
+        "gaps": [],
+        "reader_scope": {
+          "digest": "rcv1:1913bf145cee6087ba85c1cfdc8b0c53e45a8ff1dce42dbbd2ab74147cc8f65b",
+          "scopes": [
+            {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            {
+              "kind": "session_document",
+              "subject": "registration-2",
+              "tenant": "tenant-1"
+            }
+          ]
+        },
+        "schema": "aos.resolved-fact/v1",
+        "slot": {
+          "family": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6",
+          "key": "monthly fee",
+          "label": "Monthly Fee"
+        },
+        "snapshot_id": "rcv1:5555555555555555555555555555555555555555555555555555555555555555",
+        "status": "conflicted",
+        "uncertainty": [
+          "conflicting_changes"
+        ]
+      }
+    },
+    "deleted": {
+      "id": "rcv1:66646cf3be22d6296161dcb39c170815e5cb01cbd04bdb69d282a56c9559c223",
+      "status": "deleted",
+      "wire": {
+        "alternatives": [],
+        "as_of": "2024-01-01",
+        "basis": [
+          {
+            "kind": "deletion"
+          }
+        ],
+        "chain": [
+          {
+            "change": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#5#c1",
+            "condition_state": "n/a",
+            "effective_from": "2023-02-01",
+            "op": "delete",
+            "spans": [
+              {
+                "kind": "session_document",
+                "subject": "registration-1",
+                "tenant": "tenant-1"
+              },
+              {
+                "kind": "session_document",
+                "subject": "registration-2",
+                "tenant": "tenant-1"
+              }
+            ],
+            "verification": "verified_rule"
+          }
+        ],
+        "completeness": {
+          "complete": true,
+          "coverage": [
+            {
+              "relation_type": "x-contracts.changes",
+              "source_id": "registration-1",
+              "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "status": "complete"
+            },
+            {
+              "relation_type": "x-contracts.changes",
+              "source_id": "registration-2",
+              "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "status": "complete"
+            }
+          ],
+          "exhaustive": true,
+          "unresolved_seeds": []
+        },
+        "evidence": [
+          {
+            "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "clause",
+            "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#7.4#a1",
+            "role": "superseded",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-1",
+            "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "span": {
+              "locator": "7.4#a1",
+              "quote_hash": "rcv1:a33150a9b7c292bd869ff37af757af6c594dcfa9a3d039fe8cf5173e92724343"
+            },
+            "status": "superseded",
+            "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#5#c1",
+            "value": {
+              "amount": "5",
+              "kind": "percent",
+              "raw": "5%"
+            },
+            "verification": "verified_rule"
+          },
+          {
+            "content_hash": "rcv1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "effective_from": "2023-02-01",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "change",
+            "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#5#c1",
+            "role": "controlling",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-2",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-2",
+            "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "span": {
+              "locator": "5#c1",
+              "quote_hash": "rcv1:33cc5280a239e3b8c33eb0b30aef80fdb9864be758d8d672d2815ea44b1836bd"
+            },
+            "status": "deleted",
+            "verification": "verified_rule"
+          }
+        ],
+        "gaps": [],
+        "reader_scope": {
+          "digest": "rcv1:1913bf145cee6087ba85c1cfdc8b0c53e45a8ff1dce42dbbd2ab74147cc8f65b",
+          "scopes": [
+            {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            {
+              "kind": "session_document",
+              "subject": "registration-2",
+              "tenant": "tenant-1"
+            }
+          ]
+        },
+        "schema": "aos.resolved-fact/v1",
+        "slot": {
+          "family": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6",
+          "key": "service credit",
+          "label": "Service Credit"
+        },
+        "snapshot_id": "rcv1:5555555555555555555555555555555555555555555555555555555555555555",
+        "status": "deleted",
+        "uncertainty": [],
+        "value": {
+          "kind": "none",
+          "raw": "Clause 7.4 is deleted"
+        }
+      }
+    },
+    "in_force_by_precedence": {
+      "id": "rcv1:7faf11b924958e2fa8b2e500f0b762a3e020e01156329fe70acc836821a857f5",
+      "status": "in_force",
+      "wire": {
+        "alternatives": [],
+        "as_of": "2024-01-01",
+        "basis": [
+          {
+            "kind": "precedence_clause",
+            "ref": "reg:registration-1/contracts/order-of-precedence-letter.txt@cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc#p"
+          }
+        ],
+        "chain": [
+          {
+            "change": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1",
+            "condition_state": "n/a",
+            "effective_from": "2023-01-13",
+            "op": "set",
+            "spans": [
+              {
+                "kind": "session_document",
+                "subject": "registration-1",
+                "tenant": "tenant-1"
+              }
+            ],
+            "verification": "verified_rule"
+          },
+          {
+            "change": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
+            "condition_state": "n/a",
+            "effective_from": "2023-01-13",
+            "op": "set",
+            "precedence": "reg:registration-1/contracts/order-of-precedence-letter.txt@cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc#p",
+            "spans": [
+              {
+                "kind": "session_document",
+                "subject": "registration-1",
+                "tenant": "tenant-1"
+              },
+              {
+                "kind": "session_document",
+                "subject": "registration-2",
+                "tenant": "tenant-1"
+              }
+            ],
+            "verification": "verified_rule"
+          }
+        ],
+        "completeness": {
+          "complete": true,
+          "coverage": [
+            {
+              "relation_type": "x-contracts.changes",
+              "source_id": "registration-1",
+              "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "status": "complete"
+            },
+            {
+              "relation_type": "x-contracts.changes",
+              "source_id": "registration-2",
+              "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "status": "complete"
+            }
+          ],
+          "exhaustive": true,
+          "unresolved_seeds": []
+        },
+        "evidence": [
+          {
+            "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "clause",
+            "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#3.1#a1",
+            "role": "superseded",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-1",
+            "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "span": {
+              "locator": "3.1#a1",
+              "quote_hash": "rcv1:ee5d0084d1f31b3899eba02253fb02d7f3571c906cfcb24d2e8214288f38ada5"
+            },
+            "status": "superseded",
+            "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
+            "value": {
+              "amount_minor": 900000,
+              "currency": "USD",
+              "kind": "money",
+              "minor_exponent": 2,
+              "raw": "USD 9,000"
+            },
+            "verification": "verified_rule"
+          },
+          {
+            "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "effective_from": "2023-01-13",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "change",
+            "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1",
+            "role": "superseded",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-1",
+            "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "span": {
+              "locator": "co1-1#c1",
+              "quote_hash": "rcv1:2ce617e58467947a62c7c87d1b76abc691f23020d5e34646a0ead41251372bb6"
+            },
+            "status": "superseded",
+            "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
+            "value": {
+              "amount_minor": 1360000,
+              "currency": "USD",
+              "kind": "money",
+              "minor_exponent": 2,
+              "raw": "USD 13,600"
+            },
+            "verification": "verified_rule"
+          },
+          {
+            "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "restatement",
+            "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#order-form#a1",
+            "role": "superseded",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-1",
+            "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "span": {
+              "locator": "order-form#a1",
+              "quote_hash": "rcv1:b2f37a6e0eb0a5cb38ba43eb7de15e7de7f5229332e060ab72cdec2fe4547c46"
+            },
+            "status": "superseded",
+            "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
+            "value": {
+              "amount_minor": 900000,
+              "currency": "USD",
+              "kind": "money",
+              "minor_exponent": 2,
+              "raw": "9000 USD"
+            },
+            "verification": "verified_rule"
+          },
+          {
+            "content_hash": "rcv1:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "precedence_clause",
+            "ref": "reg:registration-1/contracts/order-of-precedence-letter.txt@cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc#p",
+            "role": "precedence",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-1",
+            "source_version": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "span": {
+              "locator": "p",
+              "quote_hash": "rcv1:f78439c3a0c4a428cb229bad33f5adf1978d6de5de48c19c0aa26f2c54856341"
+            },
+            "status": "in_force",
+            "verification": "verified_rule"
+          },
+          {
+            "content_hash": "rcv1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "effective_from": "2023-01-13",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "change",
+            "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
+            "role": "controlling",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-2",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-2",
+            "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "span": {
+              "locator": "2#c1",
+              "quote_hash": "rcv1:eb276c4525e035c91bab02afc868ba344e4dcf73bf73dd2b1b96cac1fa8f44ab"
+            },
+            "status": "in_force",
+            "value": {
+              "amount_minor": 560000,
+              "currency": "USD",
+              "kind": "money",
+              "minor_exponent": 2,
+              "raw": "USD 5,600"
+            },
+            "verification": "verified_rule"
+          }
+        ],
+        "gaps": [],
+        "reader_scope": {
+          "digest": "rcv1:1913bf145cee6087ba85c1cfdc8b0c53e45a8ff1dce42dbbd2ab74147cc8f65b",
+          "scopes": [
+            {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            {
+              "kind": "session_document",
+              "subject": "registration-2",
+              "tenant": "tenant-1"
+            }
+          ]
+        },
+        "schema": "aos.resolved-fact/v1",
+        "slot": {
+          "family": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6",
+          "key": "monthly fee",
+          "label": "Monthly Fee"
+        },
+        "snapshot_id": "rcv1:5555555555555555555555555555555555555555555555555555555555555555",
+        "status": "in_force",
+        "uncertainty": [],
+        "value": {
+          "amount_minor": 560000,
+          "currency": "USD",
+          "kind": "money",
+          "minor_exponent": 2,
+          "raw": "USD 5,600"
+        }
+      }
+    },
+    "in_force_later_effective": {
+      "id": "rcv1:a0934cf722f4d7ed7f5b413c9d6fc5ccf1c04a8e4bb92e54a766ab4e85e983d9",
+      "status": "in_force",
+      "wire": {
+        "alternatives": [],
+        "as_of": "2024-01-01",
+        "basis": [
+          {
+            "kind": "later_effective"
+          }
+        ],
+        "chain": [
+          {
+            "change": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#1#c1",
+            "condition_state": "n/a",
+            "effective_from": "2023-02-01",
+            "op": "set",
+            "spans": [
+              {
+                "kind": "session_document",
+                "subject": "registration-1",
+                "tenant": "tenant-1"
+              },
+              {
+                "kind": "session_document",
+                "subject": "registration-2",
+                "tenant": "tenant-1"
+              }
+            ],
+            "verification": "verified_rule"
+          }
+        ],
+        "completeness": {
+          "complete": true,
+          "coverage": [
+            {
+              "relation_type": "x-contracts.changes",
+              "source_id": "registration-1",
+              "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "status": "complete"
+            },
+            {
+              "relation_type": "x-contracts.changes",
+              "source_id": "registration-2",
+              "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "status": "complete"
+            }
+          ],
+          "exhaustive": true,
+          "unresolved_seeds": []
+        },
+        "evidence": [
+          {
+            "content_hash": "rcv1:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "register_listing",
+            "ref": "reg:registration-1/contracts/contract-register.txt@dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd#row-7",
+            "role": "membership",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-1",
+            "source_version": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "span": {
+              "locator": "row-7",
+              "quote_hash": "rcv1:4cfea927c45f6d2473a84bb75a360fcaaddec7ef8a387e428bdc2f2bc78b3c83"
+            },
+            "status": "not_stated",
+            "verification": "verified_rule"
+          },
+          {
+            "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "effective_from": "2022-01-15",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "clause",
+            "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#5.1#a1",
+            "role": "superseded",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-1",
+            "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "span": {
+              "locator": "5.1#a1",
+              "quote_hash": "rcv1:ef9984f5f824b5ae4d46c15ed81885d2d6d68975134da72e03b3fddd3754fa83"
+            },
+            "status": "superseded",
+            "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#1#c1",
+            "value": {
+              "amount": "24",
+              "kind": "duration",
+              "raw": "24 months",
+              "unit": "month"
+            },
+            "verification": "verified_rule"
+          },
+          {
+            "content_hash": "rcv1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "effective_from": "2023-02-01",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "change",
+            "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#1#c1",
+            "role": "controlling",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-2",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-2",
+            "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "span": {
+              "locator": "1#c1",
+              "quote_hash": "rcv1:adfa8adb30c0f9a5162aeb588e503d7d3baaa5c8463a5246fb0246cb9e759956"
+            },
+            "status": "in_force",
+            "value": {
+              "amount": "36",
+              "kind": "duration",
+              "raw": "36 months",
+              "unit": "month"
+            },
+            "verification": "verified_rule"
+          },
+          {
+            "content_hash": "rcv1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "recital",
+            "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital",
+            "role": "membership",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-2",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-2",
+            "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "span": {
+              "locator": "recital",
+              "quote_hash": "rcv1:9d9f7e091d11fd7f192211ab2c1d52baef151f4d1e9a36d250b02808f780b30a"
+            },
+            "status": "not_stated",
+            "verification": "verified_rule"
+          }
+        ],
+        "gaps": [],
+        "reader_scope": {
+          "digest": "rcv1:1913bf145cee6087ba85c1cfdc8b0c53e45a8ff1dce42dbbd2ab74147cc8f65b",
+          "scopes": [
+            {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            {
+              "kind": "session_document",
+              "subject": "registration-2",
+              "tenant": "tenant-1"
+            }
+          ]
+        },
+        "schema": "aos.resolved-fact/v1",
+        "slot": {
+          "family": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6",
+          "key": "warranty period",
+          "label": "Warranty Period",
+          "term": "Warranty Period"
+        },
+        "snapshot_id": "rcv1:5555555555555555555555555555555555555555555555555555555555555555",
+        "status": "in_force",
+        "uncertainty": [],
+        "value": {
+          "amount": "36",
+          "kind": "duration",
+          "raw": "36 months",
+          "unit": "month"
+        }
+      }
+    },
+    "incomplete": {
+      "id": "rcv1:30e32aac1d1c6400576ef30bf04fc7ea16917de4034b67400b1da209b80e3cf5",
+      "status": "incomplete",
+      "wire": {
+        "alternatives": [],
+        "as_of": "2024-01-01",
+        "basis": [
+          {
+            "kind": "partial_coverage"
+          }
+        ],
+        "chain": [],
+        "completeness": {
+          "complete": false,
+          "coverage": [
+            {
+              "relation_type": "x-contracts.changes",
+              "source_id": "registration-1",
+              "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "status": "complete"
+            },
+            {
+              "relation_type": "x-contracts.changes",
+              "source_id": "registration-2",
+              "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "status": "partial"
+            }
+          ],
+          "exhaustive": true,
+          "unresolved_seeds": []
+        },
+        "evidence": [
+          {
+            "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "clause",
+            "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#4.2#a1",
+            "role": "candidate",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-1",
+            "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "span": {
+              "locator": "4.2#a1",
+              "quote_hash": "rcv1:1bc36659647787cce32495aef00b8c9f86ab1f43fdbd5e5eccdac96a17049d43"
+            },
+            "status": "incomplete",
+            "value": {
+              "amount": "3",
+              "kind": "percent",
+              "raw": "3 per cent"
+            },
+            "verification": "verified_rule"
+          }
+        ],
+        "gaps": [
+          "variation-second.txt was read in part"
+        ],
+        "reader_scope": {
+          "digest": "rcv1:1913bf145cee6087ba85c1cfdc8b0c53e45a8ff1dce42dbbd2ab74147cc8f65b",
+          "scopes": [
+            {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            {
+              "kind": "session_document",
+              "subject": "registration-2",
+              "tenant": "tenant-1"
+            }
+          ]
+        },
+        "schema": "aos.resolved-fact/v1",
+        "slot": {
+          "family": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6",
+          "key": "volume discount",
+          "label": "Volume Discount"
+        },
+        "snapshot_id": "rcv1:5555555555555555555555555555555555555555555555555555555555555555",
+        "status": "incomplete",
+        "uncertainty": [
+          "partial_coverage"
+        ]
+      }
+    },
+    "not_stated": {
+      "id": "rcv1:0df6adfc7380622a0ad169afc4ac8cf2cadb980e476eb75fd641add0e8181f16",
+      "status": "not_stated",
+      "wire": {
+        "alternatives": [],
+        "as_of": "2024-01-01",
+        "basis": [
+          {
+            "kind": "no_statement"
+          }
+        ],
+        "chain": [],
+        "completeness": {
+          "complete": true,
+          "coverage": [
+            {
+              "relation_type": "x-contracts.changes",
+              "source_id": "registration-1",
+              "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "status": "complete"
+            },
+            {
+              "relation_type": "x-contracts.changes",
+              "source_id": "registration-2",
+              "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "status": "complete"
+            }
+          ],
+          "exhaustive": true,
+          "unresolved_seeds": []
+        },
+        "evidence": [
+          {
+            "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "passage",
+            "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#11#passage",
+            "role": "context",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-1",
+            "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "span": {
+              "locator": "11#passage",
+              "quote_hash": "rcv1:cee75b74df82f751cf1eef12307952d764f46c4854ec3c4dcdd4cb2cbea9727c"
+            },
+            "status": "not_stated",
+            "verification": "verified_rule"
+          }
+        ],
+        "gaps": [],
+        "reader_scope": {
+          "digest": "rcv1:1913bf145cee6087ba85c1cfdc8b0c53e45a8ff1dce42dbbd2ab74147cc8f65b",
+          "scopes": [
+            {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            {
+              "kind": "session_document",
+              "subject": "registration-2",
+              "tenant": "tenant-1"
+            }
+          ]
+        },
+        "schema": "aos.resolved-fact/v1",
+        "slot": {
+          "family": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6",
+          "key": "escrow deposit",
+          "label": "Escrow Deposit"
+        },
+        "snapshot_id": "rcv1:5555555555555555555555555555555555555555555555555555555555555555",
+        "status": "not_stated",
+        "uncertainty": []
+      }
+    },
+    "superseded": {
+      "id": "rcv1:1f6e9c3916f2151d187a7d9ff286097f87a798ef5b0cbd86c22c806e3b4d92d8",
+      "status": "superseded",
+      "wire": {
+        "alternatives": [],
+        "as_of": "2024-01-01",
+        "basis": [
+          {
+            "kind": "replaced_without_value",
+            "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#6#c1"
+          }
+        ],
+        "chain": [],
+        "completeness": {
+          "complete": true,
+          "coverage": [
+            {
+              "relation_type": "x-contracts.changes",
+              "source_id": "registration-1",
+              "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "status": "complete"
+            },
+            {
+              "relation_type": "x-contracts.changes",
+              "source_id": "registration-2",
+              "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "status": "complete"
+            }
+          ],
+          "exhaustive": true,
+          "unresolved_seeds": []
+        },
+        "evidence": [
+          {
+            "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "clause",
+            "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#8.3#a1",
+            "role": "superseded",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-1",
+            "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "span": {
+              "locator": "8.3#a1",
+              "quote_hash": "rcv1:ad63d876d6d532790c7dddc1d9167ed2a4b7c7cbebdb9d1020313334c7f1a6c8"
+            },
+            "status": "superseded",
+            "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#6#c1",
+            "value": {
+              "kind": "rate",
+              "per": "month",
+              "quantity": {
+                "amount": "1.5",
+                "kind": "percent"
+              },
+              "raw": "1.5% per month"
+            },
+            "verification": "verified_rule"
+          },
+          {
+            "content_hash": "rcv1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "change",
+            "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#6#c1",
+            "role": "candidate",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-2",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-2",
+            "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "span": {
+              "locator": "6#c1",
+              "quote_hash": "rcv1:234813f2393b23b4e10341089a5f0d96dbc7d9fcaef1e203331bb999a7dcee49"
+            },
+            "status": "unresolved",
+            "value": {
+              "kind": "text",
+              "raw": "the statutory rate from time to time",
+              "text": "the statutory rate from time to time"
+            },
+            "verification": "verified_rule"
+          }
+        ],
+        "gaps": [],
+        "reader_scope": {
+          "digest": "rcv1:1913bf145cee6087ba85c1cfdc8b0c53e45a8ff1dce42dbbd2ab74147cc8f65b",
+          "scopes": [
+            {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            {
+              "kind": "session_document",
+              "subject": "registration-2",
+              "tenant": "tenant-1"
+            }
+          ]
+        },
+        "schema": "aos.resolved-fact/v1",
+        "slot": {
+          "family": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6",
+          "key": "late payment interest",
+          "label": "Late Payment Interest"
+        },
+        "snapshot_id": "rcv1:5555555555555555555555555555555555555555555555555555555555555555",
+        "status": "superseded",
+        "uncertainty": []
+      }
+    },
+    "unresolved_proposed": {
+      "id": "rcv1:52c6a949996980d951a962101b1832883bde7d0a03d83d17a752a4b1eff04f7e",
+      "status": "unresolved",
+      "wire": {
+        "alternatives": [],
+        "as_of": "2024-01-01",
+        "basis": [
+          {
+            "kind": "proposed_only"
+          }
+        ],
+        "chain": [],
+        "completeness": {
+          "complete": true,
+          "coverage": [
+            {
+              "relation_type": "x-contracts.changes",
+              "source_id": "registration-1",
+              "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "status": "complete"
+            },
+            {
+              "relation_type": "x-contracts.changes",
+              "source_id": "registration-2",
+              "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "status": "complete"
+            }
+          ],
+          "exhaustive": true,
+          "unresolved_seeds": []
+        },
+        "evidence": [
+          {
+            "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "clause",
+            "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#9.1#a1",
+            "role": "candidate",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-1",
+            "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "span": {
+              "locator": "9.1#a1",
+              "quote_hash": "rcv1:19ea9a6814169623db74dad63cf59e64d514e199f214c5223c87d8a666aae775"
+            },
+            "status": "unresolved",
+            "value": {
+              "amount": "90",
+              "kind": "duration",
+              "raw": "90 days",
+              "unit": "day"
+            },
+            "verification": "verified_rule"
+          },
+          {
+            "content_hash": "rcv1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "extractor": {
+              "id": "change-proposer",
+              "kind": "model",
+              "version": "1"
+            },
+            "kind": "change",
+            "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#4#c1",
+            "role": "candidate",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-2",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-2",
+            "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "span": {
+              "locator": "4#c1",
+              "quote_hash": "rcv1:f9c18efed5ec9bc3d3060f13ac77d0a4dab8490f24f155c1c049617279002d90"
+            },
+            "status": "unresolved",
+            "value": {
+              "amount": "30",
+              "kind": "duration",
+              "raw": "30 days",
+              "unit": "day"
+            },
+            "verification": "proposed"
+          }
+        ],
+        "gaps": [],
+        "reader_scope": {
+          "digest": "rcv1:1913bf145cee6087ba85c1cfdc8b0c53e45a8ff1dce42dbbd2ab74147cc8f65b",
+          "scopes": [
+            {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            {
+              "kind": "session_document",
+              "subject": "registration-2",
+              "tenant": "tenant-1"
+            }
+          ]
+        },
+        "schema": "aos.resolved-fact/v1",
+        "slot": {
+          "family": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6",
+          "key": "notice period",
+          "label": "Notice Period"
+        },
+        "snapshot_id": "rcv1:5555555555555555555555555555555555555555555555555555555555555555",
+        "status": "unresolved",
+        "uncertainty": [
+          "proposed_only"
+        ]
+      }
+    }
+  },
+  "how_to_use": "typed_values: each `wire` is the canonical wire form; `value_key` drops `raw`; equality is equality of value keys, and `text` is never comparable (`comparisons`). nodes: canonicalize `input` under rcv1. facts and context: `wire` is the to_dict form and `id` its rcv1 digest; every fact obeys the status rules in docs/graph-contract-facts.md. All data is synthetic.",
+  "membership": {
+    "corroborating_only": [
+      "register_listing"
+    ],
+    "establishing": [
+      "contract_id",
+      "heading",
+      "human_confirmation",
+      "recital"
+    ]
+  },
+  "node_types": [
+    {
+      "kinds": [
+        "count",
+        "date",
+        "duration",
+        "money",
+        "none",
+        "percent",
+        "rate",
+        "text"
+      ],
+      "node_type": "x-contracts.assertion",
+      "signed": false,
+      "value": "required"
+    },
+    {
+      "node_type": "x-contracts.change.delete",
+      "value": "forbidden"
+    },
+    {
+      "kinds": [
+        "count",
+        "date",
+        "duration",
+        "money",
+        "none",
+        "percent",
+        "rate",
+        "text"
+      ],
+      "node_type": "x-contracts.change.patch",
+      "signed": false,
+      "value": "optional"
+    },
+    {
+      "kinds": [
+        "count",
+        "duration",
+        "money",
+        "percent"
+      ],
+      "node_type": "x-contracts.change.relative",
+      "signed": true,
+      "value": "required"
+    },
+    {
+      "node_type": "x-contracts.change.restate",
+      "value": "forbidden"
+    },
+    {
+      "node_type": "x-contracts.change.revoke",
+      "value": "forbidden"
+    },
+    {
+      "kinds": [
+        "count",
+        "date",
+        "duration",
+        "money",
+        "none",
+        "percent",
+        "rate",
+        "text"
+      ],
+      "node_type": "x-contracts.change.set",
+      "signed": false,
+      "value": "required"
+    },
+    {
+      "kinds": [
+        "percent"
+      ],
+      "node_type": "x-contracts.change.setref",
+      "signed": false,
+      "value": "optional"
+    },
+    {
+      "kinds": [
+        "date"
+      ],
+      "node_type": "x-contracts.condition",
+      "signed": false,
+      "value": "optional"
+    },
+    {
+      "kinds": [
+        "duration"
+      ],
+      "node_type": "x-contracts.effect.after",
+      "signed": false,
+      "value": "required"
+    },
+    {
+      "node_type": "x-contracts.effect.later_of",
+      "value": "forbidden"
+    },
+    {
+      "kinds": [
+        "date"
+      ],
+      "node_type": "x-contracts.effect.on_date",
+      "signed": false,
+      "value": "required"
+    },
+    {
+      "node_type": "x-contracts.effect.on_signature",
+      "value": "forbidden"
+    },
+    {
+      "kinds": [
+        "date"
+      ],
+      "node_type": "x-contracts.effect.retroactive",
+      "signed": false,
+      "value": "required"
+    },
+    {
+      "kinds": [
+        "date"
+      ],
+      "node_type": "x-contracts.effect.until",
+      "signed": false,
+      "value": "required"
+    },
+    {
+      "node_type": "x-contracts.family",
+      "value": "forbidden"
+    },
+    {
+      "node_type": "x-contracts.instrument.amendment",
+      "value": "forbidden"
+    },
+    {
+      "node_type": "x-contracts.instrument.base",
+      "value": "forbidden"
+    },
+    {
+      "node_type": "x-contracts.instrument.exhibit",
+      "value": "forbidden"
+    },
+    {
+      "node_type": "x-contracts.instrument.notice",
+      "value": "forbidden"
+    },
+    {
+      "node_type": "x-contracts.instrument.other",
+      "value": "forbidden"
+    },
+    {
+      "node_type": "x-contracts.instrument.register",
+      "value": "forbidden"
+    },
+    {
+      "node_type": "x-contracts.instrument.restatement",
+      "value": "forbidden"
+    },
+    {
+      "node_type": "x-contracts.party",
+      "value": "forbidden"
+    },
+    {
+      "node_type": "x-contracts.precedence.earlier_prevails",
+      "value": "forbidden"
+    },
+    {
+      "node_type": "x-contracts.precedence.later_prevails",
+      "value": "forbidden"
+    },
+    {
+      "node_type": "x-contracts.precedence.ranked",
+      "value": "forbidden"
+    },
+    {
+      "node_type": "x-contracts.provision",
+      "value": "forbidden"
+    },
+    {
+      "node_type": "x-contracts.slot",
+      "value": "forbidden"
+    },
+    {
+      "node_type": "x-contracts.term",
+      "value": "forbidden"
+    }
+  ],
+  "nodes": {
+    "different": [
+      [
+        "valued",
+        "valued_other_raw"
+      ],
+      [
+        "valued",
+        "unrelated_same_value"
+      ]
+    ],
+    "ids": {
+      "unrelated_same_value": "rcv1:0bbcb779646f3ae991d5779a65e409c79f431e893620810ebba5b2736c934c7a",
+      "unvalued": "rcv1:b6dd86ee7c18bbfbf2a23f7e0b71d4c1762b2470aa47ea2e9904827d919f8acc",
+      "valued": "rcv1:97be82b23361799372da485da026252539cfb4e7e40931689f61efcdf496de53",
+      "valued_other_raw": "rcv1:49a4647006f4107ba3b38ce02d548433dea4a5b08eeb29070c889b0788606138"
+    },
+    "vectors": [
+      {
+        "canonical_json": "{\"node_type\":\"x-contracts.assertion\",\"ref\":\"reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#3.1#a1\",\"schema\":\"aos.graph-node/v1\",\"scope\":{\"kind\":\"session_document\",\"schema\":\"aos.graph-scope/v1\",\"subject\":\"registration-1\",\"tenant\":\"tenant-1\"},\"value\":{\"amount_minor\":1360000,\"currency\":\"USD\",\"kind\":\"money\",\"minor_exponent\":2,\"raw\":\"USD 13,600\",\"schema\":\"aos.typed-value/v1\"}}",
+        "id": "valued_node",
+        "input": {
+          "node_type": "x-contracts.assertion",
+          "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#3.1#a1",
+          "schema": "aos.graph-node/v1",
+          "scope": {
+            "kind": "session_document",
+            "schema": "aos.graph-scope/v1",
+            "subject": "registration-1",
+            "tenant": "tenant-1"
+          },
+          "value": {
+            "amount_minor": 1360000,
+            "currency": "USD",
+            "kind": "money",
+            "minor_exponent": 2,
+            "raw": "USD 13,600",
+            "schema": "aos.typed-value/v1"
+          }
+        },
+        "rcv1": "rcv1:97be82b23361799372da485da026252539cfb4e7e40931689f61efcdf496de53",
+        "sha256_hex": "97be82b23361799372da485da026252539cfb4e7e40931689f61efcdf496de53",
+        "why": "a valued node's identity covers the value, raw included"
+      },
+      {
+        "canonical_json": "{\"node_type\":\"section\",\"ref\":\"clause-4.2\",\"schema\":\"aos.graph-node/v1\",\"scope\":{\"kind\":\"session_document\",\"schema\":\"aos.graph-scope/v1\",\"subject\":\"registration-1\",\"tenant\":\"tenant-1\"}}",
+        "id": "unvalued_node",
+        "input": {
+          "node_type": "section",
+          "ref": "clause-4.2",
+          "schema": "aos.graph-node/v1",
+          "scope": {
+            "kind": "session_document",
+            "schema": "aos.graph-scope/v1",
+            "subject": "registration-1",
+            "tenant": "tenant-1"
+          }
+        },
+        "rcv1": "rcv1:b6dd86ee7c18bbfbf2a23f7e0b71d4c1762b2470aa47ea2e9904827d919f8acc",
+        "sha256_hex": "b6dd86ee7c18bbfbf2a23f7e0b71d4c1762b2470aa47ea2e9904827d919f8acc",
+        "why": "a node without a value has the form it had before Node.value existed"
+      }
+    ]
+  },
+  "reader_scope": {
+    "digest": "rcv1:1913bf145cee6087ba85c1cfdc8b0c53e45a8ff1dce42dbbd2ab74147cc8f65b",
+    "wire": {
+      "digest": "rcv1:1913bf145cee6087ba85c1cfdc8b0c53e45a8ff1dce42dbbd2ab74147cc8f65b",
+      "scopes": [
+        {
+          "kind": "session_document",
+          "subject": "registration-1",
+          "tenant": "tenant-1"
+        },
+        {
+          "kind": "session_document",
+          "subject": "registration-2",
+          "tenant": "tenant-1"
+        }
+      ]
+    }
+  },
+  "refs": {
+    "family": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6",
+    "instrument": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "party": "party:alpha services ltd",
+    "provision": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#5.1",
+    "slot": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:warranty period",
+    "term": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#term:cure period"
+  },
+  "rendering": [
+    {
+      "label": "in force as of {as_of}: {value} (from {controlling}); the chain is listed",
+      "may_present_value_as_current": true,
+      "may_show_lines": true,
+      "shows": "value",
+      "status": "in_force"
+    },
+    {
+      "label": "replaced by {superseded_by} from {effective_from}; no current value is stated",
+      "may_present_value_as_current": false,
+      "may_show_lines": true,
+      "shows": "evidence",
+      "status": "superseded"
+    },
+    {
+      "label": "{new} applies from {condition}; whether {condition} happened is not stated in the documents",
+      "may_present_value_as_current": false,
+      "may_show_lines": true,
+      "shows": "candidates",
+      "status": "conditional"
+    },
+    {
+      "label": "documents change this differently and nothing in them says which prevails",
+      "may_present_value_as_current": false,
+      "may_show_lines": true,
+      "shows": "candidates",
+      "status": "conflicted"
+    },
+    {
+      "label": "a change in {source} may apply to this; which provision it changes cannot be told",
+      "may_present_value_as_current": false,
+      "may_show_lines": true,
+      "shows": "evidence",
+      "status": "unresolved"
+    },
+    {
+      "label": "deleted by {controlling} from {effective_from}; no value applies",
+      "may_present_value_as_current": true,
+      "may_show_lines": true,
+      "shows": "value",
+      "status": "deleted"
+    },
+    {
+      "label": "withheld: {reason}",
+      "may_present_value_as_current": false,
+      "may_show_lines": false,
+      "shows": "nothing",
+      "status": "incomplete"
+    },
+    {
+      "label": "closest passages, not a checked answer",
+      "may_present_value_as_current": false,
+      "may_show_lines": true,
+      "shows": "evidence",
+      "status": "not_stated"
+    }
+  ],
+  "snapshot": {
+    "values_input": [
+      [
+        "rcv1:97be82b23361799372da485da026252539cfb4e7e40931689f61efcdf496de53",
+        "active"
+      ]
+    ],
+    "with_value": "rcv1:cb3a4634fa99bc9bbbd5fd845bcbbb785e7a5053d7ca12a6ea35c8102457dc8b",
+    "without_nodes_argument": "rcv1:208e85b07d49bddacf6093350df0096f355f1868e5a7a2d9ba22e0f91ad8b979",
+    "without_values": "rcv1:208e85b07d49bddacf6093350df0096f355f1868e5a7a2d9ba22e0f91ad8b979"
+  },
+  "typed_values": {
+    "count": {
+      "value_digest": "rcv1:63c489a2713f179fcb88fd62aaff56ac36010f3dc517da6131a8fa94dda4db53",
+      "value_key": {
+        "kind": "count",
+        "n": 3
+      },
+      "wire": {
+        "kind": "count",
+        "n": 3,
+        "raw": "three (3) sites"
+      }
+    },
+    "date": {
+      "value_digest": "rcv1:9a5c2ecef16b70e4e93bec6542f1037f4d2a3a4dd3e72ed06e44e9b75a612496",
+      "value_key": {
+        "date": "2023-01-13",
+        "kind": "date"
+      },
+      "wire": {
+        "date": "2023-01-13",
+        "kind": "date",
+        "raw": "13 January 2023"
+      }
+    },
+    "duration_21bd": {
+      "value_digest": "rcv1:c2dc207dd35571e97cc3fbc9d605b3f1925bd63089837f399a4035f564670468",
+      "value_key": {
+        "amount": "21",
+        "kind": "duration",
+        "unit": "business_day"
+      },
+      "wire": {
+        "amount": "21",
+        "kind": "duration",
+        "raw": "21 business days",
+        "unit": "business_day"
+      }
+    },
+    "duration_21d": {
+      "value_digest": "rcv1:7cd92c8d9c01ae15d21305d2671b9b353e4cc805688c53b2831606b6bfd14265",
+      "value_key": {
+        "amount": "21",
+        "kind": "duration",
+        "unit": "day"
+      },
+      "wire": {
+        "amount": "21",
+        "kind": "duration",
+        "raw": "21 calendar days",
+        "unit": "day"
+      }
+    },
+    "duration_24m": {
+      "value_digest": "rcv1:7643995cf125aef82a19174284465dc7b3b70aace66cf3051bd0c4cd754e3539",
+      "value_key": {
+        "amount": "24",
+        "kind": "duration",
+        "unit": "month"
+      },
+      "wire": {
+        "amount": "24",
+        "kind": "duration",
+        "raw": "24 months",
+        "unit": "month"
+      }
+    },
+    "duration_2y": {
+      "value_digest": "rcv1:7643995cf125aef82a19174284465dc7b3b70aace66cf3051bd0c4cd754e3539",
+      "value_key": {
+        "amount": "24",
+        "kind": "duration",
+        "unit": "month"
+      },
+      "wire": {
+        "amount": "24",
+        "kind": "duration",
+        "raw": "2 years",
+        "unit": "month"
+      }
+    },
+    "duration_3w": {
+      "value_digest": "rcv1:7cd92c8d9c01ae15d21305d2671b9b353e4cc805688c53b2831606b6bfd14265",
+      "value_key": {
+        "amount": "21",
+        "kind": "duration",
+        "unit": "day"
+      },
+      "wire": {
+        "amount": "21",
+        "kind": "duration",
+        "raw": "3 weeks",
+        "unit": "day"
+      }
+    },
+    "money_bhd": {
+      "value_digest": "rcv1:46e12636f411d0606cb6af3b57d6bb374e83b4f71b55a056eaa9f02815262782",
+      "value_key": {
+        "amount_minor": 1250,
+        "currency": "BHD",
+        "kind": "money",
+        "minor_exponent": 3
+      },
+      "wire": {
+        "amount_minor": 1250,
+        "currency": "BHD",
+        "kind": "money",
+        "minor_exponent": 3,
+        "raw": "BHD 1.250"
+      }
+    },
+    "money_eur_13600": {
+      "value_digest": "rcv1:c138df57b04cf2d56e12fa7ae2c228b81cb7bd629a63095b6756714bcb7978f0",
+      "value_key": {
+        "amount_minor": 1360000,
+        "currency": "EUR",
+        "kind": "money",
+        "minor_exponent": 2
+      },
+      "wire": {
+        "amount_minor": 1360000,
+        "currency": "EUR",
+        "kind": "money",
+        "minor_exponent": 2,
+        "raw": "13,600 EUR"
+      }
+    },
+    "money_jpy": {
+      "value_digest": "rcv1:0aa32da69429024efec993b447be0df3b04f04160d1fbe50ac6f3bbfe625c35f",
+      "value_key": {
+        "amount_minor": 13600,
+        "currency": "JPY",
+        "kind": "money",
+        "minor_exponent": 0
+      },
+      "wire": {
+        "amount_minor": 13600,
+        "currency": "JPY",
+        "kind": "money",
+        "minor_exponent": 0,
+        "raw": "JPY 13,600"
+      }
+    },
+    "money_usd_13600_a": {
+      "value_digest": "rcv1:6a600e940117e103acb33e095f7cfc042828858875fa58053acec58019132920",
+      "value_key": {
+        "amount_minor": 1360000,
+        "currency": "USD",
+        "kind": "money",
+        "minor_exponent": 2
+      },
+      "wire": {
+        "amount_minor": 1360000,
+        "currency": "USD",
+        "kind": "money",
+        "minor_exponent": 2,
+        "raw": "USD 13,600"
+      }
+    },
+    "money_usd_13600_b": {
+      "value_digest": "rcv1:6a600e940117e103acb33e095f7cfc042828858875fa58053acec58019132920",
+      "value_key": {
+        "amount_minor": 1360000,
+        "currency": "USD",
+        "kind": "money",
+        "minor_exponent": 2
+      },
+      "wire": {
+        "amount_minor": 1360000,
+        "currency": "USD",
+        "kind": "money",
+        "minor_exponent": 2,
+        "raw": "13600 USD"
+      }
+    },
+    "money_usd_13600_c": {
+      "value_digest": "rcv1:6a600e940117e103acb33e095f7cfc042828858875fa58053acec58019132920",
+      "value_key": {
+        "amount_minor": 1360000,
+        "currency": "USD",
+        "kind": "money",
+        "minor_exponent": 2
+      },
+      "wire": {
+        "amount_minor": 1360000,
+        "currency": "USD",
+        "kind": "money",
+        "minor_exponent": 2,
+        "raw": "USD13,600.00"
+      }
+    },
+    "none_nil": {
+      "value_digest": "rcv1:2ff9cdff091aef6faf5f29ea2e9d90021c8046bb62ad5a5591d615403ad52203",
+      "value_key": {
+        "kind": "none"
+      },
+      "wire": {
+        "kind": "none",
+        "raw": "nil"
+      }
+    },
+    "none_no_fee": {
+      "value_digest": "rcv1:2ff9cdff091aef6faf5f29ea2e9d90021c8046bb62ad5a5591d615403ad52203",
+      "value_key": {
+        "kind": "none"
+      },
+      "wire": {
+        "kind": "none",
+        "raw": "no fee"
+      }
+    },
+    "percent_5": {
+      "value_digest": "rcv1:6b29824255cf2596c5375f417e8f54d371a8dbc38e8fe087c0499b728484c549",
+      "value_key": {
+        "amount": "5",
+        "kind": "percent"
+      },
+      "wire": {
+        "amount": "5",
+        "kind": "percent",
+        "raw": "5%"
+      }
+    },
+    "percent_5_0": {
+      "value_digest": "rcv1:6b29824255cf2596c5375f417e8f54d371a8dbc38e8fe087c0499b728484c549",
+      "value_key": {
+        "amount": "5",
+        "kind": "percent"
+      },
+      "wire": {
+        "amount": "5",
+        "kind": "percent",
+        "raw": "5.0 per cent"
+      }
+    },
+    "rate": {
+      "value_digest": "rcv1:3a3ad51d62a3586008ddb7e1124a2b75f17251d1ce31ad4aabf607220d564429",
+      "value_key": {
+        "kind": "rate",
+        "per": "month",
+        "quantity": {
+          "amount": "1.5",
+          "kind": "percent"
+        }
+      },
+      "wire": {
+        "kind": "rate",
+        "per": "month",
+        "quantity": {
+          "amount": "1.5",
+          "kind": "percent"
+        },
+        "raw": "1.5% per month"
+      }
+    },
+    "text_a": {
+      "value_digest": "rcv1:21594106502ae524496021265b8f4e5bf58060cab401b2f6a3616580afa15541",
+      "value_key": {
+        "kind": "text",
+        "text": "as agreed in writing"
+      },
+      "wire": {
+        "kind": "text",
+        "raw": "as agreed in writing",
+        "text": "as agreed in writing"
+      }
+    },
+    "text_b": {
+      "value_digest": "rcv1:21594106502ae524496021265b8f4e5bf58060cab401b2f6a3616580afa15541",
+      "value_key": {
+        "kind": "text",
+        "text": "as agreed in writing"
+      },
+      "wire": {
+        "kind": "text",
+        "raw": "as agreed in writing",
+        "text": "as agreed in writing"
+      }
+    }
+  },
+  "vocabulary": {
+    "core_digest": "rcv1:19767ad33c932d708fd25f0327a50f437dced321ad4d6b59eabdd3fdb42bb07d",
+    "core_plus_contracts_digest": "rcv1:4e03aca7bec15f4e64fb72b20f5cb7e1a1c8b54e0df97518fabd2ae7c41f0e98",
+    "document": {
+      "description": "Contract instruments, families, provisions, fact slots, assertions, changes, effects, conditions and precedence rules.",
+      "domain": "contracts",
+      "schema": "aos.graph-vocabulary/v1",
+      "types": [
+        {
+          "closure": false,
+          "description": "instrument -> family: the instrument belongs to the contract family; grounded in the instrument's own text or a person's confirmation",
+          "directionality": "directed",
+          "name": "x-contracts.instrument_of",
+          "transitive": false
+        },
+        {
+          "closure": false,
+          "description": "party -> family or instrument: the party is a contracting party",
+          "directionality": "directed",
+          "name": "x-contracts.party_to",
+          "transitive": false
+        },
+        {
+          "closure": false,
+          "description": "provision -> instrument: the provision is part of the instrument",
+          "directionality": "directed",
+          "name": "x-contracts.part_of",
+          "transitive": false
+        },
+        {
+          "closure": true,
+          "description": "assertion -> slot: the assertion states the slot's value (its node value)",
+          "directionality": "directed",
+          "name": "x-contracts.asserts",
+          "transitive": false
+        },
+        {
+          "closure": true,
+          "description": "assertion or change -> provision: the provision makes the statement or the change",
+          "directionality": "directed",
+          "name": "x-contracts.made_by",
+          "transitive": false
+        },
+        {
+          "closure": true,
+          "description": "change -> slot (set, relative, delete, setref), change (patch) or instrument (revoke, restate)",
+          "directionality": "directed",
+          "name": "x-contracts.changes",
+          "transitive": false
+        },
+        {
+          "closure": true,
+          "description": "change (setref) -> slot: the changed slot takes its value from the referenced slot",
+          "directionality": "directed",
+          "name": "x-contracts.refers_to",
+          "transitive": false
+        },
+        {
+          "closure": true,
+          "description": "effect -> change or instrument: when the change or instrument takes effect",
+          "directionality": "directed",
+          "name": "x-contracts.effective",
+          "transitive": false
+        },
+        {
+          "closure": true,
+          "description": "effect (after) -> condition or instrument: the event a period counts from",
+          "directionality": "directed",
+          "name": "x-contracts.counts_from",
+          "transitive": false
+        },
+        {
+          "closure": true,
+          "description": "provision -> condition: the provision states that the condition was satisfied",
+          "directionality": "directed",
+          "name": "x-contracts.satisfies",
+          "transitive": false
+        },
+        {
+          "closure": true,
+          "description": "precedence (ranked) -> instrument: the instrument that prevails",
+          "directionality": "directed",
+          "name": "x-contracts.ranks_higher",
+          "transitive": false
+        },
+        {
+          "closure": true,
+          "description": "precedence (ranked) -> instrument: the instrument that yields",
+          "directionality": "directed",
+          "name": "x-contracts.ranks_lower",
+          "transitive": false
+        },
+        {
+          "closure": true,
+          "description": "precedence -> family: the family the precedence rule applies to",
+          "directionality": "directed",
+          "name": "x-contracts.governs",
+          "transitive": false
+        },
+        {
+          "closure": false,
+          "description": "provision of a register -> instrument: the register lists the instrument; corroborates membership, never establishes it",
+          "directionality": "directed",
+          "name": "x-contracts.listed_in_register",
+          "transitive": false
+        }
+      ]
+    },
+    "document_digest": "rcv1:2b7eef03653c07ad6648e1a70534180dff5639523a6540df690810524b94cb35"
+  }
+}

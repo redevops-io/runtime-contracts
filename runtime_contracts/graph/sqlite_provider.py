@@ -33,7 +33,7 @@ from pathlib import Path
 from time import monotonic as _monotonic
 from typing import (Any, Callable, Dict, Iterable, Iterator, List, Mapping, Optional, Sequence, Set, Tuple)
 
-from ..canonical import content_hash
+from ..canonical import canonical_json, content_hash
 from ._util import format_ts, parse_ts, req_str
 from .errors import (ExplainError, GraphContractError, PackError, ProvenanceError, ScopeError, ScopeNotFound,
                      TransactionError, UndeclaredRelationType, UnknownNamedQuery)
@@ -45,6 +45,7 @@ from .models import (MAX_DEPTH_HARD_CAP, MAX_EDGES_HARD_CAP, MAX_NODES_HARD_CAP,
                      ImportResult, ItemStatus, Node, Provenance, Retention, ScopeInfo, ScopeRef, ScopeStats,
                      TraversalRequest, TraversalResult, TruncationReason, estimate_node_tokens)
 from .pack import GraphPack
+from .typed_value import TypedValue
 from .queries import NamedQuerySpec, parameters_digest
 from .vocabulary import Vocabulary
 
@@ -80,6 +81,11 @@ def _dt_us(moment: datetime) -> int:
 
 # ---------------------------------------------------------------------------------------------------- SQL
 # Every statement below is a constant. Nothing a caller supplies is ever concatenated into one.
+#: ``Node.value`` (additive): the canonical JSON of a node's TypedValue, one row per valued node. A store created
+#: before the table existed gets it on first use (``_ensure_values_table``); ``STORE_SCHEMA`` does not change.
+_NODE_VALUES_TABLE = ("CREATE TABLE IF NOT EXISTS node_values (ref TEXT PRIMARY KEY, value_json TEXT NOT NULL) "
+                      "WITHOUT ROWID")
+_VALUES_BY_REF_SQL = "SELECT ref, value_json FROM node_values WHERE ref IN (SELECT value FROM json_each(:refs))"
 _SCHEMA: Tuple[str, ...] = (
     "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID",
     """CREATE TABLE nodes (
@@ -108,6 +114,7 @@ _SCHEMA: Tuple[str, ...] = (
     """CREATE TABLE tombstones (
         id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('node', 'edge')), deleted_at TEXT NOT NULL
         ) WITHOUT ROWID""",
+    _NODE_VALUES_TABLE,
 )
 
 _EDGE_COLUMNS = ("id, relation_type, src, dst, status, imported_from, source_id, source_version, content_hash, "
@@ -217,9 +224,19 @@ def _edge_from_row(row: Sequence[Any], scope: ScopeRef) -> Edge:
     return Edge(rel, src, dst, prov, ItemStatus(status), imported)
 
 
-def _node_from_row(row: Sequence[Any], scope: ScopeRef) -> Node:
+def _node_from_row(row: Sequence[Any], scope: ScopeRef, values: Optional[Mapping[str, str]] = None) -> Node:
     ref, node_type, label, rec, status = row
-    return Node(ref, node_type, scope, rec, label, ItemStatus(status))
+    raw = values.get(ref) if values else None
+    value = TypedValue.from_dict(json.loads(raw)) if raw is not None else None
+    return Node(ref, node_type, scope, rec, label, ItemStatus(status), value)
+
+
+def _values_of(conn: sqlite3.Connection, refs: Iterable[str]) -> Dict[str, str]:
+    """The stored value JSON of each of ``refs`` that has one."""
+    refs = list(refs)
+    if not refs:
+        return {}
+    return dict(conn.execute(_VALUES_BY_REF_SQL, {"refs": json.dumps(refs)}).fetchall())
 
 
 # ---------------------------------------------------------------------------------------------- handles
@@ -503,7 +520,29 @@ class SqliteGraphProvider:
             raise GraphStoreError("the store belongs to a different scope than its file name says")
         r = meta.get("retention", "")
         handle.retention = Retention(**json.loads(r)) if r else None
+        self._ensure_values_table(handle.path)
         handle.verified = True
+
+    def _ensure_values_table(self, path: Path) -> None:
+        """Add the ``node_values`` table to a store created before it existed (idempotent, one transaction)."""
+        conn = self._connect(path, readonly=True)
+        try:
+            have = conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'node_values'").fetchone()
+        finally:
+            conn.close()
+        if have is not None:
+            return
+        conn = self._connect(path, readonly=False)
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                conn.execute(_NODE_VALUES_TABLE)
+                conn.execute("COMMIT")
+            except BaseException:
+                self._rollback(conn)
+                raise
+        finally:
+            conn.close()
 
     def _handle(self, scope: GraphScope) -> _Handle:
         path = self._path(scope)
@@ -698,6 +737,7 @@ class SqliteGraphProvider:
                         kept = len(dead_edges) + len(dead_nodes)
                     conn.executemany("DELETE FROM edges WHERE id = ?", [(i,) for i in dead_edges])
                     conn.executemany("DELETE FROM nodes WHERE ref = ?", [(r,) for r, _ in dead_nodes])
+                    conn.executemany("DELETE FROM node_values WHERE ref = ?", [(r,) for r, _ in dead_nodes])
                     if dead_nodes or dead_edges:
                         self._bump(conn)
                     conn.execute("COMMIT")
@@ -724,12 +764,16 @@ class SqliteGraphProvider:
         """Validate a batch against the stored graph without changing it (same rules as the reference)."""
         plan = _Plan()
         for n in nodes:
-            row = conn.execute("SELECT node_type FROM nodes WHERE ref = ?", (n.ref,)).fetchone()
-            have_type = row[0] if row else (plan.nodes[n.ref].node_type if n.ref in plan.nodes else None)
+            row = conn.execute("SELECT node_type, id FROM nodes WHERE ref = ?", (n.ref,)).fetchone()
+            if row is None and n.ref in plan.nodes:
+                row = (plan.nodes[n.ref].node_type, plan.nodes[n.ref].id)
+            have_type = row[0] if row else None
             if have_type is None:
                 plan.nodes[n.ref] = n
             elif have_type != n.node_type:
                 plan.rejected.append((n.id, f"node {n.ref!r} already exists with type {have_type!r}"))
+            elif row[1] != n.id:
+                plan.rejected.append((n.id, f"node {n.ref!r} already exists with a different value"))
             else:
                 plan.nodes_unchanged += 1
 
@@ -755,6 +799,9 @@ class SqliteGraphProvider:
     def _persist(conn: sqlite3.Connection, plan: _Plan, coverage: Sequence[CoverageRecord]) -> None:
         conn.executemany(_INSERT_NODE, [(n.ref, n.id, n.node_type, n.label, n.recorded_at, _us(n.recorded_at),
                                          n.status.value) for n in plan.nodes.values()])
+        conn.executemany("INSERT INTO node_values (ref, value_json) VALUES (?, ?)",
+                         [(n.ref, canonical_json(n.value.to_dict())) for n in plan.nodes.values()
+                          if n.value is not None])
         conn.executemany(_INSERT_EDGE, [_edge_values(e) for e in plan.edges.values()])
         conn.executemany(
             "INSERT INTO coverage (source_id, source_version, relation_type, status) VALUES (?, ?, ?, ?) "
@@ -831,7 +878,7 @@ class SqliteGraphProvider:
             cutoff = self._cutoff(h, self._clock())
             row = conn.execute(f"SELECT {_NODE_COLUMNS} FROM nodes WHERE ref = ? AND recorded_us > ?",
                                (ref, cutoff)).fetchone()
-            return None if row is None else _node_from_row(row, h.scope)
+            return None if row is None else _node_from_row(row, h.scope, _values_of(conn, [ref]))
 
     def _snapshot(self, h: _Handle, conn: sqlite3.Connection, now: datetime, *, cacheable: bool = True) -> str:
         """The contract's snapshot id (``compute_snapshot_id``) of what ``conn`` sees. Cached by the store
@@ -845,8 +892,11 @@ class SqliteGraphProvider:
         edges = sorted([i, s] for i, s in conn.execute("SELECT id, status FROM edges WHERE recorded_us > ?", (cutoff,)))
         cov = sorted([a, b, c, d] for a, b, c, d in conn.execute(
             "SELECT source_id, source_version, relation_type, status FROM coverage"))
+        values = sorted([i, s] for i, s in conn.execute(
+            "SELECT n.id, n.status FROM nodes n JOIN node_values v ON v.ref = n.ref WHERE n.recorded_us > ?",
+            (cutoff,)))
         snap = content_hash({"schema": SNAPSHOT_SCHEMA, "scope": h.scope.canonical_form(), "edges": edges,
-                             "coverage": cov})
+                             "coverage": cov, "values": values or None})
         if use_cache:
             h.snapshot_cache = (rev, snap)
         return snap
@@ -959,7 +1009,8 @@ class SqliteGraphProvider:
                     reasons.add(TruncationReason.MAX_EDGES)
                 edges = [_edge_from_row(r, scope_ref) for r in rows_e]
             node_rows = {r[0]: r for r in conn.execute(_NODES_BY_REF_SQL, {"refs": visited_json})}
-            nodes = tuple(_node_from_row(node_rows[r], scope_ref) for r in order)
+            node_values = _values_of(conn, order)
+            nodes = tuple(_node_from_row(node_rows[r], scope_ref, node_values) for r in order)
             sources = sorted(conn.execute(_SOURCES_SQL, {"cutoff": cutoff}).fetchall())
             recorded = {(a, b, c): CoverageStatus(d) for a, b, c, d in conn.execute(
                 _COVERAGE_SQL, {"types": base["types"]})}
@@ -984,7 +1035,9 @@ class SqliteGraphProvider:
     @staticmethod
     def _node_tokens(conn: sqlite3.Connection, scope: ScopeRef, ref: str) -> int:
         row = conn.execute("SELECT node_type, label, recorded_at FROM nodes WHERE ref = ?", (ref,)).fetchone()
-        return estimate_node_tokens(Node(ref, row[0], scope, row[2], row[1]))
+        raw = _values_of(conn, [ref]).get(ref)
+        value = TypedValue.from_dict(json.loads(raw)) if raw is not None else None
+        return estimate_node_tokens(Node(ref, row[0], scope, row[2], row[1], value=value))
 
     def run_named_query(self, scope: GraphScope, name: str, params: Mapping[str, Any]) -> TraversalResult:
         spec = self._queries.get(name) if isinstance(name, str) else None
@@ -1018,8 +1071,10 @@ class SqliteGraphProvider:
         with self._reading(scope) as (h, conn):
             now = self._clock()
             cutoff = self._cutoff(h, now)
-            nodes = tuple(_node_from_row(r, h.scope) for r in conn.execute(
-                f"SELECT {_NODE_COLUMNS} FROM nodes WHERE status = 'active' AND recorded_us > ?", (cutoff,)))
+            rows = conn.execute(
+                f"SELECT {_NODE_COLUMNS} FROM nodes WHERE status = 'active' AND recorded_us > ?", (cutoff,)).fetchall()
+            node_values = _values_of(conn, [r[0] for r in rows])
+            nodes = tuple(_node_from_row(r, h.scope, node_values) for r in rows)
             edges = tuple(_edge_from_row(r, h.scope) for r in conn.execute(
                 f"SELECT {_EDGE_COLUMNS} FROM edges WHERE status = 'active' AND recorded_us > ?", (cutoff,)))
             return GraphPack.build(scope.ref, nodes, edges, snapshot_id=self._snapshot(h, conn, now))
@@ -1030,7 +1085,8 @@ class SqliteGraphProvider:
             raise PackError("a pack of one scope kind cannot be imported into another")
         with self._writing(scope) as (h, conn):
             stamp = format_ts(self._clock())
-            nodes = [Node(n.ref, n.node_type, scope.ref, stamp, n.label, ItemStatus.DISABLED) for n in p_nodes]
+            nodes = [Node(n.ref, n.node_type, scope.ref, stamp, n.label, ItemStatus.DISABLED, n.value)
+                     for n in p_nodes]
             edges: List[Edge] = []
             rejected: List[Tuple[str, str]] = []
             for e in p_edges:

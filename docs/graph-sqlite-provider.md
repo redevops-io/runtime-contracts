@@ -18,8 +18,9 @@ p = open_provider("sqlite", directory="/var/lib/app/graphs")     # or SqliteGrap
 * `journal_mode=WAL`, `synchronous=FULL` (and `fullfsync` where the platform has it), explicit
   `BEGIN IMMEDIATE` write transactions. A batch is committed whole or not at all. Writes of one scope are
   serialised; any number of readers run on their own read-only connections and each reads one snapshot.
-* Tables: `nodes`, `edges` (every provenance column, review `status`, `imported_from`, validity window as text
-  and as integer microseconds), `coverage`, `tombstones`, `meta`. Two covering indexes (`ix_edges_out`,
+* Tables: `nodes`, `node_values` (the canonical JSON of each valued node's `TypedValue`; a store created before
+  it existed gains it on first use), `edges` (every provenance column, review `status`, `imported_from`, validity
+  window as text and as integer microseconds), `coverage`, `tombstones`, `meta`. Two covering indexes (`ix_edges_out`,
   `ix_edges_in`) serve the two traversal directions; `ix_edges_source` serves the contributing-source scan.
 * Traversal is a bounded recursive CTE (`UNION` deduplicates rows, so a cycle or a dense graph costs at most
   edges x depth; `ORDER BY` makes the queue a priority queue, so rows arrive by (depth, node, via, edge)). The

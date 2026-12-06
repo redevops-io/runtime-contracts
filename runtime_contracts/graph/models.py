@@ -23,6 +23,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 from ..canonical import canonical_json, content_hash
 from ._util import (confidence_str, only_keys, normalize_ts, req_hash, req_pos_int, req_str)
 from .errors import GraphContractError, ProvenanceError, RequestError, ScopeError
+from .typed_value import TypedValue
 
 # ---------------------------------------------------------------- identifiers and hard caps
 SCOPE_SCHEMA = "aos.graph-scope/v1"
@@ -300,7 +301,14 @@ class ItemStatus(str, enum.Enum):
 @dataclass(frozen=True)
 class Node:
     """An entity. ``ref`` is the stable name within the scope (``doc-7#s3``, ``decision/42``); nodes carry no
-    free-form properties, so a node can never hold claims that escape provenance. ``label`` is display text."""
+    free-form properties, so a node can never hold claims that escape provenance. ``label`` is display text.
+
+    ``value`` (optional, closed :class:`~runtime_contracts.graph.typed_value.TypedValue`) is the value a node
+    states, for example the amount an assertion of a contract slot gives. It is part of the node's identity
+    when present, so a stored node cannot change its value under the same ref (a provider refuses that), and
+    it is absent from the identity, the wire form and every digest when it is ``None``: nodes without a value
+    have the ids they had before the field existed. A value is a claim like any other: it is grounded by the
+    provenance of the edge that connects the node (see ``docs/graph-contract-facts.md``)."""
 
     ref: str
     node_type: str
@@ -308,6 +316,7 @@ class Node:
     recorded_at: str
     label: str = ""
     status: ItemStatus = ItemStatus.ACTIVE
+    value: Optional[TypedValue] = None
 
     def __post_init__(self) -> None:
         req_str(self.ref, "node.ref")
@@ -318,10 +327,15 @@ class Node:
         object.__setattr__(self, "recorded_at", normalize_ts(self.recorded_at, "node.recorded_at"))
         req_str(self.label, "node.label", max_len=500, allow_empty=True)
         object.__setattr__(self, "status", _enum(ItemStatus, self.status, "node.status"))
+        if self.value is not None and not isinstance(self.value, TypedValue):
+            raise GraphContractError("node.value must be a TypedValue or None")
 
     def canonical_form(self) -> Dict[str, Any]:
-        return {"schema": NODE_SCHEMA, "scope": self.scope.canonical_form(), "node_type": self.node_type,
+        form = {"schema": NODE_SCHEMA, "scope": self.scope.canonical_form(), "node_type": self.node_type,
                 "ref": self.ref}
+        if self.value is not None:
+            form["value"] = self.value.canonical_form()
+        return form
 
     @property
     def id(self) -> str:
@@ -332,14 +346,17 @@ class Node:
              "recorded_at": self.recorded_at}
         if self.label:
             d["label"] = self.label
+        if self.value is not None:
+            d["value"] = self.value.to_dict()
         return d
 
     @classmethod
     def from_dict(cls, data: Any, *, status: ItemStatus = ItemStatus.ACTIVE) -> "Node":
-        d = only_keys(data, required=("id", "ref", "node_type", "scope", "recorded_at"), optional=("label",),
+        d = only_keys(data, required=("id", "ref", "node_type", "scope", "recorded_at"), optional=("label", "value"),
                       ctx="node")
+        value = TypedValue.from_dict(d["value"]) if d.get("value") is not None else None
         node = cls(d["ref"], d["node_type"], ScopeRef.from_dict(d["scope"]), d["recorded_at"],
-                   d.get("label", ""), status)
+                   d.get("label", ""), status, value)
         if node.id != d["id"]:
             raise GraphContractError(f"node id {d['id']!r} does not match its content ({node.id})")
         return node
@@ -433,16 +450,23 @@ class CoverageRecord:
         return cls(d["source_id"], d["source_version"], d["relation_type"], d["status"])
 
 
-def compute_snapshot_id(scope: ScopeRef, edges: Iterable[Edge], coverage: Iterable[CoverageRecord]) -> str:
+def compute_snapshot_id(scope: ScopeRef, edges: Iterable[Edge], coverage: Iterable[CoverageRecord],
+                        nodes: Iterable[Node] = ()) -> str:
     """Content digest of the committed edge set plus the coverage records of one scope.
 
-    It changes **iff** an edge (or its review status) or a coverage record changes. Node labels, confidences
-    and recording times do not enter it: they cannot change what a traversal returns. Two providers holding
-    the same claims compute the same id, in any insertion order. A plan cache may key on it."""
+    It changes **iff** an edge (or its review status), a coverage record, or a stored node value changes. Node
+    labels, confidences and recording times do not enter it: they cannot change what a traversal returns. Two
+    providers holding the same claims compute the same id, in any insertion order. A plan cache may key on it.
+
+    ``nodes``: the live nodes of the scope. Only nodes that carry a ``value`` contribute (their ids, which cover
+    the value, with their review status), under a ``values`` key that is left out when there are none, so a
+    scope without valued nodes has exactly the snapshot id it had before ``Node.value`` existed."""
+    values = sorted([n.id, n.status.value] for n in nodes if n.value is not None)
     return content_hash({
         "schema": SNAPSHOT_SCHEMA, "scope": scope.canonical_form(),
         "edges": sorted([e.id, e.status.value] for e in edges),
         "coverage": sorted(([*c.key, c.status.value] for c in coverage)),
+        "values": values or None,
     })
 
 
