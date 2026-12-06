@@ -2,10 +2,21 @@
 
 No curated changelog is kept. History:
 
-- Tags: <https://github.com/redevops-io/runtime-contracts/tags> (`v0.1.0-alpha.1..3`, `v0.2.0..v0.2.4`, `v0.3.0..v0.3.18`; never delete or rewrite them).
+- Tags: <https://github.com/redevops-io/runtime-contracts/tags> (`v0.1.0-alpha.1..3`, `v0.2.0..v0.2.4`, `v0.3.0..v0.3.19`; never delete or rewrite them).
 - GitHub releases: none.
 - Release rules and what each version number means: [docs/RELEASE_DISCIPLINE.md](docs/RELEASE_DISCIPLINE.md).
 - `git log --oneline v0.3.13..v0.3.14` style ranges give per-release changes.
+
+## v0.3.19 (2026-12-06)
+
+- Contract facts on the graph contracts ([docs/graph-contract-facts.md](docs/graph-contract-facts.md)), additive and opt-in.
+  - The closed `TypedValue` (`aos.typed-value/v1`), with canonical normalisation and exact equality (amounts bounded to 60 significant digits and 10^±60).
+  - `Node.value`, covered by node identity and, only when present, by `snapshot_id`. Both providers persist it; the SQLite store gains a `node_values` table on first use.
+  - The `x-contracts` vocabulary document, node types, edge, membership and ref rules.
+  - `ReaderScope` and `CrossScopeRelation`.
+  - `ResolvedFact` / `ResolvedContext` (`aos.resolved-fact/v1`, `aos.resolved-context/v1`), with normative status and rendering rules.
+  - New conformance check `node_values`.
+  - New fixture `golden/graph_facts.json`. `golden/graph.schema.json` gains additions only. `golden/graph.json` and every existing hash are unchanged.
 
 ## v0.3.18 (2026-11-30)
 

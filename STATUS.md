@@ -1,6 +1,6 @@
 # Status
 
-Last verification date: **2026-11-30**. Package `0.3.18` (`pyproject.toml`), contract identity `v0.1`, commit
+Last verification date: **2026-12-06**. Package `0.3.19` (`pyproject.toml`), contract identity `v0.1`, commit
 `91876276689927398fb00546699d3c69bed2f4b9` (the commit the qualification below was measured on).
 
 **Maturity: proposed specification (alpha) with one in-repo reference adapter.** Not a service, not
@@ -24,7 +24,7 @@ independently validated.
 | Contract facts on the graph: closed `TypedValue` (`Node.value`, covered by node identity and the snapshot), the `x-contracts` vocabulary, node types, edge and membership rules, reader scopes and cross-scope relations, `ResolvedFact` / `ResolvedContext` with normative status and rendering rules. Structure only: no extractor, resolver or correctness claim | `runtime_contracts/graph/typed_value.py`, `runtime_contracts/graph/x_contracts.py`, `runtime_contracts/graph/resolved.py`, `tests/test_graph_contract_facts.py`, `golden/graph_facts.json`, `docs/graph-contract-facts.md` |
 | Integration-foundation contracts (`ConsentRecord`, `ConnectivityBinding`, `ProviderPolicy`, `StandingGrantTerms`) with golden vectors; unreleased | `runtime_contracts/integration/`, `tests/test_integration_contracts.py`, `golden/integration.json`, `docs/INTEGRATION_FOUNDATION.md` |
 | Business contracts (`BusinessObject` family, `Money`, `ContactPoint`, `IdentityRecord`, channel-neutral `SendRequest`/`SendReceipt`, additive `InteractionEvent` extension) with golden vectors; unreleased | `runtime_contracts/business/`, `tests/test_business_contracts.py`, `golden/business.json`, `docs/BUSINESS_CONTRACTS.md` |
-| Whole suite | `python -m pytest -q` -> 2227 passed, 54 skipped, 5 failed on a development machine (2026-11-30, Python 3.12.15, pytest 9.1.1; the 5 are `tests/authz_contract` kernel cells that fail only where the AGPL kernel is installed in the same environment). The gate is the clean-environment CI run of the release commit: `.github/workflows/tests.yml` |
+| Whole suite | `python -m pytest -q` -> 2367 passed, 83 skipped on a development machine in a clean environment (2026-12-06, Python 3.12, `RC_V0318` set to a v0.3.18 checkout). The gate is the clean-environment CI run of the release commit: `.github/workflows/tests.yml` |
 
 ## Conformance: proposed vs implemented
 
@@ -48,7 +48,7 @@ independently validated.
 ## Known gaps
 
 - No conformance report artifact; no external review.
-- Tag history has no stable `v0.1.0` (tags `v0.1.0-alpha.1..3`, `v0.2.x`, `v0.3.0..v0.3.18`); there are no GitHub releases.
+- Tag history has no stable `v0.1.0` (tags `v0.1.0-alpha.1..3`, `v0.2.x`, `v0.3.0..v0.3.19`); there are no GitHub releases.
 
 ## Evidence
 
