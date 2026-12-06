@@ -125,8 +125,9 @@ def facts() -> Dict[str, ResolvedFact]:
              superseded_by=SUPP_5600, effective_from="2023-01-13"),
         item(SUPP_5600, EvidenceRole.CONTROLLING, FactStatus.IN_FORCE, EvidenceKind.CHANGE, scope=SCOPE_B,
              value=usd5600, effective_from="2023-01-13"),
-        item(PRECEDENCE, EvidenceRole.PRECEDENCE, FactStatus.IN_FORCE, EvidenceKind.PRECEDENCE_CLAUSE,
+        item(PRECEDENCE, EvidenceRole.PRECEDENCE, FactStatus.NOT_STATED, EvidenceKind.PRECEDENCE_CLAUSE,
              quote="the Supplemental Agreement prevails over any Change Order"),
+        *membership(),
     ]
     out["in_force_by_precedence"] = _fact(FEE, FactStatus.IN_FORCE, two_changes, value=usd5600, chain=(
         ChainStep(CO_13600, "set", VerificationState.VERIFIED_RULE, (SCOPE_A,), "2023-01-13"),
@@ -178,7 +179,8 @@ def facts() -> Dict[str, ResolvedFact]:
         item(f"{MSA}#7.4#a1", EvidenceRole.SUPERSEDED, FactStatus.SUPERSEDED, EvidenceKind.CLAUSE,
              value=parse_percent("5%"), superseded_by=f"{VARIATION}#5#c1"),
         item(f"{VARIATION}#5#c1", EvidenceRole.CONTROLLING, FactStatus.DELETED, EvidenceKind.CHANGE, scope=SCOPE_B,
-             effective_from="2023-02-01")],
+             effective_from="2023-02-01"),
+        *membership()],
         value=TypedValue.none(raw="Clause 7.4 is deleted"),
         chain=(ChainStep(f"{VARIATION}#5#c1", "delete", VerificationState.VERIFIED_RULE, (SCOPE_A, SCOPE_B),
                          "2023-02-01"),), basis=(ResolutionBasis(BasisKind.DELETION),))
@@ -193,7 +195,7 @@ def facts() -> Dict[str, ResolvedFact]:
         item(f"{MSA}#8.3#a1", EvidenceRole.SUPERSEDED, FactStatus.SUPERSEDED, EvidenceKind.CLAUSE,
              value=TypedValue.rate(parse_percent("1.5%"), "month", raw="1.5% per month"),
              superseded_by=f"{VARIATION}#6#c1"),
-        item(f"{VARIATION}#6#c1", EvidenceRole.CANDIDATE, FactStatus.UNRESOLVED, EvidenceKind.CHANGE, scope=SCOPE_B,
+        item(f"{VARIATION}#6#c1", EvidenceRole.CONTEXT, FactStatus.NOT_STATED, EvidenceKind.CHANGE, scope=SCOPE_B,
              value=TypedValue.of_text("the statutory rate from time to time"))],
         basis=(ResolutionBasis(BasisKind.REPLACED_WITHOUT_VALUE, f"{VARIATION}#6#c1"),))
     # not stated: a passage about the slot, nothing parsed

@@ -269,6 +269,9 @@ EDGE_RULES: Mapping[str, EdgeRule] = {r.relation_type: r for r in (
     _r("core.unknown", ["change", "instrument", "assertion"], ["slot", "family", "provision", "change", "instrument"]),
 )}
 
+#: Relations whose endpoints are unordered (stored with sorted endpoints by the vocabulary).
+SYMMETRIC_RELATIONS: FrozenSet[str] = frozenset({"core.conflicts_with"})
+
 #: The target base type each change operation must point ``x-contracts.changes`` at.
 CHANGE_TARGETS: Mapping[str, str] = {"set": "slot", "relative": "slot", "delete": "slot", "setref": "slot",
                                      "patch": "change", "revoke": "instrument", "restate": "instrument"}
@@ -285,11 +288,14 @@ def check_edge(edge: Edge, src: Node, dst: Node) -> EdgeRule:
     corroborates and never establishes membership."""
     if not isinstance(edge, Edge) or not isinstance(src, Node) or not isinstance(dst, Node):
         raise XContractsError("check_edge takes an Edge and its two Nodes")
-    if (edge.src, edge.dst) != (src.ref, dst.ref) and (edge.src, edge.dst) != (dst.ref, src.ref):
-        raise XContractsError("the nodes are not the edge's endpoints")
     rule = EDGE_RULES.get(edge.relation_type)
     if rule is None:
         raise XContractsError(f"{edge.relation_type!r} is not used with x-contracts nodes")
+    if (edge.src, edge.dst) != (src.ref, dst.ref):
+        if edge.relation_type in SYMMETRIC_RELATIONS and (edge.src, edge.dst) == (dst.ref, src.ref):
+            src, dst = dst, src
+        else:
+            raise XContractsError("src and dst must be the edge's source and destination nodes, in that order")
     s_rule, d_rule = check_node(src), check_node(dst)
     if s_rule.base not in rule.src or d_rule.base not in rule.dst:
         raise XContractsError(f"{edge.relation_type} connects {sorted(rule.src)} -> {sorted(rule.dst)}, "
@@ -408,6 +414,8 @@ class ReaderScope:
         uniq = {s.key(): s for s in self.scopes}
         if not uniq:
             raise XContractsError("a reader scope names at least one scope")
+        if len({s.tenant for s in uniq.values()}) != 1:
+            raise XContractsError("a reader scope never spans tenants")
         object.__setattr__(self, "scopes", tuple(uniq[k] for k in sorted(uniq)))
 
     def canonical_form(self) -> Dict[str, Any]:
@@ -418,7 +426,11 @@ class ReaderScope:
         return content_hash(self.canonical_form())
 
     def contains(self, scope: ScopeRef) -> bool:
-        return any(s == scope for s in self.scopes)
+        """Membership by scope identity (the NFC-normalised key), the same rule that deduplicates the scopes."""
+        if not isinstance(scope, ScopeRef):
+            return False
+        key = scope.key()
+        return any(s.key() == key for s in self.scopes)
 
     def to_dict(self) -> Dict[str, Any]:
         return {"digest": self.digest, "scopes": [s.to_dict() for s in self.scopes]}
@@ -436,7 +448,7 @@ class ReaderScope:
 class CrossScopeRelation:
     """A relation whose endpoints live in different scopes (an amendment registered in one folder of a contract
     registered in another). It names every scope it spans; it exists for a reader only if the reader may read
-    all of them (:meth:`admissible_for`). Its id covers the spans, so the same edge spanning other scopes is a
+    all of them and the scope the edge itself was recorded in (:meth:`admissible_for`). Its id covers the spans, so the same edge spanning other scopes is a
     different relation."""
 
     edge: Edge
@@ -462,8 +474,14 @@ class CrossScopeRelation:
     def id(self) -> str:
         return content_hash(self.canonical_form())
 
+    @property
+    def recorded_in(self) -> ScopeRef:
+        """The scope the edge (and its provenance: source, span, quote digest) was recorded in."""
+        return self.edge.provenance.scope
+
     def admissible_for(self, reader: ReaderScope) -> bool:
-        return all(reader.contains(s) for s in self.spans)
+        """True only if the reader may read every spanned scope **and** the scope the edge was recorded in."""
+        return reader.contains(self.recorded_in) and all(reader.contains(s) for s in self.spans)
 
     def to_dict(self) -> Dict[str, Any]:
         return {"id": self.id, "edge": self.edge.to_dict(), "spans": [s.to_dict() for s in self.spans]}

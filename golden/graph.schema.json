@@ -280,7 +280,8 @@
             "precedence",
             "definition",
             "membership",
-            "context"
+            "context",
+            "reference"
           ]
         },
         "scope": {

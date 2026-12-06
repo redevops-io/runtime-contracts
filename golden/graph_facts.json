@@ -72,7 +72,7 @@
     ]
   ],
   "context": {
-    "id": "rcv1:faf8089c02c62f4345b6b71ae7c28d0cd787b4d7e53618d7e4ef2ff11af71d81",
+    "id": "rcv1:8d353a6601b3d232f20aa40946be94f22bc4be5e7ab77bb3d951b3d72daa6a79",
     "wire": {
       "as_of": "2024-01-01",
       "facts": [
@@ -141,6 +141,30 @@
             "unresolved_seeds": []
           },
           "evidence": [
+            {
+              "content_hash": "rcv1:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "extractor": {
+                "id": "contract-rules",
+                "kind": "rule",
+                "version": "1"
+              },
+              "kind": "register_listing",
+              "ref": "reg:registration-1/contracts/contract-register.txt@dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd#row-7",
+              "role": "membership",
+              "scope": {
+                "kind": "session_document",
+                "subject": "registration-1",
+                "tenant": "tenant-1"
+              },
+              "source_id": "registration-1",
+              "source_version": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "span": {
+                "locator": "row-7",
+                "quote_hash": "rcv1:4cfea927c45f6d2473a84bb75a360fcaaddec7ef8a387e428bdc2f2bc78b3c83"
+              },
+              "status": "not_stated",
+              "verification": "verified_rule"
+            },
             {
               "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
               "extractor": {
@@ -259,7 +283,7 @@
                 "locator": "p",
                 "quote_hash": "rcv1:f78439c3a0c4a428cb229bad33f5adf1978d6de5de48c19c0aa26f2c54856341"
               },
-              "status": "in_force",
+              "status": "not_stated",
               "verification": "verified_rule"
             },
             {
@@ -292,6 +316,30 @@
                 "minor_exponent": 2,
                 "raw": "USD 5,600"
               },
+              "verification": "verified_rule"
+            },
+            {
+              "content_hash": "rcv1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "extractor": {
+                "id": "contract-rules",
+                "kind": "rule",
+                "version": "1"
+              },
+              "kind": "recital",
+              "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital",
+              "role": "membership",
+              "scope": {
+                "kind": "session_document",
+                "subject": "registration-2",
+                "tenant": "tenant-1"
+              },
+              "source_id": "registration-2",
+              "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "span": {
+                "locator": "recital",
+                "quote_hash": "rcv1:9d9f7e091d11fd7f192211ab2c1d52baef151f4d1e9a36d250b02808f780b30a"
+              },
+              "status": "not_stated",
               "verification": "verified_rule"
             }
           ],
@@ -1419,7 +1467,7 @@
       }
     },
     "deleted": {
-      "id": "rcv1:66646cf3be22d6296161dcb39c170815e5cb01cbd04bdb69d282a56c9559c223",
+      "id": "rcv1:639d0fb52df06e5010f03137fb319e48c25a6ca5f3984eac9d28fb02ff2ec878",
       "status": "deleted",
       "wire": {
         "alternatives": [],
@@ -1470,6 +1518,30 @@
           "unresolved_seeds": []
         },
         "evidence": [
+          {
+            "content_hash": "rcv1:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "register_listing",
+            "ref": "reg:registration-1/contracts/contract-register.txt@dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd#row-7",
+            "role": "membership",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-1",
+            "source_version": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "span": {
+              "locator": "row-7",
+              "quote_hash": "rcv1:4cfea927c45f6d2473a84bb75a360fcaaddec7ef8a387e428bdc2f2bc78b3c83"
+            },
+            "status": "not_stated",
+            "verification": "verified_rule"
+          },
           {
             "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             "extractor": {
@@ -1524,6 +1596,30 @@
             },
             "status": "deleted",
             "verification": "verified_rule"
+          },
+          {
+            "content_hash": "rcv1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "recital",
+            "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital",
+            "role": "membership",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-2",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-2",
+            "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "span": {
+              "locator": "recital",
+              "quote_hash": "rcv1:9d9f7e091d11fd7f192211ab2c1d52baef151f4d1e9a36d250b02808f780b30a"
+            },
+            "status": "not_stated",
+            "verification": "verified_rule"
           }
         ],
         "gaps": [],
@@ -1558,7 +1654,7 @@
       }
     },
     "in_force_by_precedence": {
-      "id": "rcv1:7faf11b924958e2fa8b2e500f0b762a3e020e01156329fe70acc836821a857f5",
+      "id": "rcv1:7ddfa478f88f4a3cf1b3dd6277403bebba4af6f51b7b5d3bd167e44cadc145be",
       "status": "in_force",
       "wire": {
         "alternatives": [],
@@ -1625,6 +1721,30 @@
           "unresolved_seeds": []
         },
         "evidence": [
+          {
+            "content_hash": "rcv1:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "register_listing",
+            "ref": "reg:registration-1/contracts/contract-register.txt@dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd#row-7",
+            "role": "membership",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-1",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-1",
+            "source_version": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "span": {
+              "locator": "row-7",
+              "quote_hash": "rcv1:4cfea927c45f6d2473a84bb75a360fcaaddec7ef8a387e428bdc2f2bc78b3c83"
+            },
+            "status": "not_stated",
+            "verification": "verified_rule"
+          },
           {
             "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             "extractor": {
@@ -1743,7 +1863,7 @@
               "locator": "p",
               "quote_hash": "rcv1:f78439c3a0c4a428cb229bad33f5adf1978d6de5de48c19c0aa26f2c54856341"
             },
-            "status": "in_force",
+            "status": "not_stated",
             "verification": "verified_rule"
           },
           {
@@ -1776,6 +1896,30 @@
               "minor_exponent": 2,
               "raw": "USD 5,600"
             },
+            "verification": "verified_rule"
+          },
+          {
+            "content_hash": "rcv1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "extractor": {
+              "id": "contract-rules",
+              "kind": "rule",
+              "version": "1"
+            },
+            "kind": "recital",
+            "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital",
+            "role": "membership",
+            "scope": {
+              "kind": "session_document",
+              "subject": "registration-2",
+              "tenant": "tenant-1"
+            },
+            "source_id": "registration-2",
+            "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "span": {
+              "locator": "recital",
+              "quote_hash": "rcv1:9d9f7e091d11fd7f192211ab2c1d52baef151f4d1e9a36d250b02808f780b30a"
+            },
+            "status": "not_stated",
             "verification": "verified_rule"
           }
         ],
@@ -2189,7 +2333,7 @@
       }
     },
     "superseded": {
-      "id": "rcv1:1f6e9c3916f2151d187a7d9ff286097f87a798ef5b0cbd86c22c806e3b4d92d8",
+      "id": "rcv1:225c79223899bcb7496fb513cc3475039c187264f9fe7f440a043ddc31f8a00a",
       "status": "superseded",
       "wire": {
         "alternatives": [],
@@ -2264,7 +2408,7 @@
             },
             "kind": "change",
             "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#6#c1",
-            "role": "candidate",
+            "role": "context",
             "scope": {
               "kind": "session_document",
               "subject": "registration-2",
@@ -2276,7 +2420,7 @@
               "locator": "6#c1",
               "quote_hash": "rcv1:234813f2393b23b4e10341089a5f0d96dbc7d9fcaef1e203331bb999a7dcee49"
             },
-            "status": "unresolved",
+            "status": "not_stated",
             "value": {
               "kind": "text",
               "raw": "the statutory rate from time to time",
@@ -2888,12 +3032,11 @@
       }
     },
     "money_bhd": {
-      "value_digest": "rcv1:46e12636f411d0606cb6af3b57d6bb374e83b4f71b55a056eaa9f02815262782",
+      "value_digest": "rcv1:d20998f07fd668f21c2cf749f99c2f89f53f5cd5da8eba4076c0f19355013a46",
       "value_key": {
-        "amount_minor": 1250,
+        "amount": "1.25",
         "currency": "BHD",
-        "kind": "money",
-        "minor_exponent": 3
+        "kind": "money"
       },
       "wire": {
         "amount_minor": 1250,
@@ -2904,12 +3047,11 @@
       }
     },
     "money_eur_13600": {
-      "value_digest": "rcv1:c138df57b04cf2d56e12fa7ae2c228b81cb7bd629a63095b6756714bcb7978f0",
+      "value_digest": "rcv1:956571e50a4ba663a78a07c48d7bb6a2756a8055378cb2017419fc358b8cf345",
       "value_key": {
-        "amount_minor": 1360000,
+        "amount": "13600",
         "currency": "EUR",
-        "kind": "money",
-        "minor_exponent": 2
+        "kind": "money"
       },
       "wire": {
         "amount_minor": 1360000,
@@ -2920,12 +3062,11 @@
       }
     },
     "money_jpy": {
-      "value_digest": "rcv1:0aa32da69429024efec993b447be0df3b04f04160d1fbe50ac6f3bbfe625c35f",
+      "value_digest": "rcv1:60ceae4609590b2129037eec71cc81edb9f3d963a312a7eeeb930678405c5cb8",
       "value_key": {
-        "amount_minor": 13600,
+        "amount": "13600",
         "currency": "JPY",
-        "kind": "money",
-        "minor_exponent": 0
+        "kind": "money"
       },
       "wire": {
         "amount_minor": 13600,
@@ -2936,12 +3077,11 @@
       }
     },
     "money_usd_13600_a": {
-      "value_digest": "rcv1:6a600e940117e103acb33e095f7cfc042828858875fa58053acec58019132920",
+      "value_digest": "rcv1:c8b40965bf5bdb08ce3fb43041e7e462e25bb3cdc558d631b5e3767847ffe3e0",
       "value_key": {
-        "amount_minor": 1360000,
+        "amount": "13600",
         "currency": "USD",
-        "kind": "money",
-        "minor_exponent": 2
+        "kind": "money"
       },
       "wire": {
         "amount_minor": 1360000,
@@ -2952,12 +3092,11 @@
       }
     },
     "money_usd_13600_b": {
-      "value_digest": "rcv1:6a600e940117e103acb33e095f7cfc042828858875fa58053acec58019132920",
+      "value_digest": "rcv1:c8b40965bf5bdb08ce3fb43041e7e462e25bb3cdc558d631b5e3767847ffe3e0",
       "value_key": {
-        "amount_minor": 1360000,
+        "amount": "13600",
         "currency": "USD",
-        "kind": "money",
-        "minor_exponent": 2
+        "kind": "money"
       },
       "wire": {
         "amount_minor": 1360000,
@@ -2968,12 +3107,11 @@
       }
     },
     "money_usd_13600_c": {
-      "value_digest": "rcv1:6a600e940117e103acb33e095f7cfc042828858875fa58053acec58019132920",
+      "value_digest": "rcv1:c8b40965bf5bdb08ce3fb43041e7e462e25bb3cdc558d631b5e3767847ffe3e0",
       "value_key": {
-        "amount_minor": 1360000,
+        "amount": "13600",
         "currency": "USD",
-        "kind": "money",
-        "minor_exponent": 2
+        "kind": "money"
       },
       "wire": {
         "amount_minor": 1360000,

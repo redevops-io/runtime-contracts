@@ -27,7 +27,7 @@ write and read these items, and the checks here are structural.
 
 | kind | fields (besides `kind` and `raw`) | canonical form |
 |---|---|---|
-| `money` | `amount_minor` (int), `currency` (ISO 4217), `minor_exponent` (0..4) | integer minor units; the exponent is stated, and must match ISO 4217 for a known code |
+| `money` | `amount_minor` (int), `currency` (ISO 4217), `minor_exponent` (0..4) | integer minor units; the exponent is stated, and must match ISO 4217 for a known code; the value key is the exact major amount and the currency, so a code with no known exponent has one value per amount whatever exponent is stated |
 | `duration` | `amount` (decimal string), `unit` | `week` is stored as 7 `day`, `year` as 12 `month`; `hour`, `day`, `business_day`, `month` are never converted into each other |
 | `date` | `date` | `YYYY-MM-DD`, a calendar date |
 | `count` | `n` (int) | — |
@@ -38,7 +38,8 @@ write and read these items, and the checks here are structural.
 
 Rules:
 
-1. `raw` is the verbatim surface text. It is part of a node's identity, and it is **not** part of the value:
+1. `raw` is the verbatim surface text, NFC-normalised on construction (every provider stores and returns the same
+   spelling). It is part of a node's identity, and it is **not** part of the value:
    `value_key()` drops it, and equality is equality of value keys. `"USD 13,600"`, `"13600 USD"` and
    `"USD13,600.00"` are one value.
 2. `compare(a, b)` returns `equal`, `different` or `incomparable`. `text` is incomparable with everything, itself
@@ -48,9 +49,13 @@ Rules:
    relates, merges or links items because their values are equal.
 4. A wire form that is not canonical (a `year` unit, `"5.0"`, a field of another kind, a float) is refused, not
    normalised silently. Floats are refused everywhere.
-5. The parsers `parse_money`, `parse_duration` and `parse_percent` accept only digit forms: one currency code or an
+5. Amounts are exact. An amount has at most 60 significant digits (refused beyond, never rounded); its canonical
+   decimal string is formatted from its exact digits, and all arithmetic (scaling to minor units, folding, the
+   relative and setref computations) runs under a context that raises on any rounding. Digits are ASCII `0-9`
+   only, in amounts, dates and refs; other scripts' digits are refused.
+6. The parsers `parse_money`, `parse_duration` and `parse_percent` accept only ASCII digit forms: one currency code or an
    unambiguous symbol (`€`, `£`, `US$`, ...; `$` alone and `¥` are refused), comma thousands groups of three, `.` as
-   the decimal point. Words for numbers, signs and European decimal commas are refused. They make producers and
+   the decimal point. Words for numbers, digits of other scripts, signs and European decimal commas are refused. They make producers and
    consumers normalise the same surface the same way; recognising other surfaces is the extractor's job.
 
 ### `Node.value` (decision D-A3)
@@ -60,14 +65,26 @@ Rules:
 * **Identity.** When present the value is part of the node's canonical form and id (`raw` included). When absent it is
   left out of the canonical form, the wire form and every digest, so every existing node id is unchanged (the golden
   test pins the `golden/graph.json` node id).
-* **No in-place change.** Re-upserting a ref with a different value is refused by both providers (as a different
-  `node_type` already was). A changed document is a new instrument version and so a new ref.
+* **No in-place change.** Re-upserting a ref with a different value (even a different `raw`) is refused by both
+  providers, as a different `node_type` already was, and a commit is atomic, so the whole batch is refused. The
+  sanctioned correction paths: a `session_document` scope is rebuilt (`drop`, then a full re-index, which is how a
+  registration is re-indexed anyway); a changed document is a new instrument version and so new refs; a corrected
+  value in a `user_memory` scope is written as a new node (a new ref, for example with a version suffix) with a
+  `core.supersedes` edge from the new node to the old one.
 * **Snapshot.** `compute_snapshot_id(scope, edges, coverage, nodes=())` adds a `values` key (the `[id, status]` of
   every live valued node) only when at least one node carries a value, so a scope without valued nodes has the
   snapshot id it had before. A value cannot change without the snapshot changing.
 * **Providers.** The reference provider keeps it on the node. The SQLite provider stores it in a `node_values` table
-  (canonical JSON per ref), created with new stores and added to an existing store on first use; `drop`, `expire`,
-  transactions, export and import cover it. The `node_values` conformance check runs against both.
+  keyed by node **id** (canonical JSON), so a value attaches only to the node it was written with. A store gains the
+  table on its first valued write; a store without it reads as having no values, so a read-only store still opens.
+  `drop`, `expire`, transactions, export and import cover it, and value rows whose node is gone are removed on the
+  next write. The `node_values` conformance check runs against both.
+* **Other providers.** A provider written against v0.3.18 accepts a valued `Node` and drops the value, so it fails the
+  `node_values` check. The context-runtime DuckDB provider needs value support before it raises its pin to this
+  version (planned with the resolver work).
+* **Mixed versions.** Do not downgrade a store that holds values: a v0.3.18 provider ignores `node_values` (it reads
+  the nodes without values) and its `expire` leaves value rows behind. Those rows never re-attach, because they are
+  keyed by node id, and the next write by this version removes them.
 * **Grounding.** A value is a claim. It is grounded by the provenance of the edge that connects the node: an
   assertion's value by its `x-contracts.asserts` edge, a change's by its `x-contracts.made_by` edge.
 
@@ -151,7 +168,9 @@ places:
 
 `ReaderScope` is the set of scopes one reader (a person, or an agent) may read; its `digest` names it. A relation
 between items of two scopes is a `CrossScopeRelation`: the edge plus the scopes it spans (at least two, one tenant).
-Its id covers the spans, and `admissible_for(reader)` is true only if the reader may read every spanned scope. A
+Its id covers the spans, and `admissible_for(reader)` is true only if the reader may read every spanned scope and
+the scope the edge itself was recorded in (its provenance names a source there). A reader scope never spans tenants,
+and scope membership is decided by scope identity (the NFC-normalised key). A
 `ChainStep` of a resolved fact carries the same `spans`, and the fact refuses a step that spans a scope outside its
 reader scope.
 
@@ -172,8 +191,8 @@ Verification states: `verified_rule` (a rule extractor's item that passed the ve
 
 | status | value | must hold |
 |---|---|---|
-| `in_force` | required | controlling evidence, all `in_force` and verified; every chain step verified, none with an unknown condition; no uncertainty; complete coverage; a basis; no `proposed` candidate (a proposed change of the slot makes it `unresolved`); the value equals what the controlling evidence states, unless the basis is a relative change or a setref; membership, if listed, established by a verified item |
-| `deleted` | required, kind `none` | as `in_force`, with basis `deletion` or `revocation` |
+| `in_force` | required | controlling evidence (kind clause, definition, restatement or change), all `in_force` and verified, none effective after `as_of`; every chain step verified, none effective after `as_of`, none with an unknown condition; no uncertainty; complete coverage; a basis; no candidates; established, verified family membership evidence; the value is what every controlling item states, or what a verified `relative` / `setref` chain step computes exactly from the value it replaces / the `reference` evidence |
+| `deleted` | required, kind `none` | as `in_force` (the controlling item is the deleting change), with basis `deletion` or `revocation` |
 | `superseded` | withheld | superseded evidence and a basis (the replacement states no typed value) |
 | `conditional` | withheld | uncertainty `condition_state_unknown`, a chain step whose condition state is `unknown`, and the candidate values |
 | `conflicted` | withheld | uncertainty `conflicting_changes`, at least two candidates; never with a precedence basis |
@@ -181,9 +200,25 @@ Verification states: `verified_rule` (a rule extractor's item that passed the ve
 | `incomplete` | withheld | incomplete coverage, or uncertainty `partial_coverage` / `instrument_named_not_present` |
 | `not_stated` | withheld | no chain and no candidates |
 
-For every status: no evidence item of a withheld fact is labelled `in_force` or `deleted`; every evidence item and
-chain step lies inside the reader scope; every `superseded_by`, chain change and alternative ref is among the
-evidence; a `superseded` item names what superseded it.
+**Labels.** The status every evidence item renders with follows from the fact's status and the item's role:
+
+* role `superseded` and only it is labelled `superseded`, and names its replacement;
+* in a fact with a value, only `controlling` items carry the fact's status; every other item (precedence, condition,
+  effect, definition, membership, context, reference) is labelled `not_stated`; a context or definition item that
+  states a value either controls (the same value: a restatement of the current value) or is `superseded`;
+* in a withheld fact, candidates carry the fact's status, other items the fact's status or `not_stated`; candidates
+  exist only in `conditional`, `conflicted` and `unresolved` facts;
+* in an `incomplete` fact every item is labelled `incomplete`;
+* one ref has one label across its roles.
+
+**Basis and chain.** `relative_change`, `setref`, `deletion`, `revocation`, `patch` and `restatement` bases need a
+verified chain step of that op; `later_effective` needs a chain. Two absolute changes (`set`, `delete`) of a fact with a
+value effective on the same day need a `precedence_clause` basis naming the clause on one of those steps; without one
+the fact is `conflicted`.
+
+**Scope.** Every evidence item and chain step lies inside the reader scope; every `superseded_by`, chain change,
+chain precedence clause, basis ref and alternative ref is among the evidence. `basis.detail` and `gaps` are free text;
+a resolver must not name an item outside the reader scope in them.
 
 **Precedence (decision D-A5).** An explicit order-of-precedence clause resolves a conflict only when it is
 deterministically verified: a `precedence_clause` basis must name an evidence item of role `precedence` that is
@@ -209,9 +244,11 @@ deterministically verified: a `precedence_clause` basis must name an evidence it
 
 `snapshot_id`, `as_of`, `reader_scope`, `passages`, `line_annotations` and `facts`. It refuses a fact resolved on
 another snapshot, as-of date or reader scope (an answer names one snapshot), two facts for one slot, a passage outside
-the reader scope, and a line annotation whose status differs from the status of the evidence item it cites. So every
+the reader scope, a line annotation whose status differs from the status of the evidence item it cites, and a line
+annotation whose evidence item comes from another document (scope, source or version) than its passage. So every
 line that states a slot (base clause, order form, schedule, recital) carries that slot's status for that item, wherever
-it is written. `withheld_lines()` lists the lines of `incomplete` facts, which a consumer must not show.
+it is written. `withheld_lines()` lists every annotated line of a slot whose fact is `incomplete`, decided by the
+fact's status rather than the line's label; a consumer must not show them.
 
 ## What is not claimed
 

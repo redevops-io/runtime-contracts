@@ -551,7 +551,7 @@ def test_a_proposed_item_never_controls_and_a_refuted_one_is_never_evidence():
     proposed = gf.item(f"{gf.VARIATION}#9#c1", EvidenceRole.CANDIDATE, FactStatus.UNRESOLVED, EvidenceKind.CHANGE,
                        scope=gf.SCOPE_B, verification=VerificationState.PROPOSED,
                        extractor=Extractor(ExtractorKind.MODEL, "m", "1"))
-    with pytest.raises(ResolvedFactError, match="unresolved"):
+    with pytest.raises(ResolvedFactError, match="candidate|unresolved"):
         _replace(f, evidence=(*f.evidence, proposed))
 
 
@@ -704,3 +704,122 @@ def test_additive_only():
     assert compute_snapshot_id(scope, [], [], []) == g["snapshot"]["empty"]
     cover = [CoverageRecord("contract-7", "v1", "core.depends_on", CoverageStatus.COMPLETE)]
     assert compute_snapshot_id(scope, [golden_graph.edge()], cover, [n]) == g["snapshot"]["one_edge_one_coverage"]
+
+
+# ============================================================================================== review round 1
+def _relative_fact(value):
+    base = gf.item(gf.FEE_ORIG, EvidenceRole.SUPERSEDED, FactStatus.SUPERSEDED, EvidenceKind.CLAUSE,
+                   value=parse_money("USD 9,000"), superseded_by=gf.SUPP_5600)
+    cut = gf.item(gf.SUPP_5600, EvidenceRole.CONTROLLING, FactStatus.IN_FORCE, EvidenceKind.CHANGE, scope=gf.SCOPE_B,
+                  value=TypedValue.percent("-10", raw="reduced by 10%"), effective_from="2023-01-13")
+    return gf._fact(gf.FEE, FactStatus.IN_FORCE, [base, cut, *gf.membership()], value=value,
+                    chain=(ChainStep(gf.SUPP_5600, "relative", VerificationState.VERIFIED_RULE,
+                                     (gf.SCOPE_A, gf.SCOPE_B), "2023-01-13"),),
+                    basis=(ResolutionBasis(BasisKind.RELATIVE_CHANGE),))
+
+
+def test_a_relative_change_value_is_the_verified_computation():
+    assert _relative_fact(parse_money("USD 8,100")).value.amount_minor == 810000
+    with pytest.raises(ResolvedFactError, match="computation"):
+        _relative_fact(parse_money("USD 8,000"))
+
+
+def test_a_setref_value_is_the_referenced_value_times_the_multiplier():
+    ref_item = gf.item(f"{gf.MSA}#14.2#a1", EvidenceRole.REFERENCE, FactStatus.NOT_STATED, EvidenceKind.DEFINITION,
+                       value=parse_duration("15 days"))
+    ctrl = gf.item(f"{gf.VARIATION}#7#c1", EvidenceRole.CONTROLLING, FactStatus.IN_FORCE, EvidenceKind.CHANGE,
+                   scope=gf.SCOPE_B, effective_from="2023-02-01")
+    mk = lambda v: gf._fact(gf.NOTICE, FactStatus.IN_FORCE, [ref_item, ctrl, *gf.membership()], value=v,  # noqa: E731
+                            chain=(ChainStep(ctrl.ref, "setref", VerificationState.VERIFIED_RULE,
+                                             (gf.SCOPE_A, gf.SCOPE_B), "2023-02-01"),),
+                            basis=(ResolutionBasis(BasisKind.SETREF),))
+    assert mk(parse_duration("15 days")).value.amount == "15"
+    with pytest.raises(ResolvedFactError):
+        mk(parse_duration("60 days"))
+
+
+def test_non_controlling_items_of_a_value_fact_are_never_labelled_current():
+    f = FACTS["in_force_by_precedence"]
+    clause = next(e for e in f.evidence if e.role is EvidenceRole.PRECEDENCE)
+    with pytest.raises(ResolvedFactError, match="not_stated"):
+        _replace(f, evidence=tuple(dataclasses.replace(clause, status=FactStatus.IN_FORCE) if e is clause else e
+                                   for e in f.evidence))
+    equal_restatement = gf.item(f"{gf.MSA}#schedule#a1", EvidenceRole.CONTROLLING, FactStatus.IN_FORCE,
+                                EvidenceKind.RESTATEMENT, value=parse_money("5600 USD"))
+    assert _replace(f, evidence=(*f.evidence, equal_restatement)).status is FactStatus.IN_FORCE
+
+
+def test_withheld_lines_follow_the_fact_status():
+    ctx = gf.context(FACTS)
+    assert ("p1", "p1:L12") in ctx.withheld_lines()
+    inc = FACTS["incomplete"]
+    with pytest.raises(ResolvedFactError):
+        _replace(inc, evidence=(dataclasses.replace(inc.evidence[0], status=FactStatus.NOT_STATED),))
+
+
+def test_value_null_on_the_wire_and_non_nfc_raw():
+    n = Node("a", "entity", gf.SCOPE_A, gf.T0)
+    with pytest.raises(GraphContractError):
+        Node.from_dict({**n.to_dict(), "value": None})
+    import unicodedata
+    v = TypedValue.money("10", "EUR", raw=unicodedata.normalize("NFD", "Café EUR 10"))
+    assert v.raw == unicodedata.normalize("NFC", "Café EUR 10")
+
+
+def test_check_edge_orders_endpoints_except_for_symmetric_relations():
+    a = _n("c1", "x-contracts.change.set", parse_money("USD 1"))
+    b = _n("c2", "x-contracts.change.set", parse_money("USD 2"))
+    e = _e("core.conflicts_with", a, b)
+    xc.check_edge(e, a, b)
+    xc.check_edge(e, b, a)
+    slot = _n(gf.WARRANTY.ref, "x-contracts.slot")
+    with pytest.raises(xc.XContractsError):
+        xc.check_edge(_e(xc.CHANGES, a, slot), slot, a)
+
+
+def test_sqlite_value_rows_attach_by_node_id_only(tmp_path):
+    clock = FakeClock()
+    s = session(reg="orphan")
+    p = SqliteGraphProvider(tmp_path / "g", clock=clock.now)
+    p.open_scope(s)
+    commit(p, s, [Node("fee", "entity", s.ref, "2026-01-01T00:00:00Z", value=parse_money("USD 9,000"))])
+    path = p._path(s)
+    p.close()
+    conn = sqlite3.connect(path)
+    conn.execute("DELETE FROM nodes WHERE ref = 'fee'")      # what a writer unaware of node_values leaves behind
+    conn.commit()
+    conn.close()
+    q = SqliteGraphProvider(tmp_path / "g", clock=clock.now)
+    commit(q, s, [Node("fee", "entity", s.ref, "2026-01-01T00:00:00Z")])
+    assert q.get_node(s, "fee").value is None, "a stale value row must never attach to another node"
+    commit(q, s, [Node("other", "entity", s.ref, "2026-01-01T00:00:00Z", value=parse_money("USD 1"))])
+    conn = sqlite3.connect(path)
+    assert conn.execute("SELECT COUNT(*) FROM node_values").fetchone()[0] == 1, "orphans are cleaned on write"
+    conn.close()
+    q.close()
+
+
+def test_sqlite_read_only_store_without_values_still_reads(tmp_path):
+    import os
+    clock = FakeClock()
+    s = session(reg="ro")
+    p = SqliteGraphProvider(tmp_path / "g", clock=clock.now)
+    p.open_scope(s)
+    commit(p, s, [Node("x", "entity", s.ref, "2026-01-01T00:00:00Z")])
+    snap = p.snapshot_id(s)
+    path = p._path(s)
+    p.close()
+    conn = sqlite3.connect(path)
+    conn.execute("DROP TABLE node_values")
+    conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    conn.commit()
+    conn.close()
+    for f in path.parent.iterdir():
+        os.chmod(f, 0o400)
+    try:
+        q = SqliteGraphProvider(tmp_path / "g", clock=clock.now)
+        assert q.snapshot_id(s) == snap and q.get_node(s, "x").value is None
+        q.close()
+    finally:
+        for f in path.parent.iterdir():
+            os.chmod(f, 0o600)

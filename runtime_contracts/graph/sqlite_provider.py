@@ -81,11 +81,19 @@ def _dt_us(moment: datetime) -> int:
 
 # ---------------------------------------------------------------------------------------------------- SQL
 # Every statement below is a constant. Nothing a caller supplies is ever concatenated into one.
-#: ``Node.value`` (additive): the canonical JSON of a node's TypedValue, one row per valued node. A store created
-#: before the table existed gets it on first use (``_ensure_values_table``); ``STORE_SCHEMA`` does not change.
-_NODE_VALUES_TABLE = ("CREATE TABLE IF NOT EXISTS node_values (ref TEXT PRIMARY KEY, value_json TEXT NOT NULL) "
+#: ``Node.value`` (additive): the canonical JSON of a node's TypedValue, keyed by the node's **id** (which covers the
+#: value). A value can therefore only attach to the node it was written with: a row left behind by a writer that does
+#: not know the table (v0.3.18 ``expire`` deletes ``nodes`` rows only) never attaches to a later node with the same
+#: ref. A store gains the table on its first valued write; reads of a store without it see no values, so a
+#: read-only store still opens. ``STORE_SCHEMA`` does not change.
+_NODE_VALUES_TABLE = ("CREATE TABLE IF NOT EXISTS node_values (id TEXT PRIMARY KEY, value_json TEXT NOT NULL) "
                       "WITHOUT ROWID")
-_VALUES_BY_REF_SQL = "SELECT ref, value_json FROM node_values WHERE ref IN (SELECT value FROM json_each(:refs))"
+_HAS_VALUES_SQL = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'node_values'"
+_VALUES_BY_REF_SQL = ("SELECT n.ref, v.value_json FROM nodes n JOIN node_values v ON v.id = n.id "
+                      "WHERE n.ref IN (SELECT value FROM json_each(:refs))")
+_VALUED_NODES_SQL = ("SELECT n.id, n.status FROM nodes n JOIN node_values v ON v.id = n.id "
+                     "WHERE n.recorded_us > ?")
+_ORPHAN_VALUES_SQL = "DELETE FROM node_values WHERE id NOT IN (SELECT id FROM nodes)"
 _SCHEMA: Tuple[str, ...] = (
     "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID",
     """CREATE TABLE nodes (
@@ -231,10 +239,14 @@ def _node_from_row(row: Sequence[Any], scope: ScopeRef, values: Optional[Mapping
     return Node(ref, node_type, scope, rec, label, ItemStatus(status), value)
 
 
+def _has_values(conn: sqlite3.Connection) -> bool:
+    return conn.execute(_HAS_VALUES_SQL).fetchone() is not None
+
+
 def _values_of(conn: sqlite3.Connection, refs: Iterable[str]) -> Dict[str, str]:
-    """The stored value JSON of each of ``refs`` that has one."""
+    """The stored value JSON of each of ``refs`` that has one (joined on the node id, never on the ref alone)."""
     refs = list(refs)
-    if not refs:
+    if not refs or not _has_values(conn):
         return {}
     return dict(conn.execute(_VALUES_BY_REF_SQL, {"refs": json.dumps(refs)}).fetchall())
 
@@ -520,29 +532,7 @@ class SqliteGraphProvider:
             raise GraphStoreError("the store belongs to a different scope than its file name says")
         r = meta.get("retention", "")
         handle.retention = Retention(**json.loads(r)) if r else None
-        self._ensure_values_table(handle.path)
         handle.verified = True
-
-    def _ensure_values_table(self, path: Path) -> None:
-        """Add the ``node_values`` table to a store created before it existed (idempotent, one transaction)."""
-        conn = self._connect(path, readonly=True)
-        try:
-            have = conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'node_values'").fetchone()
-        finally:
-            conn.close()
-        if have is not None:
-            return
-        conn = self._connect(path, readonly=False)
-        try:
-            conn.execute("BEGIN IMMEDIATE")
-            try:
-                conn.execute(_NODE_VALUES_TABLE)
-                conn.execute("COMMIT")
-            except BaseException:
-                self._rollback(conn)
-                raise
-        finally:
-            conn.close()
 
     def _handle(self, scope: GraphScope) -> _Handle:
         path = self._path(scope)
@@ -737,7 +727,8 @@ class SqliteGraphProvider:
                         kept = len(dead_edges) + len(dead_nodes)
                     conn.executemany("DELETE FROM edges WHERE id = ?", [(i,) for i in dead_edges])
                     conn.executemany("DELETE FROM nodes WHERE ref = ?", [(r,) for r, _ in dead_nodes])
-                    conn.executemany("DELETE FROM node_values WHERE ref = ?", [(r,) for r, _ in dead_nodes])
+                    if _has_values(conn):
+                        conn.executemany("DELETE FROM node_values WHERE id = ?", [(i,) for _, i in dead_nodes])
                     if dead_nodes or dead_edges:
                         self._bump(conn)
                     conn.execute("COMMIT")
@@ -799,9 +790,12 @@ class SqliteGraphProvider:
     def _persist(conn: sqlite3.Connection, plan: _Plan, coverage: Sequence[CoverageRecord]) -> None:
         conn.executemany(_INSERT_NODE, [(n.ref, n.id, n.node_type, n.label, n.recorded_at, _us(n.recorded_at),
                                          n.status.value) for n in plan.nodes.values()])
-        conn.executemany("INSERT INTO node_values (ref, value_json) VALUES (?, ?)",
-                         [(n.ref, canonical_json(n.value.to_dict())) for n in plan.nodes.values()
-                          if n.value is not None])
+        valued = [(n.id, canonical_json(n.value.to_dict())) for n in plan.nodes.values() if n.value is not None]
+        if valued or _has_values(conn):
+            conn.execute(_NODE_VALUES_TABLE)
+            conn.execute(_ORPHAN_VALUES_SQL)
+            # keyed by node id, and an id covers its value: a row already there holds this very value
+            conn.executemany("INSERT OR REPLACE INTO node_values (id, value_json) VALUES (?, ?)", valued)
         conn.executemany(_INSERT_EDGE, [_edge_values(e) for e in plan.edges.values()])
         conn.executemany(
             "INSERT INTO coverage (source_id, source_version, relation_type, status) VALUES (?, ?, ?, ?) "
@@ -892,9 +886,7 @@ class SqliteGraphProvider:
         edges = sorted([i, s] for i, s in conn.execute("SELECT id, status FROM edges WHERE recorded_us > ?", (cutoff,)))
         cov = sorted([a, b, c, d] for a, b, c, d in conn.execute(
             "SELECT source_id, source_version, relation_type, status FROM coverage"))
-        values = sorted([i, s] for i, s in conn.execute(
-            "SELECT n.id, n.status FROM nodes n JOIN node_values v ON v.ref = n.ref WHERE n.recorded_us > ?",
-            (cutoff,)))
+        values = sorted([i, s] for i, s in conn.execute(_VALUED_NODES_SQL, (cutoff,))) if _has_values(conn) else []
         snap = content_hash({"schema": SNAPSHOT_SCHEMA, "scope": h.scope.canonical_form(), "edges": edges,
                              "coverage": cov, "values": values or None})
         if use_cache:

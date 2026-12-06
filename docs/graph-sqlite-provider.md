@@ -18,8 +18,9 @@ p = open_provider("sqlite", directory="/var/lib/app/graphs")     # or SqliteGrap
 * `journal_mode=WAL`, `synchronous=FULL` (and `fullfsync` where the platform has it), explicit
   `BEGIN IMMEDIATE` write transactions. A batch is committed whole or not at all. Writes of one scope are
   serialised; any number of readers run on their own read-only connections and each reads one snapshot.
-* Tables: `nodes`, `node_values` (the canonical JSON of each valued node's `TypedValue`; a store created before
-  it existed gains it on first use), `edges` (every provenance column, review `status`, `imported_from`, validity
+* Tables: `nodes`, `node_values` (the canonical JSON of each valued node's `TypedValue`, keyed by node id; a store
+  gains it on its first valued write, and a store without it reads as having no values, so a read-only store opens),
+  `edges` (every provenance column, review `status`, `imported_from`, validity
   window as text and as integer microseconds), `coverage`, `tombstones`, `meta`. Two covering indexes (`ix_edges_out`,
   `ix_edges_in`) serve the two traversal directions; `ix_edges_source` serves the contributing-source scan.
 * Traversal is a bounded recursive CTE (`UNION` deduplicates rows, so a cycle or a dense graph costs at most
@@ -69,6 +70,8 @@ reach.
   traversal bounded at 1 000 nodes returns in about 30 ms, at 10 000 nodes in about 0.5 s; a commit recomputes
   the snapshot id in about 0.17 s at that size. Measure on your own data.
 * No encryption at rest, no per-principal authorisation (Enterprise).
+* No downgrade of a store that holds node values: a v0.3.18 provider reads its nodes without values and its
+  `expire` leaves value rows behind (they never re-attach, being keyed by node id, and the next write removes them).
 * `exact` and `complete` keep the contract's meaning; `semantic_verification` is `not_claimed`.
 * The valid-time filter compares instants as integers; the reference provider compares the timestamp strings, so
   the two can differ for instants with fractional seconds. The contract's own examples are unaffected.

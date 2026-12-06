@@ -33,13 +33,14 @@ import enum
 import re
 from dataclasses import dataclass
 from datetime import date as _date
+from decimal import Decimal
 from typing import Any, Dict, FrozenSet, Iterable, List, Mapping, Optional, Tuple
 
 from ..canonical import content_hash
 from ._util import only_keys, req_hash, req_str
 from .errors import GraphContractError
 from .models import Completeness, EvidenceSpan, Extractor, ExtractorKind, ScopeRef
-from .typed_value import Comparison, TypedValue, ValueKind, compare
+from .typed_value import _EXACT, TypedValue, TypedValueError, ValueKind
 from .x_contracts import CHANGE_OPS, ESTABLISHING_EVIDENCE, MembershipEvidence, ReaderScope, normalize_key
 
 FACT_SCHEMA = "aos.resolved-fact/v1"
@@ -81,6 +82,7 @@ class EvidenceRole(str, enum.Enum):
     DEFINITION = "definition"      # the definition of a term the slot uses
     MEMBERSHIP = "membership"      # evidence that an instrument belongs to the family
     CONTEXT = "context"            # a passage about the slot with no parsed statement
+    REFERENCE = "reference"        # the value of the slot a setref change takes its value from
 
 
 class EvidenceKind(str, enum.Enum):
@@ -150,7 +152,73 @@ class Uncertainty(str, enum.Enum):
     OUTSIDE_READER_SCOPE = "outside_reader_scope"
 
 
-_DATE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
+_DATE = re.compile(r"^([0-9]{4})-([0-9]{2})-([0-9]{2})$", re.ASCII)
+
+#: Evidence kinds that can control a value. A passage, a register listing or a membership recital never does.
+CONTROLLING_KINDS: FrozenSet[EvidenceKind] = frozenset({EvidenceKind.CLAUSE, EvidenceKind.DEFINITION,
+                                                        EvidenceKind.RESTATEMENT, EvidenceKind.CHANGE})
+
+
+def _scale(base: TypedValue, factor: Decimal) -> Optional[TypedValue]:
+    """``base`` x ``factor``, exactly; None when the result is not representable (sub-minor money, a kind that
+    does not scale)."""
+    try:
+        if base.kind is ValueKind.MONEY:
+            minor = _EXACT.multiply(Decimal(base.amount_minor), factor)
+            if minor != minor.to_integral_value(context=_EXACT):
+                return None
+            return TypedValue(ValueKind.MONEY, "computed", amount_minor=int(minor), currency=base.currency,
+                              minor_exponent=base.minor_exponent)
+        if base.kind in (ValueKind.DURATION, ValueKind.PERCENT):
+            amount = _EXACT.multiply(Decimal(base.amount), factor)
+            return TypedValue(base.kind, "computed", amount=amount, unit=base.unit)
+        if base.kind is ValueKind.COUNT:
+            n = _EXACT.multiply(Decimal(base.n), factor)
+            return TypedValue.count(int(n), raw="computed") if n == n.to_integral_value(context=_EXACT) else None
+    except (ArithmeticError, TypedValueError):
+        return None
+    return None
+
+
+def apply_relative(base: TypedValue, delta: TypedValue) -> Optional[TypedValue]:
+    """The value a relative change gives: ``base + delta`` for the same kind and unit (percent: percentage points),
+    or ``base x (100 + delta) / 100`` for a percent delta of a money, duration or count. None when the change cannot
+    be computed exactly (different currencies or units, other kinds)."""
+    try:
+        if delta.kind is ValueKind.PERCENT and base.kind is not ValueKind.PERCENT:
+            return _scale(base, _EXACT.divide(_EXACT.add(Decimal(100), Decimal(delta.amount)), Decimal(100)))
+        if base.kind is not delta.kind:
+            return None
+        if base.kind is ValueKind.MONEY:
+            if base.currency != delta.currency:
+                return None
+            exp = max(base.minor_exponent, delta.minor_exponent)
+            total = (base.amount_minor * 10 ** (exp - base.minor_exponent)
+                     + delta.amount_minor * 10 ** (exp - delta.minor_exponent))
+            return TypedValue(ValueKind.MONEY, "computed", amount_minor=total, currency=base.currency,
+                              minor_exponent=base.minor_exponent) if exp == base.minor_exponent else None
+        if base.kind in (ValueKind.DURATION, ValueKind.PERCENT):
+            if base.unit != delta.unit:
+                return None
+            return TypedValue(base.kind, "computed", amount=_EXACT.add(Decimal(base.amount), Decimal(delta.amount)),
+                              unit=base.unit)
+        if base.kind is ValueKind.COUNT:
+            return TypedValue.count(base.n + delta.n, raw="computed")
+    except (ArithmeticError, TypedValueError):
+        return None
+    return None
+
+
+def apply_setref(referenced: TypedValue, multiplier: Optional[TypedValue]) -> Optional[TypedValue]:
+    """The value a setref change gives: the referenced slot's value, times ``multiplier`` percent (100 if none)."""
+    if multiplier is None:
+        return referenced
+    if multiplier.kind is not ValueKind.PERCENT:
+        return None
+    try:
+        return _scale(referenced, _EXACT.divide(Decimal(multiplier.amount), Decimal(100)))
+    except ArithmeticError:
+        return None
 
 
 def _req_date(value: Any, name: str, *, allow_empty: bool = False) -> str:
@@ -502,10 +570,14 @@ class ResolvedFact:
 
     # ------------------------------------------------------------------ rules
     def _check_scope(self) -> None:
+        """Every item lies inside the reader scope, and every ref a fact names is one of its evidence items."""
         keys = [(e.ref, e.role) for e in self.evidence]
         if len(set(keys)) != len(keys):
             raise ResolvedFactError("an evidence item is listed twice in the same role")
+        labels: Dict[str, FactStatus] = {}
         for e in self.evidence:
+            if labels.setdefault(e.ref, e.status) is not e.status:
+                raise ResolvedFactError(f"evidence {e.ref!r} is listed with two different statuses")
             if not self.reader_scope.contains(e.scope):
                 raise ResolvedFactError(f"evidence {e.ref!r} comes from a scope outside the reader scope")
         refs = {e.ref for e in self.evidence}
@@ -514,6 +586,9 @@ class ResolvedFact:
                 raise ResolvedFactError(f"chain step {step.change!r} spans a scope outside the reader scope")
             if step.change not in refs:
                 raise ResolvedFactError(f"chain step {step.change!r} is not among the evidence")
+            if step.precedence and step.precedence not in self._precedence_refs():
+                raise ResolvedFactError(f"chain step {step.change!r} names a precedence clause that is not verified "
+                                        "precedence evidence of this fact")
         for e in self.evidence:
             if e.superseded_by and e.superseded_by not in refs:
                 raise ResolvedFactError(f"evidence {e.ref!r} is superseded by {e.superseded_by!r}, which is not "
@@ -522,18 +597,131 @@ class ResolvedFact:
             missing = [r for r in a.refs if r not in refs]
             if missing:
                 raise ResolvedFactError(f"alternative cites {missing}, which are not among the evidence")
-        by_ref = {e.ref: e for e in self.evidence if e.role is EvidenceRole.PRECEDENCE}
         for b in self.basis:
-            if b.kind is BasisKind.PRECEDENCE_CLAUSE:
-                clause = by_ref.get(b.ref)
-                if clause is None or clause.verification not in VERIFIED:
-                    raise ResolvedFactError("a precedence basis needs the clause as verified precedence evidence")
+            if b.ref and b.ref not in refs:
+                raise ResolvedFactError(f"basis {b.kind.value} names {b.ref!r}, which is not among the evidence")
+            if b.kind is BasisKind.PRECEDENCE_CLAUSE and b.ref not in self._precedence_refs():
+                raise ResolvedFactError("a precedence basis needs the clause as verified precedence evidence")
+
+    def _precedence_refs(self) -> FrozenSet[str]:
+        return frozenset(e.ref for e in self.evidence
+                         if e.role is EvidenceRole.PRECEDENCE and e.verification in VERIFIED)
+
+    def _check_labels(self) -> None:
+        """The label every evidence item renders with follows from the fact's status and the item's role. No item
+        but a controlling one is ever labelled current; every restatement or replaced statement carries the slot's
+        computed status."""
+        st = self.status
+        for e in self.evidence:
+            if (e.role is EvidenceRole.SUPERSEDED) != (e.status is FactStatus.SUPERSEDED):
+                raise ResolvedFactError(f"evidence {e.ref!r}: a superseded item is labelled superseded, and only it")
+            if st is FactStatus.INCOMPLETE:
+                if e.status is not FactStatus.INCOMPLETE and e.role is not EvidenceRole.SUPERSEDED:
+                    raise ResolvedFactError("every line of an incomplete fact is labelled incomplete (withheld)")
+                if e.role is EvidenceRole.SUPERSEDED:
+                    raise ResolvedFactError("an incomplete fact states nothing about what superseded what")
+                continue
+            if e.role in (EvidenceRole.CONTROLLING, EvidenceRole.SUPERSEDED):
+                continue
+            if st in VALUE_STATUSES:
+                if e.role is EvidenceRole.CANDIDATE:
+                    raise ResolvedFactError("a fact with a value has no candidates; a candidate means the value is "
+                                            "withheld")
+                if e.status is not FactStatus.NOT_STATED:
+                    raise ResolvedFactError(f"evidence {e.ref!r} ({e.role.value}) of a {st.value} fact is labelled "
+                                            "not_stated; only controlling evidence is labelled current")
+                if e.role in (EvidenceRole.CONTEXT, EvidenceRole.DEFINITION) and e.value is not None:
+                    raise ResolvedFactError(f"evidence {e.ref!r} states a value: it either controls (the same value) "
+                                            "or is superseded")
+            else:
+                if e.role is EvidenceRole.CANDIDATE and st not in (FactStatus.CONDITIONAL, FactStatus.CONFLICTED,
+                                                                   FactStatus.UNRESOLVED):
+                    raise ResolvedFactError(f"a {st.value} fact has no candidates")
+                allowed = {st} if e.role is EvidenceRole.CANDIDATE else {st, FactStatus.NOT_STATED}
+                if e.status not in allowed:
+                    raise ResolvedFactError(f"evidence {e.ref!r} of a {st.value} fact cannot be labelled "
+                                            f"{e.status.value}")
+
+    def _check_time(self) -> None:
+        """Nothing that takes effect after ``as_of`` decides a value."""
+        if self.status not in VALUE_STATUSES:
+            return
+        by_ref = {e.ref: e for e in self.evidence}
+        for e in self.evidence:
+            if e.role is EvidenceRole.CONTROLLING and e.effective_from > self.as_of:
+                raise ResolvedFactError(f"controlling evidence {e.ref!r} takes effect on {e.effective_from}, after "
+                                        f"as_of {self.as_of}")
+            if e.superseded_by:
+                rep = by_ref[e.superseded_by]
+                if rep.effective_from > self.as_of:
+                    raise ResolvedFactError(f"{e.ref!r} is replaced only from {rep.effective_from}, after as_of")
+        for s in self.chain:
+            if s.effective_from > self.as_of:
+                raise ResolvedFactError(f"chain step {s.change!r} takes effect on {s.effective_from}, after as_of "
+                                        f"{self.as_of}; a change not yet effective is not applied")
+
+    def _check_basis_against_chain(self) -> None:
+        ops = {s.op for s in self.chain if s.verification in VERIFIED}
+        need = {BasisKind.RELATIVE_CHANGE: "relative", BasisKind.SETREF: "setref", BasisKind.DELETION: "delete",
+                BasisKind.REVOCATION: "revoke", BasisKind.PATCH: "patch", BasisKind.RESTATEMENT: "restate"}
+        for b in self.basis:
+            op = need.get(b.kind)
+            if op is not None and op not in ops:
+                raise ResolvedFactError(f"a {b.kind.value} basis needs a verified {op} change in the chain")
+            if b.kind is BasisKind.PRECEDENCE_CLAUSE and not any(s.precedence == b.ref for s in self.chain):
+                raise ResolvedFactError("a precedence basis names the chain step the clause decides")
+            if b.kind is BasisKind.LATER_EFFECTIVE and not self.chain:
+                raise ResolvedFactError("a later-effective basis needs the change in the chain")
+        if self.status in VALUE_STATUSES:
+            dated: Dict[str, List[ChainStep]] = {}
+            for s in self.chain:
+                if s.op in ("set", "delete") and s.effective_from:
+                    dated.setdefault(s.effective_from, []).append(s)
+            prec = {b.ref for b in self.basis if b.kind is BasisKind.PRECEDENCE_CLAUSE}
+            for day, steps in dated.items():
+                if len(steps) > 1 and not any(s.precedence and s.precedence in prec for s in steps):
+                    raise ResolvedFactError(f"{len(steps)} absolute changes take effect on {day} and no verified "
+                                            "precedence clause orders them: the fact is conflicted")
+
+    def _check_value(self, controlling: List[EvidenceItem]) -> None:
+        """The value of an in-force fact is what its controlling evidence states, or what a verified relative or
+        setref change computes from stated values. Nothing else switches this check off."""
+        steps = {s.change: s for s in self.chain if s.verification in VERIFIED}
+        for c in controlling:
+            if c.kind not in CONTROLLING_KINDS:
+                raise ResolvedFactError(f"a {c.kind.value} cannot control a value (a passage is not_stated at most)")
+        if self.status is FactStatus.DELETED:
+            if not all(c.kind is EvidenceKind.CHANGE for c in controlling):
+                raise ResolvedFactError("a deletion is controlled by the deleting change")
+            return
+        computed = [c for c in controlling if c.ref in steps and steps[c.ref].op in ("relative", "setref")]
+        if computed:
+            if len(controlling) != 1:
+                raise ResolvedFactError("a computed value has exactly one controlling change")
+            c = computed[0]
+            if steps[c.ref].op == "relative":
+                bases = [e.value for e in self.evidence if e.superseded_by == c.ref and e.value is not None]
+                result = apply_relative(bases[-1], c.value) if bases and c.value is not None else None
+            else:
+                refs = [e.value for e in self.evidence if e.role is EvidenceRole.REFERENCE and e.value is not None]
+                result = apply_setref(refs[0], c.value) if len(refs) == 1 else None
+            if result is None or result.value_key() != self.value.value_key():
+                raise ResolvedFactError("the in-force value is not what the verified computation gives")
+            return
+        stated = [c.value for c in controlling if c.value is not None]
+        if not stated:
+            raise ResolvedFactError("controlling evidence states the in-force value")
+        for v in stated:
+            if v.value_key() != self.value.value_key():
+                raise ResolvedFactError("the in-force value is not the value its controlling evidence states")
 
     def _check_status(self) -> None:
         st = self.status
         controlling = [e for e in self.evidence if e.role is EvidenceRole.CONTROLLING]
         unc = set(self.uncertainty)
         basis = {b.kind for b in self.basis}
+        self._check_labels()
+        self._check_basis_against_chain()
         if st in VALUE_STATUSES:
             if self.value is None:
                 raise ResolvedFactError(f"a {st.value} fact carries its value")
@@ -557,17 +745,13 @@ class ResolvedFact:
             if any(s.condition_state is ConditionState.UNKNOWN for s in self.chain):
                 raise ResolvedFactError("a change with an unknown condition state makes the fact 'conditional'")
             members = [e for e in self.evidence if e.role is EvidenceRole.MEMBERSHIP]
-            if members and not any(e.membership_kind in ESTABLISHING_EVIDENCE and e.verification in VERIFIED
-                                   for e in members):
-                raise ResolvedFactError("family membership is not established (a register listing only "
-                                        "corroborates)")
-            if st is FactStatus.IN_FORCE and not basis & {BasisKind.RELATIVE_CHANGE, BasisKind.SETREF}:
-                stated = [e.value for e in controlling if e.value is not None]
-                if stated and not any(compare(v, self.value) is Comparison.EQUAL or v.value_key() ==
-                                      self.value.value_key() for v in stated):
-                    raise ResolvedFactError("the in-force value is not the value its controlling evidence states")
+            if not any(e.membership_kind in ESTABLISHING_EVIDENCE and e.verification in VERIFIED for e in members):
+                raise ResolvedFactError("a fact with a value needs established family membership (recital, heading, "
+                                        "contract id or a person); a register listing only corroborates")
             if st is FactStatus.DELETED and not basis & {BasisKind.DELETION, BasisKind.REVOCATION}:
                 raise ResolvedFactError("a deleted fact's basis is a deletion or a revocation")
+            self._check_time()
+            self._check_value(controlling)
             return
         # every other status withholds the value
         if self.value is not None:
@@ -749,6 +933,7 @@ class ResolvedContext:
             if f.as_of != self.as_of or f.reader_scope.digest != self.reader_scope.digest:
                 raise ResolvedFactError("every fact shares the context's as-of date and reader scope")
         by_slot = {f.slot.ref: f for f in self.facts}
+        by_id = {p.id: p for p in self.passages}
         seen = set()
         for a in self.line_annotations:
             key = (a.passage_id, a.line_id, a.slot, a.ref)
@@ -763,14 +948,23 @@ class ResolvedContext:
             want = fact.status_of(a.ref)
             if want is None:
                 raise ResolvedFactError(f"line {a.line_id!r} cites {a.ref!r}, which is not evidence of its slot")
+            item = next(e for e in fact.evidence if e.ref == a.ref)
+            passage = by_id[a.passage_id]
+            if (item.scope.key(), item.source_id, item.source_version) != (passage.scope.key(), passage.source_id,
+                                                                           passage.source_version):
+                raise ResolvedFactError(f"line {a.line_id!r} cites evidence from another document than its passage")
+            if fact.status is FactStatus.INCOMPLETE and a.status is not FactStatus.INCOMPLETE:
+                raise ResolvedFactError(f"line {a.line_id!r} states an incomplete slot and is withheld")
             if a.status is not want:
                 raise ResolvedFactError(f"line {a.line_id!r} is labelled {a.status.value}, but its evidence is "
                                         f"{want.value}")
 
     def withheld_lines(self) -> Tuple[Tuple[str, str], ...]:
-        """``(passage_id, line_id)`` of every line a consumer must not show: lines of an ``incomplete`` fact."""
+        """``(passage_id, line_id)`` of every line a consumer must not show: every annotated line of a slot whose
+        fact is ``incomplete``, decided by the fact's status, whatever a label says."""
+        incomplete = {f.slot.ref for f in self.facts if f.status is FactStatus.INCOMPLETE}
         return tuple(sorted({(a.passage_id, a.line_id) for a in self.line_annotations
-                             if a.status is FactStatus.INCOMPLETE}))
+                             if a.slot in incomplete or a.status is FactStatus.INCOMPLETE}))
 
     def fact(self, slot_ref: str) -> Optional[ResolvedFact]:
         for f in self.facts:

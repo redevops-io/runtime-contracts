@@ -354,7 +354,9 @@ class Node:
     def from_dict(cls, data: Any, *, status: ItemStatus = ItemStatus.ACTIVE) -> "Node":
         d = only_keys(data, required=("id", "ref", "node_type", "scope", "recorded_at"), optional=("label", "value"),
                       ctx="node")
-        value = TypedValue.from_dict(d["value"]) if d.get("value") is not None else None
+        if "value" in d and d["value"] is None:
+            raise GraphContractError("node.value is omitted when absent, never null")
+        value = TypedValue.from_dict(d["value"]) if "value" in d else None
         node = cls(d["ref"], d["node_type"], ScopeRef.from_dict(d["scope"]), d["recorded_at"],
                    d.get("label", ""), status, value)
         if node.id != d["id"]:

@@ -28,10 +28,10 @@ import re
 import unicodedata
 from dataclasses import dataclass, replace
 from datetime import date as _date
-from decimal import Decimal
+from decimal import Context, Decimal, Inexact, Rounded
 from typing import Any, Dict, Mapping, Optional
 
-from ..canonical import CanonicalizationError, decimal_string
+from ..canonical import CanonicalizationError
 from ._util import only_keys
 from .errors import GraphContractError
 
@@ -40,6 +40,12 @@ TYPED_VALUE_SCHEMA = "aos.typed-value/v1"
 MAX_RAW_LEN = 1000
 MAX_TEXT_LEN = 2000
 MAX_MINOR_EXPONENT = 4
+#: Largest number of significant digits an amount may have (a bound on hostile input). Beyond it an amount is
+#: refused, never rounded. Below it every amount is exact: the canonical decimal string is formatted from the exact
+#: digits (no 28-digit context is involved) and arithmetic runs under :data:`_EXACT`, which traps any rounding.
+MAX_SIGNIFICANT_DIGITS = 60
+#: Exact arithmetic: any rounding raises instead of changing a value.
+_EXACT = Context(prec=80, traps=[Inexact, Rounded])
 
 
 class TypedValueError(GraphContractError):
@@ -97,8 +103,8 @@ TWO_DECIMAL_CURRENCIES = frozenset({
 CURRENCY_SYMBOLS: Mapping[str, str] = {"€": "EUR", "£": "GBP", "US$": "USD", "A$": "AUD", "C$": "CAD",
                                        "NZ$": "NZD", "HK$": "HKD", "S$": "SGD", "₹": "INR", "₩": "KRW"}
 
-_CURRENCY = re.compile(r"^[A-Z]{3}$")
-_DATE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
+_CURRENCY = re.compile(r"^[A-Z]{3}$", re.ASCII)
+_DATE = re.compile(r"^([0-9]{4})-([0-9]{2})-([0-9]{2})$", re.ASCII)
 
 
 def _norm_text(value: str) -> str:
@@ -106,8 +112,10 @@ def _norm_text(value: str) -> str:
 
 
 def _req_raw(raw: Any) -> str:
+    """The verbatim surface, NFC-normalised (one spelling, whichever provider stores it)."""
     if not isinstance(raw, str) or not raw.strip():
         raise TypedValueError("a typed value needs its verbatim surface text in 'raw'")
+    raw = unicodedata.normalize("NFC", raw)
     if len(raw) > MAX_RAW_LEN:
         raise TypedValueError(f"raw is longer than {MAX_RAW_LEN} characters")
     if any(ord(c) < 0x20 and c not in "\t\n\r" for c in raw):
@@ -115,13 +123,52 @@ def _req_raw(raw: Any) -> str:
     return raw
 
 
+def _digits(d: Decimal) -> int:
+    return len(d.as_tuple().digits) if d else 0
+
+
 def _dec(value: Any, name: str) -> str:
+    """The canonical decimal string of ``value``: ASCII digits only, at most :data:`MAX_SIGNIFICANT_DIGITS`
+    significant digits (refused beyond, never rounded)."""
     if isinstance(value, (float, bool)):
         raise TypedValueError(f"{name} must be a decimal string or an integer, not {type(value).__name__}")
+    if isinstance(value, str) and not value.isascii():
+        raise TypedValueError(f"{name} must be written with ASCII digits, got {value!r}")
+    if isinstance(value, str) and (value.strip().startswith(".") or value.strip().endswith(".")):
+        raise TypedValueError(f"{name} has an empty integer or fraction part: {value!r}")
     try:
-        return decimal_string(value)
-    except (CanonicalizationError, TypeError) as exc:
+        d = Decimal(value) if isinstance(value, (str, int)) else value
+        if not isinstance(d, Decimal) or not d.is_finite():
+            raise TypeError
+        if _digits(d.normalize(_EXACT)) > MAX_SIGNIFICANT_DIGITS:
+            raise TypedValueError(f"{name} has more than {MAX_SIGNIFICANT_DIGITS} significant digits; refused, "
+                                  "not rounded")
+        return _exact_decimal_string(d)
+    except TypedValueError:
+        raise
+    except (CanonicalizationError, TypeError, ArithmeticError, ValueError) as exc:
         raise TypedValueError(f"{name} is not a decimal: {value!r}") from exc
+
+
+def _exact_decimal_string(d: Decimal) -> str:
+    """The ``rcv1`` canonical decimal spelling of ``d``, computed from its exact digits (``decimal_string`` would
+    round beyond 28 significant digits). Agrees with ``decimal_string`` wherever that one is exact."""
+    if d == 0:
+        return "0"
+    text = format(d, "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    sign = "-" if text.startswith("-") else ""
+    body = text.lstrip("+-").lstrip("0") or "0"
+    if body.startswith("."):
+        body = "0" + body
+    return sign + body
+
+
+def _minor_bound(n: int, name: str) -> int:
+    if abs(n) >= 10 ** MAX_SIGNIFICANT_DIGITS:
+        raise TypedValueError(f"{name} has more than {MAX_SIGNIFICANT_DIGITS} digits; refused, not rounded")
+    return n
 
 
 def _int(value: Any, name: str) -> int:
@@ -164,7 +211,7 @@ class TypedValue:
         except ValueError:
             raise TypedValueError(f"kind must be one of {[k.value for k in ValueKind]}, got {self.kind!r}") from None
         object.__setattr__(self, "kind", kind)
-        _req_raw(self.raw)
+        object.__setattr__(self, "raw", _req_raw(self.raw))
         used = _FIELDS[kind]
         for f in _ALL_FIELDS:
             if f not in used and getattr(self, f) not in (None, ""):
@@ -173,7 +220,7 @@ class TypedValue:
 
     # ------------------------------------------------------------------ per-kind validation (normalises in place)
     def _check_money(self) -> None:
-        _int(self.amount_minor, "amount_minor")
+        _minor_bound(_int(self.amount_minor, "amount_minor"), "amount_minor")
         if not isinstance(self.currency, str) or not _CURRENCY.match(self.currency):
             raise TypedValueError(f"currency {self.currency!r} must be three upper-case letters (ISO 4217)")
         exp = _int(self.minor_exponent, "minor_exponent")
@@ -191,9 +238,9 @@ class TypedValue:
             raise TypedValueError(f"unit must be one of {[u.value for u in DurationUnit]}") from None
         amount = self.amount
         if unit is DurationUnit.WEEK:
-            unit, amount = DurationUnit.DAY, decimal_string(Decimal(amount) * 7)
+            unit, amount = DurationUnit.DAY, _dec(_EXACT.multiply(Decimal(amount), 7), "amount")
         elif unit is DurationUnit.YEAR:
-            unit, amount = DurationUnit.MONTH, decimal_string(Decimal(amount) * 12)
+            unit, amount = DurationUnit.MONTH, _dec(_EXACT.multiply(Decimal(amount), 12), "amount")
         object.__setattr__(self, "unit", unit)
         object.__setattr__(self, "amount", amount)
 
@@ -207,7 +254,7 @@ class TypedValue:
             raise TypedValueError(f"{self.date!r} is not a calendar date") from None
 
     def _check_count(self) -> None:
-        _int(self.n, "n")
+        _minor_bound(_int(self.n, "n"), "n")
 
     def _check_percent(self) -> None:
         object.__setattr__(self, "amount", _dec(self.amount, "amount"))
@@ -247,8 +294,8 @@ class TypedValue:
         exp = currency_exponent(currency) if minor_exponent is None else _int(minor_exponent, "minor_exponent")
         if not 0 <= exp <= MAX_MINOR_EXPONENT:
             raise TypedValueError(f"minor_exponent must be within 0..{MAX_MINOR_EXPONENT}")
-        scaled = Decimal(_dec(amount, "amount")).scaleb(exp)
-        if scaled != scaled.to_integral_value():
+        scaled = Decimal(_dec(amount, "amount")).scaleb(exp, _EXACT)
+        if scaled != scaled.to_integral_value(context=_EXACT):
             raise TypedValueError(f"{amount} {currency} has more decimals than its {exp} minor-unit digits")
         return cls(ValueKind.MONEY, raw, amount_minor=int(scaled), currency=currency, minor_exponent=exp)
 
@@ -289,8 +336,7 @@ class TypedValue:
         """The value without its surface text: what equality is decided on."""
         k = self.kind
         if k is ValueKind.MONEY:
-            body: Dict[str, Any] = {"amount_minor": self.amount_minor, "currency": self.currency,
-                                    "minor_exponent": self.minor_exponent}
+            body: Dict[str, Any] = {"amount": self.major_amount, "currency": self.currency}
         elif k is ValueKind.DURATION:
             body = {"amount": self.amount, "unit": self.unit.value}
         elif k is ValueKind.DATE:
@@ -307,12 +353,27 @@ class TypedValue:
             body = {}
         return {"kind": k.value, **body}
 
+    @property
+    def major_amount(self) -> str:
+        """A money amount in major units, exact (``amount_minor`` x 10^-``minor_exponent``)."""
+        if self.kind is not ValueKind.MONEY:
+            raise TypedValueError("only money has a major amount")
+        return _exact_decimal_string(Decimal(self.amount_minor).scaleb(-self.minor_exponent, _EXACT))
+
+    def _wire_body(self) -> Dict[str, Any]:
+        if self.kind is ValueKind.MONEY:
+            return {"kind": "money", "amount_minor": self.amount_minor, "currency": self.currency,
+                    "minor_exponent": self.minor_exponent}
+        if self.kind is ValueKind.RATE:
+            return {"kind": "rate", "per": self.per.value, "quantity": self.quantity._wire_body()}
+        return self.value_key()
+
     def canonical_form(self) -> Dict[str, Any]:
         """The full value, ``raw`` included: what a node's identity covers."""
         return {"schema": TYPED_VALUE_SCHEMA, **self.to_dict()}
 
     def to_dict(self) -> Dict[str, Any]:
-        return {**self.value_key(), "raw": self.raw}
+        return {**self._wire_body(), "raw": self.raw}
 
     @classmethod
     def from_dict(cls, data: Any) -> "TypedValue":
@@ -365,14 +426,14 @@ def compare(a: TypedValue, b: TypedValue) -> Comparison:
 
 
 # ---------------------------------------------------------------------------------------- strict surface parsers
-_NUM = r"(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
+_NUM = r"(?P<num>[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?|[0-9]+(?:\.[0-9]+)?)"
 _SYMS = "|".join(re.escape(s) for s in sorted(CURRENCY_SYMBOLS, key=len, reverse=True))
 _MONEY_RE = re.compile(
-    rf"^(?:(?P<c1>[A-Z]{{3}})\s*|(?P<s1>{_SYMS})\s*)?{_NUM}(?:\s*(?P<c2>[A-Z]{{3}})|\s*(?P<s2>{_SYMS}))?$")
-_PERCENT_RE = re.compile(r"^(?P<num>\d+(?:\.\d+)?)\s*(?:%|per\s*cent|percent)$", re.IGNORECASE)
+    rf"^(?:(?P<c1>[A-Z]{{3}})\s*|(?P<s1>{_SYMS})\s*)?{_NUM}(?:\s*(?P<c2>[A-Z]{{3}})|\s*(?P<s2>{_SYMS}))?$", re.ASCII)
+_PERCENT_RE = re.compile(r"^(?P<num>[0-9]+(?:\.[0-9]+)?)\s*(?:%|per\s*cent|percent)$", re.IGNORECASE | re.ASCII)
 _DURATION_RE = re.compile(
-    r"^(?P<num>\d+(?:\.\d+)?)\s*(?P<unit>calendar\s+days?|business\s+days?|working\s+days?|days?|weeks?|months?|"
-    r"years?|hours?)$", re.IGNORECASE)
+    r"^(?P<num>[0-9]+(?:\.[0-9]+)?)\s*(?P<unit>calendar\s+days?|business\s+days?|working\s+days?|days?|weeks?|months?|"
+    r"years?|hours?)$", re.IGNORECASE | re.ASCII)
 _DURATION_UNITS = {"calendar day": DurationUnit.DAY, "day": DurationUnit.DAY,
                    "business day": DurationUnit.BUSINESS_DAY, "working day": DurationUnit.BUSINESS_DAY,
                    "week": DurationUnit.WEEK, "month": DurationUnit.MONTH, "year": DurationUnit.YEAR,
