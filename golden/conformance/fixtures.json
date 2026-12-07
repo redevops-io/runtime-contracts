@@ -15038,6 +15038,393 @@
   {
    "base": "base",
    "category": "positive",
+   "description": "an order-form restatement stating the in-force value sits beside it as context: the figure is presented (CE6)",
+   "expected": {
+    "absent": [],
+    "facts": {
+     "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:cure period": {
+      "presentable_current": false,
+      "reasons_include": [
+       "condition_state_unknown"
+      ],
+      "value": null
+     },
+     "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:escrow deposit": {
+      "presentable_current": false,
+      "reasons_include": [],
+      "value": null
+     },
+     "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:late payment interest": {
+      "presentable_current": false,
+      "reasons_include": [],
+      "value": null
+     },
+     "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee": {
+      "presentable_current": true,
+      "reasons_include": [],
+      "value": {
+       "amount_minor": 560000,
+       "currency": "USD",
+       "kind": "money",
+       "minor_exponent": 2,
+       "raw": "USD 5,600"
+      }
+     },
+     "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:notice period": {
+      "presentable_current": false,
+      "reasons_include": [
+       "proposed_only"
+      ],
+      "value": null
+     },
+     "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:service credit": {
+      "presentable_current": true,
+      "reasons_include": [],
+      "value": {
+       "kind": "none",
+       "raw": "deleted"
+      }
+     },
+     "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:volume discount": {
+      "presentable_current": false,
+      "reasons_include": [
+       "partial_coverage"
+      ],
+      "value": null
+     },
+     "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:warranty period": {
+      "presentable_current": true,
+      "reasons_include": [],
+      "value": {
+       "amount": "36",
+       "kind": "duration",
+       "raw": "36 months",
+       "unit": "month"
+      }
+     }
+    },
+    "unbound": [],
+    "withheld_all": null
+   },
+   "id": "positive.restatement_agrees",
+   "options": {
+    "verifier_version": "verifier-2"
+   },
+   "patch": [
+    {
+     "op": "replace",
+     "path": [
+      "context",
+      "facts",
+      7,
+      "evidence"
+     ],
+     "value": [
+      {
+       "content_hash": "rcv1:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+       "extractor": {
+        "id": "contract-rules",
+        "kind": "rule",
+        "version": "v-gliglchdppdepmob"
+       },
+       "kind": "register_listing",
+       "ref": "reg:registration-1/contracts/contract-register.txt@dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd#row-7",
+       "role": "membership",
+       "scope": {
+        "kind": "session_document",
+        "subject": "registration-1",
+        "tenant": "tenant-1"
+       },
+       "source_id": "registration-1",
+       "source_version": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+       "span": {
+        "locator": "lines-fcfjlfophdmbabgj",
+        "quote_hash": "rcv1:e5e4ad5fd918959cb7e6a7efe5382a9780ac5e9decd0e637d752ad8f20d235b6"
+       },
+       "status": "not_stated",
+       "text": {
+        "end": 229,
+        "start": 100,
+        "text": "[row-7] reg:registration-1/contracts/contract-register.txt@dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd#row-7"
+       },
+       "verification": "verified_rule"
+      },
+      {
+       "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "effective_from": "2022-01-15",
+       "extractor": {
+        "id": "contract-rules",
+        "kind": "rule",
+        "version": "v-gliglchdppdepmob"
+       },
+       "kind": "clause",
+       "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#5.1#a1",
+       "role": "superseded",
+       "scope": {
+        "kind": "session_document",
+        "subject": "registration-1",
+        "tenant": "tenant-1"
+       },
+       "source_id": "registration-1",
+       "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "span": {
+        "locator": "lines-beljmfjjgcbdgnei",
+        "quote_hash": "rcv1:1e12ec87c261d27e6737c37e631158733fee678424bcda59a9634ca85ee06ec8"
+       },
+       "status": "superseded",
+       "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#1#c1",
+       "text": {
+        "end": 118,
+        "start": 100,
+        "text": "[5.1#a1] 24 months"
+       },
+       "value": {
+        "amount": "24",
+        "kind": "duration",
+        "raw": "24 months",
+        "unit": "month"
+       },
+       "verification": "verified_rule"
+      },
+      {
+       "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "extractor": {
+        "id": "contract-rules",
+        "kind": "rule",
+        "version": "v-gliglchdppdepmob"
+       },
+       "kind": "restatement",
+       "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#schedule-ceg#ay",
+       "role": "context",
+       "scope": {
+        "kind": "session_document",
+        "subject": "registration-1",
+        "tenant": "tenant-1"
+       },
+       "source_id": "registration-1",
+       "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "span": {
+        "locator": "lines-fglcocekmdbdkhnj",
+        "quote_hash": "rcv1:a14290b696ca29bc511271e6e6bbdc33ef49d52192de3bbd7d2e3976863a81c7"
+       },
+       "status": "not_stated",
+       "text": {
+        "end": 637,
+        "start": 613,
+        "text": "[schedule-ceg] 36 months"
+       },
+       "value": {
+        "amount": "36",
+        "kind": "duration",
+        "raw": "36 months",
+        "unit": "month"
+       },
+       "verification": "verified_rule"
+      },
+      {
+       "content_hash": "rcv1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "extractor": {
+        "id": "contract-rules",
+        "kind": "rule",
+        "version": "v-gliglchdppdepmob"
+       },
+       "kind": "heading",
+       "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title",
+       "role": "membership",
+       "scope": {
+        "kind": "session_document",
+        "subject": "registration-1",
+        "tenant": "tenant-1"
+       },
+       "source_id": "registration-1",
+       "source_version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "span": {
+        "locator": "lines-kkpcdcagegbaiafj",
+        "quote_hash": "rcv1:20bc006350194b0638c8b3d960063f1bebaadd447a3fc1817dc7ca32ac2dfe49"
+       },
+       "status": "not_stated",
+       "text": {
+        "end": 257,
+        "start": 120,
+        "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
+       },
+       "verification": "verified_rule"
+      },
+      {
+       "content_hash": "rcv1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "effective_from": "2023-02-01",
+       "extractor": {
+        "id": "contract-rules",
+        "kind": "rule",
+        "version": "v-gliglchdppdepmob"
+       },
+       "kind": "change",
+       "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#1#c1",
+       "role": "controlling",
+       "scope": {
+        "kind": "session_document",
+        "subject": "registration-2",
+        "tenant": "tenant-1"
+       },
+       "source_id": "registration-2",
+       "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "span": {
+        "locator": "lines-flafpcpcngckfkoo",
+        "quote_hash": "rcv1:3e64ad83ce7eac2a4a2e959aed4a665062c4997077838deceab53a0bf239f0c4"
+       },
+       "status": "in_force",
+       "text": {
+        "end": 116,
+        "start": 100,
+        "text": "[1#c1] 36 months"
+       },
+       "value": {
+        "amount": "36",
+        "kind": "duration",
+        "raw": "36 months",
+        "unit": "month"
+       },
+       "verification": "verified_rule"
+      },
+      {
+       "content_hash": "rcv1:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "extractor": {
+        "id": "contract-rules",
+        "kind": "rule",
+        "version": "v-gliglchdppdepmob"
+       },
+       "kind": "recital",
+       "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital",
+       "role": "membership",
+       "scope": {
+        "kind": "session_document",
+        "subject": "registration-2",
+        "tenant": "tenant-1"
+       },
+       "source_id": "registration-2",
+       "source_version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "span": {
+        "locator": "lines-egjnpeamdekegeog",
+        "quote_hash": "rcv1:d4646ab71d9dede516ab6df88851a44b740646dc75cdb0828af6f607548a80cc"
+       },
+       "status": "not_stated",
+       "text": {
+        "end": 240,
+        "start": 118,
+        "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
+       },
+       "verification": "verified_rule"
+      }
+     ]
+    },
+    {
+     "op": "replace",
+     "path": [
+      "decisions",
+      7,
+      "citations"
+     ],
+     "value": [
+      {
+       "fact_ref": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:warranty period",
+       "kind": "citation",
+       "label": "not_stated",
+       "ref": "reg:registration-1/contracts/contract-register.txt@dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd#row-7",
+       "resolution_version": "0ec3eaa227953dfd68b5a1c4895d24c5818d07b029c5619cfa7add63c8ea4c1d"
+      },
+      {
+       "fact_ref": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:warranty period",
+       "kind": "citation",
+       "label": "superseded",
+       "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#5.1#a1",
+       "resolution_version": "0ec3eaa227953dfd68b5a1c4895d24c5818d07b029c5619cfa7add63c8ea4c1d"
+      },
+      {
+       "fact_ref": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:warranty period",
+       "kind": "citation",
+       "label": "not_stated",
+       "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#schedule-ceg#ay",
+       "resolution_version": "0ec3eaa227953dfd68b5a1c4895d24c5818d07b029c5619cfa7add63c8ea4c1d"
+      },
+      {
+       "fact_ref": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:warranty period",
+       "kind": "citation",
+       "label": "not_stated",
+       "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title",
+       "resolution_version": "0ec3eaa227953dfd68b5a1c4895d24c5818d07b029c5619cfa7add63c8ea4c1d"
+      },
+      {
+       "fact_ref": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:warranty period",
+       "kind": "citation",
+       "label": "in_force",
+       "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#1#c1",
+       "resolution_version": "0ec3eaa227953dfd68b5a1c4895d24c5818d07b029c5619cfa7add63c8ea4c1d"
+      },
+      {
+       "fact_ref": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:warranty period",
+       "kind": "citation",
+       "label": "not_stated",
+       "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital",
+       "resolution_version": "0ec3eaa227953dfd68b5a1c4895d24c5818d07b029c5619cfa7add63c8ea4c1d"
+      }
+     ]
+    }
+   ],
+   "verdict": {
+    "facts": {
+     "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:cure period": {
+      "presentable": false,
+      "reasons": [
+       "condition_state_unknown"
+      ],
+      "resolution_version": "d704200f81c98972b55bbba2afdbe4db8564c58aba46b49f428e8ba1d18d3123"
+     },
+     "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:escrow deposit": {
+      "presentable": false,
+      "reasons": [],
+      "resolution_version": "ba2a0d3fe5c27e67955196acf8afb3c25eb90c541b77b87c6b05131eeac9ecd3"
+     },
+     "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:late payment interest": {
+      "presentable": false,
+      "reasons": [],
+      "resolution_version": "db1dc99a95ab5d31b0c6198981adee9187b1dd6146e01ecec8af3ae9a0c4ad37"
+     },
+     "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee": {
+      "presentable": true,
+      "reasons": [],
+      "resolution_version": "d2ba2648d52af362625a0ea0abd4777e9d18090667b1e4912988b13badfa6c4d"
+     },
+     "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:notice period": {
+      "presentable": false,
+      "reasons": [
+       "proposed_only"
+      ],
+      "resolution_version": "92802aadda1a49a61ec77095204d30156a31c26a6c3672760916268abedf3aaf"
+     },
+     "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:service credit": {
+      "presentable": true,
+      "reasons": [],
+      "resolution_version": "e0b85488481a8f39e6aa839123af56f09f370cae49b760581e2c2c063e2a3c78"
+     },
+     "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:volume discount": {
+      "presentable": false,
+      "reasons": [
+       "partial_coverage"
+      ],
+      "resolution_version": "880e4e5f3e10f1dc742652da7e3b191bd401ef43b7822de51662b42f857d4a28"
+     },
+     "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:warranty period": {
+      "presentable": true,
+      "reasons": [],
+      "resolution_version": "0ec3eaa227953dfd68b5a1c4895d24c5818d07b029c5619cfa7add63c8ea4c1d"
+     }
+    },
+    "withheld_all": null
+   }
+  },
+  {
+   "base": "base",
+   "category": "positive",
    "description": "inputs spelled in another Unicode normal form give the same canonical resolution version (NFC)",
    "expected": {
     "absent": [],
@@ -79902,9 +80289,15 @@
       "value": null
      },
      "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee": {
-      "presentable_current": false,
+      "presentable_current": true,
       "reasons_include": [],
-      "value": null
+      "value": {
+       "amount_minor": 560000,
+       "currency": "USD",
+       "kind": "money",
+       "minor_exponent": 2,
+       "raw": "USD 5,600"
+      }
      },
      "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:notice period": {
       "presentable_current": false,
@@ -79946,317 +80339,7 @@
    "options": {
     "verifier_version": "verifier-2"
    },
-   "patch": [
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "line_annotations",
-      3,
-      "status"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      1,
-      "role"
-     ],
-     "value": "reference"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      1,
-      "status"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      1,
-      "superseded_by"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "role"
-     ],
-     "value": "controlling"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "status"
-     ],
-     "value": "in_force"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "superseded_by"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      3,
-      "role"
-     ],
-     "value": "reference"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      3,
-      "status"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      3,
-      "superseded_by"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "role"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "status"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "add",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "superseded_by"
-     ],
-     "value": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain"
-     ],
-     "value": [
-      {
-       "change": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1",
-       "condition_state": "n/a",
-       "effective_from": "2023-01-13",
-       "op": "set",
-       "spans": [
-        {
-         "kind": "session_document",
-         "subject": "registration-1",
-         "tenant": "tenant-1"
-        }
-       ],
-       "verification": "verified_rule"
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "basis",
-      0,
-      "kind"
-     ],
-     "value": "later_effective"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "basis",
-      0,
-      "ref"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "value",
-      "amount_minor"
-     ],
-     "value": 1360000
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "value",
-      "raw"
-     ],
-     "value": "USD 13,600"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      1,
-      "label"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      2,
-      "label"
-     ],
-     "value": "in_force"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      3,
-      "label"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      6,
-      "label"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "history"
-     ],
-     "value": [
-      {
-       "fact_ref": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee",
-       "kind": "history",
-       "label": "not_currently_applicable",
-       "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
-       "resolution_version": "d2ba2648d52af362625a0ea0abd4777e9d18090667b1e4912988b13badfa6c4d",
-       "value": {
-        "amount_minor": 560000,
-        "currency": "USD",
-        "kind": "money",
-        "minor_exponent": 2,
-        "raw": "USD 5,600"
-       }
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "value",
-      "amount_minor"
-     ],
-     "value": 1360000
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "value",
-      "raw"
-     ],
-     "value": "USD 13,600"
-    }
-   ],
+   "patch": [],
    "requires": "wire",
    "verdict": {
     "facts": {
@@ -80464,9 +80547,15 @@
       "value": null
      },
      "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee": {
-      "presentable_current": false,
+      "presentable_current": true,
       "reasons_include": [],
-      "value": null
+      "value": {
+       "amount_minor": 560000,
+       "currency": "USD",
+       "kind": "money",
+       "minor_exponent": 2,
+       "raw": "USD 5,600"
+      }
      },
      "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:notice period": {
       "presentable_current": false,
@@ -80508,352 +80597,7 @@
    "options": {
     "verifier_version": "verifier-2"
    },
-   "patch": [
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "line_annotations",
-      3,
-      "status"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      1,
-      "role"
-     ],
-     "value": "reference"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      1,
-      "status"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      1,
-      "superseded_by"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "role"
-     ],
-     "value": "controlling"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "status"
-     ],
-     "value": "in_force"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "superseded_by"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      3,
-      "role"
-     ],
-     "value": "reference"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      3,
-      "status"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      3,
-      "superseded_by"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "role"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "status"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "add",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "superseded_by"
-     ],
-     "value": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      0,
-      "change"
-     ],
-     "value": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      0,
-      "spans"
-     ],
-     "value": [
-      {
-       "kind": "session_document",
-       "subject": "registration-1",
-       "tenant": "tenant-1"
-      },
-      {
-       "kind": "session_document",
-       "subject": "registration-2",
-       "tenant": "tenant-1"
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      1,
-      "change"
-     ],
-     "value": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      1,
-      "spans"
-     ],
-     "value": [
-      {
-       "kind": "session_document",
-       "subject": "registration-1",
-       "tenant": "tenant-1"
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "basis"
-     ],
-     "value": [
-      {
-       "kind": "later_effective"
-      },
-      {
-       "kind": "precedence_clause",
-       "ref": "reg:registration-1/contracts/order-of-precedence-letter.txt@cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc#p"
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "value",
-      "amount_minor"
-     ],
-     "value": 1360000
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "value",
-      "raw"
-     ],
-     "value": "USD 13,600"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      1,
-      "label"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      2,
-      "label"
-     ],
-     "value": "in_force"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      3,
-      "label"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      6,
-      "label"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "history"
-     ],
-     "value": [
-      {
-       "fact_ref": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee",
-       "kind": "history",
-       "label": "not_currently_applicable",
-       "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
-       "resolution_version": "d2ba2648d52af362625a0ea0abd4777e9d18090667b1e4912988b13badfa6c4d",
-       "value": {
-        "amount_minor": 560000,
-        "currency": "USD",
-        "kind": "money",
-        "minor_exponent": 2,
-        "raw": "USD 5,600"
-       }
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "value",
-      "amount_minor"
-     ],
-     "value": 1360000
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "value",
-      "raw"
-     ],
-     "value": "USD 13,600"
-    }
-   ],
+   "patch": [],
    "requires": "source",
    "verdict": {
     "facts": {
@@ -80932,9 +80676,15 @@
       "value": null
      },
      "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee": {
-      "presentable_current": false,
+      "presentable_current": true,
       "reasons_include": [],
-      "value": null
+      "value": {
+       "amount_minor": 560000,
+       "currency": "USD",
+       "kind": "money",
+       "minor_exponent": 2,
+       "raw": "USD 5,600"
+      }
      },
      "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:notice period": {
       "presentable_current": false,
@@ -80976,375 +80726,7 @@
    "options": {
     "verifier_version": "verifier-2"
    },
-   "patch": [
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "line_annotations",
-      3,
-      "status"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      1,
-      "role"
-     ],
-     "value": "reference"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      1,
-      "status"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      1,
-      "superseded_by"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "role"
-     ],
-     "value": "controlling"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "status"
-     ],
-     "value": "in_force"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "superseded_by"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      3,
-      "role"
-     ],
-     "value": "reference"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      3,
-      "status"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      3,
-      "superseded_by"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "role"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "status"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "add",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "superseded_by"
-     ],
-     "value": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      0,
-      "change"
-     ],
-     "value": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      0,
-      "spans"
-     ],
-     "value": [
-      {
-       "kind": "session_document",
-       "subject": "registration-1",
-       "tenant": "tenant-1"
-      },
-      {
-       "kind": "session_document",
-       "subject": "registration-2",
-       "tenant": "tenant-1"
-      }
-     ]
-    },
-    {
-     "op": "add",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      0,
-      "precedence"
-     ],
-     "value": "reg:registration-1/contracts/order-of-precedence-letter.txt@cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc#p"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      1,
-      "change"
-     ],
-     "value": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      1,
-      "spans"
-     ],
-     "value": [
-      {
-       "kind": "session_document",
-       "subject": "registration-1",
-       "tenant": "tenant-1"
-      }
-     ]
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      1,
-      "precedence"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "basis"
-     ],
-     "value": [
-      {
-       "kind": "later_effective"
-      },
-      {
-       "kind": "precedence_clause",
-       "ref": "reg:registration-1/contracts/order-of-precedence-letter.txt@cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc#p"
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "value",
-      "amount_minor"
-     ],
-     "value": 1360000
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "value",
-      "raw"
-     ],
-     "value": "USD 13,600"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      1,
-      "label"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      2,
-      "label"
-     ],
-     "value": "in_force"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      3,
-      "label"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      6,
-      "label"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "history"
-     ],
-     "value": [
-      {
-       "fact_ref": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee",
-       "kind": "history",
-       "label": "not_currently_applicable",
-       "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
-       "resolution_version": "d2ba2648d52af362625a0ea0abd4777e9d18090667b1e4912988b13badfa6c4d",
-       "value": {
-        "amount_minor": 560000,
-        "currency": "USD",
-        "kind": "money",
-        "minor_exponent": 2,
-        "raw": "USD 5,600"
-       }
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "value",
-      "amount_minor"
-     ],
-     "value": 1360000
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "value",
-      "raw"
-     ],
-     "value": "USD 13,600"
-    }
-   ],
+   "patch": [],
    "requires": "source",
    "verdict": {
     "facts": {
@@ -82455,9 +81837,15 @@
       "value": null
      },
      "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee": {
-      "presentable_current": false,
+      "presentable_current": true,
       "reasons_include": [],
-      "value": null
+      "value": {
+       "amount_minor": 560000,
+       "currency": "USD",
+       "kind": "money",
+       "minor_exponent": 2,
+       "raw": "USD 5,600"
+      }
      },
      "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:notice period": {
       "presentable_current": false,
@@ -82499,287 +81887,7 @@
    "options": {
     "verifier_version": "verifier-2"
    },
-   "patch": [
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      1,
-      "role"
-     ],
-     "value": "reference"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      1,
-      "status"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      1,
-      "superseded_by"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "role"
-     ],
-     "value": "controlling"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "status"
-     ],
-     "value": "in_force"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "superseded_by"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      3,
-      "superseded_by"
-     ],
-     "value": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "role"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "status"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "add",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "superseded_by"
-     ],
-     "value": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain"
-     ],
-     "value": [
-      {
-       "change": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1",
-       "condition_state": "n/a",
-       "effective_from": "2023-01-13",
-       "op": "set",
-       "spans": [
-        {
-         "kind": "session_document",
-         "subject": "registration-1",
-         "tenant": "tenant-1"
-        }
-       ],
-       "verification": "verified_rule"
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "basis",
-      0,
-      "kind"
-     ],
-     "value": "later_effective"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "basis",
-      0,
-      "ref"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "value",
-      "amount_minor"
-     ],
-     "value": 1360000
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "value",
-      "raw"
-     ],
-     "value": "USD 13,600"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      1,
-      "label"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      2,
-      "label"
-     ],
-     "value": "in_force"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      6,
-      "label"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "history"
-     ],
-     "value": [
-      {
-       "fact_ref": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee",
-       "kind": "history",
-       "label": "not_currently_applicable",
-       "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#order-form#a1",
-       "resolution_version": "d2ba2648d52af362625a0ea0abd4777e9d18090667b1e4912988b13badfa6c4d",
-       "value": {
-        "amount_minor": 900000,
-        "currency": "USD",
-        "kind": "money",
-        "minor_exponent": 2,
-        "raw": "9000 USD"
-       }
-      },
-      {
-       "fact_ref": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee",
-       "kind": "history",
-       "label": "not_currently_applicable",
-       "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
-       "resolution_version": "d2ba2648d52af362625a0ea0abd4777e9d18090667b1e4912988b13badfa6c4d",
-       "value": {
-        "amount_minor": 560000,
-        "currency": "USD",
-        "kind": "money",
-        "minor_exponent": 2,
-        "raw": "USD 5,600"
-       }
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "value",
-      "amount_minor"
-     ],
-     "value": 1360000
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "value",
-      "raw"
-     ],
-     "value": "USD 13,600"
-    }
-   ],
+   "patch": [],
    "requires": "wire",
    "verdict": {
     "facts": {
@@ -82987,9 +82095,15 @@
       "value": null
      },
      "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee": {
-      "presentable_current": false,
+      "presentable_current": true,
       "reasons_include": [],
-      "value": null
+      "value": {
+       "amount_minor": 560000,
+       "currency": "USD",
+       "kind": "money",
+       "minor_exponent": 2,
+       "raw": "USD 5,600"
+      }
      },
      "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:notice period": {
       "presentable_current": false,
@@ -83031,322 +82145,7 @@
    "options": {
     "verifier_version": "verifier-2"
    },
-   "patch": [
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      1,
-      "role"
-     ],
-     "value": "reference"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      1,
-      "status"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      1,
-      "superseded_by"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "role"
-     ],
-     "value": "controlling"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "status"
-     ],
-     "value": "in_force"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "superseded_by"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      3,
-      "superseded_by"
-     ],
-     "value": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "role"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "status"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "add",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "superseded_by"
-     ],
-     "value": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      0,
-      "change"
-     ],
-     "value": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      0,
-      "spans"
-     ],
-     "value": [
-      {
-       "kind": "session_document",
-       "subject": "registration-1",
-       "tenant": "tenant-1"
-      },
-      {
-       "kind": "session_document",
-       "subject": "registration-2",
-       "tenant": "tenant-1"
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      1,
-      "change"
-     ],
-     "value": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      1,
-      "spans"
-     ],
-     "value": [
-      {
-       "kind": "session_document",
-       "subject": "registration-1",
-       "tenant": "tenant-1"
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "basis"
-     ],
-     "value": [
-      {
-       "kind": "later_effective"
-      },
-      {
-       "kind": "precedence_clause",
-       "ref": "reg:registration-1/contracts/order-of-precedence-letter.txt@cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc#p"
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "value",
-      "amount_minor"
-     ],
-     "value": 1360000
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "value",
-      "raw"
-     ],
-     "value": "USD 13,600"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      1,
-      "label"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      2,
-      "label"
-     ],
-     "value": "in_force"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      6,
-      "label"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "history"
-     ],
-     "value": [
-      {
-       "fact_ref": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee",
-       "kind": "history",
-       "label": "not_currently_applicable",
-       "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#order-form#a1",
-       "resolution_version": "d2ba2648d52af362625a0ea0abd4777e9d18090667b1e4912988b13badfa6c4d",
-       "value": {
-        "amount_minor": 900000,
-        "currency": "USD",
-        "kind": "money",
-        "minor_exponent": 2,
-        "raw": "9000 USD"
-       }
-      },
-      {
-       "fact_ref": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee",
-       "kind": "history",
-       "label": "not_currently_applicable",
-       "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
-       "resolution_version": "d2ba2648d52af362625a0ea0abd4777e9d18090667b1e4912988b13badfa6c4d",
-       "value": {
-        "amount_minor": 560000,
-        "currency": "USD",
-        "kind": "money",
-        "minor_exponent": 2,
-        "raw": "USD 5,600"
-       }
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "value",
-      "amount_minor"
-     ],
-     "value": 1360000
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "value",
-      "raw"
-     ],
-     "value": "USD 13,600"
-    }
-   ],
+   "patch": [],
    "requires": "source",
    "verdict": {
     "facts": {
@@ -83425,9 +82224,15 @@
       "value": null
      },
      "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee": {
-      "presentable_current": false,
+      "presentable_current": true,
       "reasons_include": [],
-      "value": null
+      "value": {
+       "amount_minor": 560000,
+       "currency": "USD",
+       "kind": "money",
+       "minor_exponent": 2,
+       "raw": "USD 5,600"
+      }
      },
      "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:notice period": {
       "presentable_current": false,
@@ -83469,345 +82274,7 @@
    "options": {
     "verifier_version": "verifier-2"
    },
-   "patch": [
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      1,
-      "role"
-     ],
-     "value": "reference"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      1,
-      "status"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      1,
-      "superseded_by"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "role"
-     ],
-     "value": "controlling"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "status"
-     ],
-     "value": "in_force"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "superseded_by"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      3,
-      "superseded_by"
-     ],
-     "value": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "role"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "status"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "add",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "superseded_by"
-     ],
-     "value": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      0,
-      "change"
-     ],
-     "value": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      0,
-      "spans"
-     ],
-     "value": [
-      {
-       "kind": "session_document",
-       "subject": "registration-1",
-       "tenant": "tenant-1"
-      },
-      {
-       "kind": "session_document",
-       "subject": "registration-2",
-       "tenant": "tenant-1"
-      }
-     ]
-    },
-    {
-     "op": "add",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      0,
-      "precedence"
-     ],
-     "value": "reg:registration-1/contracts/order-of-precedence-letter.txt@cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc#p"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      1,
-      "change"
-     ],
-     "value": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      1,
-      "spans"
-     ],
-     "value": [
-      {
-       "kind": "session_document",
-       "subject": "registration-1",
-       "tenant": "tenant-1"
-      }
-     ]
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      1,
-      "precedence"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "basis"
-     ],
-     "value": [
-      {
-       "kind": "later_effective"
-      },
-      {
-       "kind": "precedence_clause",
-       "ref": "reg:registration-1/contracts/order-of-precedence-letter.txt@cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc#p"
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "value",
-      "amount_minor"
-     ],
-     "value": 1360000
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "value",
-      "raw"
-     ],
-     "value": "USD 13,600"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      1,
-      "label"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      2,
-      "label"
-     ],
-     "value": "in_force"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      6,
-      "label"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "history"
-     ],
-     "value": [
-      {
-       "fact_ref": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee",
-       "kind": "history",
-       "label": "not_currently_applicable",
-       "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#order-form#a1",
-       "resolution_version": "d2ba2648d52af362625a0ea0abd4777e9d18090667b1e4912988b13badfa6c4d",
-       "value": {
-        "amount_minor": 900000,
-        "currency": "USD",
-        "kind": "money",
-        "minor_exponent": 2,
-        "raw": "9000 USD"
-       }
-      },
-      {
-       "fact_ref": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee",
-       "kind": "history",
-       "label": "not_currently_applicable",
-       "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
-       "resolution_version": "d2ba2648d52af362625a0ea0abd4777e9d18090667b1e4912988b13badfa6c4d",
-       "value": {
-        "amount_minor": 560000,
-        "currency": "USD",
-        "kind": "money",
-        "minor_exponent": 2,
-        "raw": "USD 5,600"
-       }
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "value",
-      "amount_minor"
-     ],
-     "value": 1360000
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "value",
-      "raw"
-     ],
-     "value": "USD 13,600"
-    }
-   ],
+   "patch": [],
    "requires": "source",
    "verdict": {
     "facts": {
@@ -86466,9 +84933,15 @@
       "value": null
      },
      "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee": {
-      "presentable_current": false,
+      "presentable_current": true,
       "reasons_include": [],
-      "value": null
+      "value": {
+       "amount_minor": 560000,
+       "currency": "USD",
+       "kind": "money",
+       "minor_exponent": 2,
+       "raw": "USD 5,600"
+      }
      },
      "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:notice period": {
       "presentable_current": false,
@@ -86510,297 +84983,7 @@
    "options": {
     "verifier_version": "verifier-2"
    },
-   "patch": [
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "line_annotations",
-      3,
-      "status"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      1,
-      "superseded_by"
-     ],
-     "value": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "role"
-     ],
-     "value": "controlling"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "status"
-     ],
-     "value": "in_force"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "superseded_by"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      3,
-      "role"
-     ],
-     "value": "reference"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      3,
-      "status"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      3,
-      "superseded_by"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "role"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "status"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "add",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "superseded_by"
-     ],
-     "value": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain"
-     ],
-     "value": [
-      {
-       "change": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1",
-       "condition_state": "n/a",
-       "effective_from": "2023-01-13",
-       "op": "set",
-       "spans": [
-        {
-         "kind": "session_document",
-         "subject": "registration-1",
-         "tenant": "tenant-1"
-        }
-       ],
-       "verification": "verified_rule"
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "basis",
-      0,
-      "kind"
-     ],
-     "value": "later_effective"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "basis",
-      0,
-      "ref"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "value",
-      "amount_minor"
-     ],
-     "value": 1360000
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "value",
-      "raw"
-     ],
-     "value": "USD 13,600"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      2,
-      "label"
-     ],
-     "value": "in_force"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      3,
-      "label"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      6,
-      "label"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "history"
-     ],
-     "value": [
-      {
-       "fact_ref": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee",
-       "kind": "history",
-       "label": "not_currently_applicable",
-       "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#3.1#a1",
-       "resolution_version": "d2ba2648d52af362625a0ea0abd4777e9d18090667b1e4912988b13badfa6c4d",
-       "value": {
-        "amount_minor": 900000,
-        "currency": "USD",
-        "kind": "money",
-        "minor_exponent": 2,
-        "raw": "USD 9,000"
-       }
-      },
-      {
-       "fact_ref": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee",
-       "kind": "history",
-       "label": "not_currently_applicable",
-       "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
-       "resolution_version": "d2ba2648d52af362625a0ea0abd4777e9d18090667b1e4912988b13badfa6c4d",
-       "value": {
-        "amount_minor": 560000,
-        "currency": "USD",
-        "kind": "money",
-        "minor_exponent": 2,
-        "raw": "USD 5,600"
-       }
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "value",
-      "amount_minor"
-     ],
-     "value": 1360000
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "value",
-      "raw"
-     ],
-     "value": "USD 13,600"
-    }
-   ],
+   "patch": [],
    "requires": "wire",
    "verdict": {
     "facts": {
@@ -87008,9 +85191,15 @@
       "value": null
      },
      "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee": {
-      "presentable_current": false,
+      "presentable_current": true,
       "reasons_include": [],
-      "value": null
+      "value": {
+       "amount_minor": 560000,
+       "currency": "USD",
+       "kind": "money",
+       "minor_exponent": 2,
+       "raw": "USD 5,600"
+      }
      },
      "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:notice period": {
       "presentable_current": false,
@@ -87052,332 +85241,7 @@
    "options": {
     "verifier_version": "verifier-2"
    },
-   "patch": [
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "line_annotations",
-      3,
-      "status"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      1,
-      "superseded_by"
-     ],
-     "value": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "role"
-     ],
-     "value": "controlling"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "status"
-     ],
-     "value": "in_force"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "superseded_by"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      3,
-      "role"
-     ],
-     "value": "reference"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      3,
-      "status"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      3,
-      "superseded_by"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "role"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "status"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "add",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "superseded_by"
-     ],
-     "value": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      0,
-      "change"
-     ],
-     "value": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      0,
-      "spans"
-     ],
-     "value": [
-      {
-       "kind": "session_document",
-       "subject": "registration-1",
-       "tenant": "tenant-1"
-      },
-      {
-       "kind": "session_document",
-       "subject": "registration-2",
-       "tenant": "tenant-1"
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      1,
-      "change"
-     ],
-     "value": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      1,
-      "spans"
-     ],
-     "value": [
-      {
-       "kind": "session_document",
-       "subject": "registration-1",
-       "tenant": "tenant-1"
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "basis"
-     ],
-     "value": [
-      {
-       "kind": "later_effective"
-      },
-      {
-       "kind": "precedence_clause",
-       "ref": "reg:registration-1/contracts/order-of-precedence-letter.txt@cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc#p"
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "value",
-      "amount_minor"
-     ],
-     "value": 1360000
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "value",
-      "raw"
-     ],
-     "value": "USD 13,600"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      2,
-      "label"
-     ],
-     "value": "in_force"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      3,
-      "label"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      6,
-      "label"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "history"
-     ],
-     "value": [
-      {
-       "fact_ref": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee",
-       "kind": "history",
-       "label": "not_currently_applicable",
-       "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#3.1#a1",
-       "resolution_version": "d2ba2648d52af362625a0ea0abd4777e9d18090667b1e4912988b13badfa6c4d",
-       "value": {
-        "amount_minor": 900000,
-        "currency": "USD",
-        "kind": "money",
-        "minor_exponent": 2,
-        "raw": "USD 9,000"
-       }
-      },
-      {
-       "fact_ref": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee",
-       "kind": "history",
-       "label": "not_currently_applicable",
-       "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
-       "resolution_version": "d2ba2648d52af362625a0ea0abd4777e9d18090667b1e4912988b13badfa6c4d",
-       "value": {
-        "amount_minor": 560000,
-        "currency": "USD",
-        "kind": "money",
-        "minor_exponent": 2,
-        "raw": "USD 5,600"
-       }
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "value",
-      "amount_minor"
-     ],
-     "value": 1360000
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "value",
-      "raw"
-     ],
-     "value": "USD 13,600"
-    }
-   ],
+   "patch": [],
    "requires": "source",
    "verdict": {
     "facts": {
@@ -87456,9 +85320,15 @@
       "value": null
      },
      "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee": {
-      "presentable_current": false,
+      "presentable_current": true,
       "reasons_include": [],
-      "value": null
+      "value": {
+       "amount_minor": 560000,
+       "currency": "USD",
+       "kind": "money",
+       "minor_exponent": 2,
+       "raw": "USD 5,600"
+      }
      },
      "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:notice period": {
       "presentable_current": false,
@@ -87500,355 +85370,7 @@
    "options": {
     "verifier_version": "verifier-2"
    },
-   "patch": [
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "line_annotations",
-      3,
-      "status"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      1,
-      "superseded_by"
-     ],
-     "value": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "role"
-     ],
-     "value": "controlling"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "status"
-     ],
-     "value": "in_force"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      2,
-      "superseded_by"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      3,
-      "role"
-     ],
-     "value": "reference"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      3,
-      "status"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      3,
-      "superseded_by"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "role"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "status"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "add",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "evidence",
-      6,
-      "superseded_by"
-     ],
-     "value": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      0,
-      "change"
-     ],
-     "value": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      0,
-      "spans"
-     ],
-     "value": [
-      {
-       "kind": "session_document",
-       "subject": "registration-1",
-       "tenant": "tenant-1"
-      },
-      {
-       "kind": "session_document",
-       "subject": "registration-2",
-       "tenant": "tenant-1"
-      }
-     ]
-    },
-    {
-     "op": "add",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      0,
-      "precedence"
-     ],
-     "value": "reg:registration-1/contracts/order-of-precedence-letter.txt@cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc#p"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      1,
-      "change"
-     ],
-     "value": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      1,
-      "spans"
-     ],
-     "value": [
-      {
-       "kind": "session_document",
-       "subject": "registration-1",
-       "tenant": "tenant-1"
-      }
-     ]
-    },
-    {
-     "op": "remove",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "chain",
-      1,
-      "precedence"
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "basis"
-     ],
-     "value": [
-      {
-       "kind": "later_effective"
-      },
-      {
-       "kind": "precedence_clause",
-       "ref": "reg:registration-1/contracts/order-of-precedence-letter.txt@cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc#p"
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "value",
-      "amount_minor"
-     ],
-     "value": 1360000
-    },
-    {
-     "op": "replace",
-     "path": [
-      "context",
-      "facts",
-      3,
-      "value",
-      "raw"
-     ],
-     "value": "USD 13,600"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      2,
-      "label"
-     ],
-     "value": "in_force"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      3,
-      "label"
-     ],
-     "value": "not_stated"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "citations",
-      6,
-      "label"
-     ],
-     "value": "superseded"
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "history"
-     ],
-     "value": [
-      {
-       "fact_ref": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee",
-       "kind": "history",
-       "label": "not_currently_applicable",
-       "ref": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#3.1#a1",
-       "resolution_version": "d2ba2648d52af362625a0ea0abd4777e9d18090667b1e4912988b13badfa6c4d",
-       "value": {
-        "amount_minor": 900000,
-        "currency": "USD",
-        "kind": "money",
-        "minor_exponent": 2,
-        "raw": "USD 9,000"
-       }
-      },
-      {
-       "fact_ref": "fam:418e672317c7de1be36c480f2c1dde25c2d5cf2ff0e6ee33fd3cbeddb75a23a6#slot:monthly fee",
-       "kind": "history",
-       "label": "not_currently_applicable",
-       "ref": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
-       "resolution_version": "d2ba2648d52af362625a0ea0abd4777e9d18090667b1e4912988b13badfa6c4d",
-       "value": {
-        "amount_minor": 560000,
-        "currency": "USD",
-        "kind": "money",
-        "minor_exponent": 2,
-        "raw": "USD 5,600"
-       }
-      }
-     ]
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "value",
-      "amount_minor"
-     ],
-     "value": 1360000
-    },
-    {
-     "op": "replace",
-     "path": [
-      "decisions",
-      3,
-      "value",
-      "raw"
-     ],
-     "value": "USD 13,600"
-    }
-   ],
+   "patch": [],
    "requires": "source",
    "verdict": {
     "facts": {
@@ -104421,7 +101943,7 @@
  ],
  "contract": "aos.resolution-contract/1",
  "documents": {
-  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": "                                                                                                    [5.1#a1] 24 months  [title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title  [3.1#a1] USD 9,000  [co1-1#c1] USD 13,600  [order-form#a1] 9000 USD  [14.2#a1] 60 days  [9.1#a1] 90 days  [7.4#a1] 5%  [4.2#a1] 3 per cent  [8.3#a1] 1.5% per month  [11#passage] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#11#passage  [3.4#a1] USD 9,000  [6.1#a1] 24 months",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": "                                                                                                    [5.1#a1] 24 months  [title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title  [3.1#a1] USD 9,000  [co1-1#c1] USD 13,600  [order-form#a1] 9000 USD  [14.2#a1] 60 days  [9.1#a1] 90 days  [7.4#a1] 5%  [4.2#a1] 3 per cent  [8.3#a1] 1.5% per month  [11#passage] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#11#passage  [3.4#a1] USD 9,000  [6.1#a1] 24 months  [schedule-ceg] 36 months",
   "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": "                                                                                                    [1#c1] 36 months  [recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital  [2#c1] USD 5,600  [2#c1#e] 45 days  [3#c1] 15 days  [k1] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#k1  [4#c1] 30 days  [5#c1] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#5#c1 is deleted  [6#c1] the statutory rate from time to time  [7#c1] 10%  [9#c1] 12 months  [recital] reg:registration-3/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital",
   "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc": "                                                                                                    [p] reg:registration-1/contracts/order-of-precedence-letter.txt@cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc#p",
   "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd": "                                                                                                    [row-7] reg:registration-1/contracts/contract-register.txt@dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd#row-7"

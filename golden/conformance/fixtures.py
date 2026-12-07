@@ -182,6 +182,16 @@ def _(r):
     return resp, base_expected(resp)
 
 
+@case("positive", "positive.restatement_agrees",
+      "an order-form restatement stating the in-force value sits beside it as context: the figure is presented (CE6)")
+def _(r):
+    from runtime_contracts.graph.resolved import EvidenceKind, EvidenceRole
+    from . import relabel
+    f = relabel._fact_obj(r, W)
+    resp = relabel.answer_with(r, relabel.ce6(f, None, EvidenceRole.CONTEXT, EvidenceKind.RESTATEMENT))
+    return resp, base_expected(resp)
+
+
 @case("positive", "positive.unicode_equivalent_inputs",
       "inputs spelled in another Unicode normal form give the same canonical resolution version (NFC)")
 def _(r):

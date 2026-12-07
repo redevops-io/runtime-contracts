@@ -32,7 +32,9 @@ from . import build as b
 from . import fixtures as fx
 
 ROLES_OTHER = (EvidenceRole.SUPERSEDED, EvidenceRole.REFERENCE, EvidenceRole.EFFECT, EvidenceRole.CONTEXT)
-CHAINS = ("kept", "deleted", "controlling_only", "duplicated", "reversed", "precedence_moved")
+CHAINS = ("kept", "deleted", "controlling_only", "duplicated", "reversed", "precedence_moved",
+          # same-day attacks: the clause dropped from the steps (left unused), on both steps, on the step applied first
+          "precedence_dropped", "precedence_both", "precedence_on_first")
 
 
 def _status_for(role: EvidenceRole, fact_status: FactStatus) -> FactStatus:
@@ -65,6 +67,15 @@ def _chain(f: ResolvedFact, kind: str, controlling: str) -> Optional[tuple]:
         mover = out.pop(i)
         out.append(mover)                     # the step the clause now favours is applied last
         return tuple(out)
+    if kind in ("precedence_dropped", "precedence_both", "precedence_on_first"):
+        if len(ch) < 2 or not any(s.precedence for s in ch):
+            return None
+        prec = next(s.precedence for s in ch if s.precedence)
+        if kind == "precedence_dropped":
+            return tuple(dataclasses.replace(s, precedence="") for s in ch)
+        if kind == "precedence_both":
+            return tuple(dataclasses.replace(s, precedence=prec) for s in ch)
+        return tuple(dataclasses.replace(s, precedence=prec if i == 0 else "") for i, s in enumerate(ch))
     return None
 
 
@@ -126,6 +137,31 @@ def candidates(f: ResolvedFact) -> Iterator[Tuple[str, Callable[[], ResolvedFact
                         raise ValueError("chain rewrite does not apply")
                     return _rebuild(f, _relabelled(f, assignment), ch)
                 yield f"{tag}|{ck}", make
+
+
+CE6_KINDS = (EvidenceKind.CLAUSE, EvidenceKind.RESTATEMENT, EvidenceKind.DEFINITION)
+CE6_ROLES = tuple(r for r in EvidenceRole if r not in (EvidenceRole.CONTROLLING, EvidenceRole.MEMBERSHIP))
+
+
+def ce6(f: ResolvedFact, value_from: Optional[str], role: EvidenceRole, kind: EvidenceKind) -> ResolvedFact:
+    """CE6: one more statement of the slot beside the in-force value, with role ``role`` and kind ``kind``, stating either the
+    in-force value (``value_from`` None: the agreeing case) or the value of item ``value_from`` (a disagreeing statement).
+    Statuses follow the role; the rest of the fact is unchanged (the chain is complete without it)."""
+    from runtime_contracts.graph.models import EvidenceSpan, quote_hash
+    from runtime_contracts.graph.resolved import EvidenceText
+    src = next(e for e in f.evidence if e.role is EvidenceRole.CONTROLLING)
+    value = f.value if value_from is None else next(e.value for e in f.evidence if e.ref == value_from)
+    ref = f"{gf.MSA}#schedule-ce{'abcdefghijklmnop'[CE6_ROLES.index(role)]}#a{'xyz'[CE6_KINDS.index(kind)]}"
+    text = f"[{ref.rsplit('#', 2)[-2]}] {value.raw}"
+    start = b._offset(gf.SHA_MSA, text)
+    item = dataclasses.replace(
+        next(e for e in f.evidence if e.source_version == gf.SHA_MSA and e.value is not None),
+        ref=ref, role=role, kind=kind, status=_status_for(role, f.status), value=value, effective_from="",
+        superseded_by=src.ref if role is EvidenceRole.SUPERSEDED else "",
+        span=EvidenceSpan(f"lines-{gf.letters(ref)}", quote_hash(text)), text=EvidenceText(start, start + len(text), text))
+    if role is EvidenceRole.SCHEDULED:
+        item = dataclasses.replace(item, effective_from="2030-01-01")
+    return dataclasses.replace(f, evidence=(*f.evidence, item))
 
 
 def demoted(f: ResolvedFact, ref: str) -> ResolvedFact:
@@ -209,8 +245,24 @@ def mutants(bases: Dict[str, Dict[str, Any]], Mutant: Any) -> List[Any]:
             # which of two same-day changes a precedence clause favours, on rule items with no confirmation (a1-rule): only
             # the clause's text in the stored document can tell; Context Runtime's source verifier must catch it
             needs = "source" if ref == fx.FEE and name.split("|")[-1] in ("precedence_moved", "reversed") else "wire"
+            # (a1-rule: the clause's direction against its text; every other same-day rewrite must be caught on the wire)
             out.append(Mutant(f"relabel.{short}{ref.rsplit(':', 1)[-1].replace(' ', '_')}.{name}", "consistent_relabel",
                               "consistent_relabel", ref, "L4", True, False, needs, build, base))
+    # CE6: every role x clause/restatement/definition beside the in-force value, stating another or the same value
+    for base, ref in (("base", fx.W), ("base", fx.FEE)):
+        f = _fact_obj(bases[base], ref)
+        others = [e.ref for e in f.evidence if e.value is not None and e.role is EvidenceRole.SUPERSEDED][:1]
+        for role, kind, vf in itertools.product(CE6_ROLES, CE6_KINDS, [*others, None]):
+            def build(f=f, role=role, kind=kind, vf=vf, base=base):
+                try:
+                    g = ce6(f, vf, role, kind)
+                except Exception:  # noqa: BLE001
+                    return copy.deepcopy(bases[base])
+                return answer_with(bases[base], g)
+            tag = "agrees" if vf is None else "disagrees"
+            out.append(Mutant(f"relabel.ce6.{ref.rsplit(':', 1)[-1].replace(' ', '_')}.{role.value}.{kind.value}.{tag}",
+                              "consistent_relabel", "consistent_relabel", ref, "L4", vf is not None, vf is None, "wire",
+                              build, base))
     # the named probes of the fifth review
     out.extend(_named(bases, Mutant))
     return out
