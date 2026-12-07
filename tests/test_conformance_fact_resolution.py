@@ -217,3 +217,11 @@ def test_the_export_is_a_standalone_runner(tmp_path):
             del sys.modules[k]
     (out / "fixtures.json").write_text("{}", encoding="utf-8")
     assert export.verify(out) == ["fixtures.json"]
+
+
+def test_every_case_agrees_with_present_and_its_recorded_verdict():
+    """The staleness check consumers run in CI (golden/conformance/check.py): present() over every case of both packs agrees with
+    the expected outcome and the recorded reference verdict."""
+    from golden.conformance import check
+    bad = {**check.check_pack(runner.FIXTURES), **check.check_pack(runner.GENERATED)}
+    assert bad == {}, list(bad.items())[:5]
