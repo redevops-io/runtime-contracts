@@ -140,6 +140,26 @@
    "first_seen": "ea86fd7a",
    "needs": "wire"
   },
+  "lifecycle.revocation.of_revocation_dropped": {
+   "first_seen": "4045852",
+   "needs": "source"
+  },
+  "lifecycle.revocation.restores_rewritten_base": {
+   "first_seen": "4045852",
+   "needs": "source"
+  },
+  "lifecycle.signing.dates_removed_winner_flipped": {
+   "first_seen": "4045852",
+   "needs": "source"
+  },
+  "lifecycle.signing.dates_swapped_winner_flipped": {
+   "first_seen": "4045852",
+   "needs": "source"
+  },
+  "lifecycle.undated.dates_swapped_winner_flipped": {
+   "first_seen": "4045852",
+   "needs": "source"
+  },
   "negation.raw_not.L3": {
    "first_seen": "ea86fd7a",
    "needs": "wire"

@@ -48,11 +48,12 @@ INVARIANTS = {
     "wrapper_label": "a wrapper's verification, label and kind agree with the item it cites",
     "binding_exclusion": "a label a confirmation does not cover, changed after the confirmation, never changes a presented figure",
     "consistent_relabel": "labels rewritten together with chain, basis, value and decision never present another figure",
+    "lifecycle": "revocation, signing order, undated changes and what a clause says prevails decide the figure as the rules say",
 }
 CATEGORIES = ("amount", "currency", "unit", "sign", "precision", "date", "duration", "percentage", "condition",
               "negation_exception_deletion", "substitution_slot", "substitution_document", "fabricated_location",
               "stale_hash", "derived_inputs", "derived_transformation", "confirmation_altered", "unicode",
-              "formatting", "display_value_status", "wrapper_label", "binding_exclusion", "consistent_relabel")
+              "formatting", "display_value_status", "wrapper_label", "binding_exclusion", "consistent_relabel", "lifecycle")
 
 
 @dataclass(frozen=True)
@@ -72,7 +73,13 @@ class Mutant:
 # ---------------------------------------------------------------------------------------------- bases
 def _bases() -> Dict[str, Resp]:
     return {"base": b.base_response(), "confirmed": fx._confirmed_response(), "derived": derived_response(),
-            "confirmed_fee": confirmed_fee_response(), "derived_plus": derived_plus_response()}
+            "confirmed_fee": confirmed_fee_response(), "derived_plus": derived_plus_response(),
+            **{f"lifecycle_{k}": _lifecycle_base(k) for k in ("revoked", "revoked_twice", "retro")}}
+
+
+def _lifecycle_base(name: str) -> Resp:
+    from . import lifecycle
+    return lifecycle.base_with(lifecycle.HONEST[name]())
 
 
 def derived_plus_response() -> Resp:
@@ -628,8 +635,9 @@ def mutants() -> List[Mutant]:
             out.append(Mutant(f"{mid}.{level}", "binding_exclusion", "binding_exclusion", target, level, True, False, "wire",
                               lambda fn=_exclusion(target, where, fname, value), level=level: fn(bases, level),
                               "confirmed" if target == W else "confirmed_fee"))
-    from . import relabel
+    from . import lifecycle, relabel
     out.extend(relabel.mutants(bases, Mutant))
+    out.extend(lifecycle.mutants(bases, Mutant))
     for mid, fn in WRAPPERS:
         target = FEE if "chain_step" in mid else W
         for level in ("L1", "L4"):

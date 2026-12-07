@@ -192,14 +192,24 @@ def _(r):
     return resp, base_expected(resp)
 
 
+for _name, _why in (("revoked", "a revocation restores the earlier value (24 months)"),
+                    ("revoked_twice", "a revocation of the revocation reinstates the variation (36 months)"),
+                    ("retro", "the later-signed variation prevails although it takes effect earlier (48 months)")):
+    def _lifecycle_positive(r, _name=_name):
+        from . import lifecycle
+        resp = lifecycle.base_with(lifecycle.HONEST[_name]())
+        return resp, base_expected(resp)
+    case("positive", f"positive.lifecycle.{_name}", _why)(_lifecycle_positive)
+
+
 @case("positive", "positive.unicode_equivalent_inputs",
       "inputs spelled in another Unicode normal form give the same canonical resolution version (NFC)")
 def _(r):
     d = decision(r, W)
-    d["inputs"]["extractor_version"] = unicodedata.normalize("NFD", "règles/1")
+    d["inputs"]["extractor_version"] = unicodedata.normalize("NFD", "règles/alpha")
     reversion(d)
     composed = copy.deepcopy(d)
-    composed["inputs"]["extractor_version"] = "règles/1"
+    composed["inputs"]["extractor_version"] = "règles/alpha"
     reversion(composed)
     assert composed["resolution_version"] == d["resolution_version"]
     return base_expected(r)
@@ -884,7 +894,7 @@ def _(r):
 
 
 @case("context_consistency", "context.evidence_outside_reader_scope",
-      "the controlling amendment comes from a folder outside the reader's scope")
+      "the controlling amendment comes from a folder outside the reader's scope, and the context's analysis names that folder's document: an envelope failure")
 def _(r):
     f = gf.facts()["in_force_later_effective"]
     var_c = xc.instrument_ref("registration-3", "variation-second.txt", gf.SHA_VAR)
@@ -902,7 +912,7 @@ def _(r):
     r["context"]["analysis"].append({"source_id": "registration-3", "source_version": gf.SHA_VAR, "reasons": [],
                                      "complete": True})
     r["context"]["analysis"].sort(key=lambda x: (x["source_id"], x["source_version"]))
-    return withheld(base_expected(r), W, "contradictory_status")
+    return all_withheld("malformed")   # the context names a document outside the reader scope: envelope
 
 
 @case("context_consistency", "context.evidence_document_not_in_context_analysis",

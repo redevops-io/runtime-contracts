@@ -25,8 +25,8 @@ from golden import graph_facts as gf
 VERIFIER = "verifier-2"
 ANALYSED_AT = "2026-12-06T22:00:00Z"
 CONFIRMED_AT = "2026-12-06T21:00:00Z"
-EXTRACTOR_VERSION = "contract-rules/one"
-LINKER_VERSION = "reader-scope-linker/one"
+EXTRACTOR_VERSION = "contract-rules/alpha"
+LINKER_VERSION = "reader-scope-linker/alpha"
 MODEL = Extractor(ExtractorKind.MODEL, "change-proposer", "v-" + gf.letters("1"))
 
 #: Name of every base fact, by the slot it resolves. The slots are unique, so one response can carry all of them.
@@ -90,6 +90,9 @@ def bind(f: ResolvedFact) -> ResolvedFact:
         if f.status.value == "deleted" and e.role.value == "controlling":
             text += " is deleted"
         start = _offset(e.source_version, text)
+        if e.kind.value == "precedence_clause" and not e.prevails:
+            # "the Supplemental Agreement prevails over any Change Order": the variation's instrument prevails
+            e = dataclasses.replace(e, prevails=gf.VARIATION)
         ex = e.extractor
         out.append(dataclasses.replace(e, span=EvidenceSpan.of_quote(loc, text), text=EvidenceText(start, start + len(text), text),
                                        extractor=Extractor(ex.kind, ex.id if not free_text_problem(ex.id) else
@@ -103,7 +106,8 @@ def documents() -> Dict[str, str]:
     out = {}
     for sha, placed in sorted(_PLACED.items()):
         buf = [" "] * max(start + len(t) for t, start in placed.items())
-        head = HEADINGS.get(sha, "")
+        from .lifecycle import HEADINGS as _LH
+        head = {**HEADINGS, **_LH}.get(sha, "")
         buf[0:len(head)] = list(head)
         for t, start in placed.items():
             buf[start:start + len(t)] = list(t)
