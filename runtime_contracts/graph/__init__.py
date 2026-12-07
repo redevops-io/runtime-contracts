@@ -15,7 +15,8 @@ is unchanged. Import from here.
 
 Contract facts (``docs/graph-contract-facts.md``): :mod:`.typed_value` (the closed ``TypedValue`` a node may carry
 as ``Node.value``), :mod:`.x_contracts` (the ``x-contracts`` vocabulary, node types, edge rules, refs, reader
-scopes) and :mod:`.resolved` (``ResolvedFact`` / ``ResolvedContext`` with their status and rendering rules).
+scopes) and :mod:`.resolved` (``ResolvedFact`` / ``ResolvedContext`` with their status and rendering rules); :mod:`.analysis`
+(analysis completeness per document and per fact, and a person's confirmation of a model-proposed item).
 """
 from .errors import (ExplainError, GraphContractError, PackError, ProvenanceError, RequestError, ScopeError,
                      ScopeNotFound, TransactionError, UndeclaredRelationType, UnknownNamedQuery)
@@ -36,7 +37,7 @@ from .vocabulary import (CORE_TYPES, LEGACY_ALIASES, VOCABULARY_SCHEMA, Directio
                          legacy_name, parse_vocabulary_document)
 # Contract facts (additive, v0.3.19): typed node values, the x-contracts domain, resolved facts and contexts.
 # Exported here as modules, so the names above stay exactly what they were.
-from . import resolved, typed_value, x_contracts
+from . import analysis, resolved, typed_value, x_contracts
 from .typed_value import TypedValue
 
 __all__ = [
@@ -54,5 +55,5 @@ __all__ = [
     "NamedQuerySpec", "ParamSpec", "ParamType", "parameters_digest", "available_providers", "open_provider",
     "register_provider", "CORE_TYPES", "LEGACY_ALIASES", "VOCABULARY_SCHEMA", "Directionality",
     "RelationTypeDef", "Vocabulary", "legacy_name", "parse_vocabulary_document",
-    "resolved", "typed_value", "x_contracts", "TypedValue",
+    "analysis", "resolved", "typed_value", "x_contracts", "TypedValue",
 ]

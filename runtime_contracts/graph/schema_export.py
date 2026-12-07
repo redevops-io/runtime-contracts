@@ -18,6 +18,7 @@ from typing import Any, Dict
 from .models import (MAX_DEPTH_HARD_CAP, MAX_NODES_HARD_CAP, MAX_SEEDS, MAX_TIMEOUT_MS_HARD_CAP, NOT_CLAIMED,
                      CoverageStatus, Direction, ExtractorKind, ScopeKind, TruncationReason)
 from .pack import PACK_SCHEMA
+from .analysis import AnalysisReason
 from .resolved import (CONTEXT_SCHEMA, FACT_SCHEMA, BasisKind, ConditionState, EvidenceKind, EvidenceRole, FactStatus,
                        Uncertainty, VerificationState)
 from .typed_value import CANONICAL_DURATION_UNITS, RATE_PERIODS, ValueKind
@@ -166,7 +167,8 @@ def _fact_defs() -> Dict[str, Any]:
                                                                               "maxLength": 200},
             "content_hash": HASH, "span": span, "extractor": _ref("Extractor"),
             "verification": {"enum": [v.value for v in VerificationState if v is not VerificationState.REFUTED]},
-            "value": _ref("TypedValue"), "effective_from": DATE, "superseded_by": STR},
+            "value": _ref("TypedValue"), "effective_from": DATE, "superseded_by": STR,
+            "confirmation": _ref("HumanConfirmation")},
             ["ref", "role", "status", "kind", "scope", "source_id", "source_version", "content_hash", "span",
              "extractor", "verification"]),
         "ChainStep": _obj({
@@ -185,7 +187,7 @@ def _fact_defs() -> Dict[str, Any]:
             "completeness": _ref("Completeness"), "snapshot_id": HASH, "reader_scope": _ref("ReaderScope"),
             "chain": arr(_ref("ChainStep")), "basis": arr(_ref("ResolutionBasis")),
             "alternatives": arr(_ref("Alternative")), "uncertainty": arr(enum(Uncertainty)),
-            "gaps": arr({"type": "string", "minLength": 1, "maxLength": 500})},
+            "gaps": arr({"type": "string", "minLength": 1, "maxLength": 500}), "analysis": _ref("FactAnalysis")},
             ["schema", "slot", "as_of", "status", "evidence", "completeness", "snapshot_id", "reader_scope", "chain",
              "basis", "alternatives", "uncertainty", "gaps"]),
         "Passage": _obj({"id": STR, "scope": _ref("ScopeRef"), "source_id": STR,
@@ -197,8 +199,23 @@ def _fact_defs() -> Dict[str, Any]:
             "schema": {"const": CONTEXT_SCHEMA}, "snapshot_id": HASH, "as_of": DATE,
             "reader_scope": _ref("ReaderScope"), "passages": arr(_ref("Passage")),
             "line_annotations": arr(_ref("LineAnnotation")), "facts": arr(_ref("ResolvedFact")),
-            "gaps": arr({"type": "string", "minLength": 1, "maxLength": 500})},
+            "gaps": arr({"type": "string", "minLength": 1, "maxLength": 500}), "analysis": arr(_ref("DocumentAnalysis"))},
             ["schema", "snapshot_id", "as_of", "reader_scope", "passages", "line_annotations", "facts", "gaps"]),
+        "DocumentAnalysis": _obj({
+            "source_id": STR, "source_version": {"type": "string", "minLength": 1, "maxLength": 200}, "path": STR,
+            "reasons": arr(enum(AnalysisReason)), "complete": {"type": "boolean"},
+            "unresolved_candidates": {"type": "integer", "minimum": 0}, "pending_confirmations": {"type": "integer", "minimum": 0},
+            "detail": {"type": "string", "maxLength": 500}},
+            ["source_id", "source_version", "reasons", "complete"]),
+        "FactAnalysis": _obj({"documents": arr(_ref("DocumentAnalysis")), "reasons": arr(enum(AnalysisReason)),
+                              "complete": {"type": "boolean"}}, ["documents", "reasons", "complete"]),
+        "HumanConfirmation": _obj({
+            "person": {"type": "string", "minLength": 1, "maxLength": 200},
+            "at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
+            "binding": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+            "verifier_version": {"type": "string", "minLength": 1, "maxLength": 100},
+            "documents": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "maxLength": 200}}},
+            ["person", "at", "binding", "verifier_version", "documents"]),
     })
     return defs
 

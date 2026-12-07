@@ -284,6 +284,39 @@ line that states a slot (base clause, order form, schedule, recital) carries tha
 it is written. `withheld_lines()` lists every annotated line of a slot whose fact is `incomplete`, decided by the
 fact's status rather than the line's label; a consumer must not show them.
 
+### Analysis completeness and person confirmation (`analysis`, additive)
+
+A resolver states how completely it analysed the documents behind a fact, so that no limit can pass for a complete
+answer. Both fields are optional and omitted when absent; a fact or context without them keeps its wire form and id.
+
+* `ResolvedFact.analysis` is a `FactAnalysis`: fact-level `reasons` plus one `DocumentAnalysis` per document of the
+  fact's family, analysed for this fact. `complete` is derived: no reason anywhere.
+* `DocumentAnalysis` names the document (`source_id`, `source_version`, `path`), its `reasons`, and how many sentences
+  that could change the fact are unresolved (`unresolved_candidates`) or wait for a person (`pending_confirmations`).
+  A count above zero needs a reason; a pending confirmation needs `unconfirmed`.
+* `ResolvedContext.analysis` lists every document of the reader scope as analysed.
+
+| reason | meaning |
+|---|---|
+| `truncated` | a length, count or work bound stopped the reading |
+| `timeout` | a deadline or watchdog fired |
+| `not_processed` | a document or registration was not analysed, or its analysis is not available |
+| `unread_candidates` | sentences that could change the fact were read by no rule and are not resolved |
+| `model_negative` | only a model's "no change" answer says a sentence leaves the fact alone |
+| `unconfirmed` | a model-proposed change of the fact waits for a person |
+| `model_unavailable` | model-assisted reading was configured and gave no answer; the rules' reading stands |
+| `model_not_used` | model-assisted reading is not configured; the rules' reading stands |
+
+**Rule (normative; the constructor enforces it).** A fact that presents a value (`in_force`, `deleted`) with an
+analysis may carry only `model_unavailable` and `model_not_used`, and then states that limit in `gaps`. Any other reason
+withholds the value. A model's "no change" answer never establishes, on its own, that a document leaves a fact alone.
+
+**Person confirmation.** `EvidenceItem.confirmation` is a `HumanConfirmation`: the person, the UTC time, the binding
+digest of exactly what was shown, the verifier version and the content hash of every document the decision depended on.
+An item extracted by a model and marked `verified_human` must carry it, and its own document version must be among the
+confirmed documents; a confirmation marks the item `verified_human` and nothing else. A confirmation establishes the item
+only: time, condition, conflict, membership and scope rules apply to the fact exactly as for any other item.
+
 ## What is not claimed
 
 These contracts state structure and rendering obligations. They do not claim that any extractor finds every change,
