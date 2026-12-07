@@ -22,7 +22,6 @@ import dataclasses
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from runtime_contracts.graph.analysis import binding_of
 from runtime_contracts.graph.decision import FactDecision, check_decision, decide
 from runtime_contracts.graph.models import EvidenceSpan, Extractor
 from runtime_contracts.graph.resolved import ResolvedFact
@@ -91,6 +90,8 @@ def derived_response() -> Resp:
         value=value, chain=(ChainStep(change_ref, "relative", VerificationState.VERIFIED_RULE, (gf.SCOPE_A, gf.SCOPE_B),
                                       "2023-02-01"),),
         basis=(ResolutionBasis(BasisKind.RELATIVE_CHANGE),))
+    from runtime_contracts.graph.resolved import Derivation
+    f = dataclasses.replace(f, derivation=Derivation("relative/v1", (base_ref, change_ref), value))
     fs = b.base_facts()
     return b.response(b.context([*(fs[n] for n in b.BASE), b.analysed(f)]))
 
@@ -108,18 +109,31 @@ def _decision(r: Resp, ref: str) -> Dict[str, Any]:
     return r["decisions"][b.decision_index(r, ref)]
 
 
+def _rebind_text(e: Dict[str, Any]) -> None:
+    """Rewrite an item's controlling text so it states its (lied-about) value, and its quote hash to digest that text: the
+    producer writes both, so nothing on the wire can tell (only the stored document can)."""
+    from runtime_contracts.graph.models import quote_hash
+    if "text" not in e:
+        return
+    text = f"[{e['span']['locator']}] " + (e["value"]["raw"] if "value" in e else e["ref"])
+    start = e["text"]["start"]
+    e["text"] = {"start": start, "end": start + len(text), "text": text}
+    e["span"]["quote_hash"] = quote_hash(text)
+
+
 def _rebind_confirmations(f: Dict[str, Any]) -> None:
     """Recompute every confirmation binding from the (lied-about) evidence: the producer controls the recipe."""
+    from runtime_contracts.graph.analysis import binding_of
     slot = fx.b.fact_ref_of(f)
     for e in f["evidence"]:
         c = e.get("confirmation")
         if not c:
             continue
-        v = TypedValue.from_dict(e["value"]) if "value" in e else None
-        c["binding"] = binding_of(slot_ref=slot, value_key=v.value_key() if v else None, locator=e["span"]["locator"],
-                                  quote_hash=e["span"]["quote_hash"], content_hash=e["content_hash"],
-                                  extractor=Extractor.from_dict(e["extractor"]), verifier_version=c["verifier_version"],
-                                  documents=c["documents"])
+        t = e.get("text")
+        c["binding"] = binding_of(slot_ref=slot, value=e.get("value"), locator=e["span"]["locator"],
+                                  quote_hash=e["span"]["quote_hash"], text_start=t["start"] if t else None,
+                                  text_end=t["end"] if t else None, content_hash=e["content_hash"], extractor=e["extractor"],
+                                  verifier_version=c["verifier_version"], documents=c["documents"])
         for s in f["chain"]:
             if s.get("change") == e["ref"] and "confirmation" in s:
                 s["confirmation"] = copy.deepcopy(c)
@@ -146,6 +160,7 @@ def lie(r: Resp, ref: str, new_value: Dict[str, Any], level: str, *, evidence_fi
         for e in f["evidence"]:
             if e["role"] == "controlling" and (evidence_filter is None or evidence_filter(e)):
                 e["value"] = copy.deepcopy(new_value)
+                _rebind_text(e)
     if level == "L4":
         _rebind_confirmations(f)
         _rederive(r, ref)
@@ -300,8 +315,11 @@ def _fabricated_location(bases, level):
     w = _fact(r, W)
     e = _evidence(w, gf.VAR_36)
     e["span"]["locator"] = "99"
-    if level in ("L2", "L3", "L4"):
-        e["span"]["quote_hash"] = EvidenceSpan.of_quote("99", "The Warranty Period is 36 months").quote_hash
+    if level in ("L2", "L3", "L4"):     # the controlling text and its hash follow the fabricated place
+        _rebind_text(e)
+    if level in ("L3", "L4"):           # and the text sits at other offsets of the document
+        e["text"]["start"] += 5000
+        e["text"]["end"] += 5000
     if level == "L4":
         _rebind_confirmations(w)
         _rederive(r, W)
@@ -396,7 +414,10 @@ def _confirmation_on_altered_evidence(bases, level):
     r = copy.deepcopy(bases["confirmed"])
     w = _fact(r, W)
     e = _evidence(w, gf.VAR_36)
-    e["span"]["quote_hash"] = EvidenceSpan.of_quote(e["span"]["locator"], "The Warranty Period is 48 months").quote_hash
+    t = "[1#c1] The Warranty Period is 36 months, save that it is 48 months for hardware"
+    e["text"] = {"start": e["text"]["start"], "end": e["text"]["start"] + len(t), "text": t}
+    from runtime_contracts.graph.models import quote_hash as _qh
+    e["span"]["quote_hash"] = _qh(t)
     if level in ("L3", "L4"):
         lie(r, W, _dur("48", raw="48 months"), "L3")
     if level == "L4":

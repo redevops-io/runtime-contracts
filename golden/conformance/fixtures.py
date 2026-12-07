@@ -24,7 +24,7 @@ import unicodedata
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from runtime_contracts.graph import x_contracts as xc
-from runtime_contracts.graph.analysis import AnalysisReason, DocumentAnalysis, FactAnalysis, binding_of
+from runtime_contracts.graph.analysis import AnalysisReason, DocumentAnalysis, FactAnalysis
 from runtime_contracts.graph.decision import ResolutionInputs, decide, resolution_version
 from runtime_contracts.graph.resolved import ResolvedFact
 
@@ -350,15 +350,13 @@ def _(r):
 @case("confirmation_wrong_fact", "conf.binding_of_other_slot",
       "a confirmation bound to the monthly fee slot attached to the warranty change")
 def _(r):
+    from runtime_contracts.graph.resolved import EvidenceItem, binding_of_item
     resp = _confirmed_response()
     f = fact(resp, W)
     e = next(x for x in f["evidence"] if x["ref"] == gf.VAR_36)
     c = e["confirmation"]
-    good = gf.facts()["in_force_later_effective"]
-    ev = next(x for x in good.evidence if x.ref == gf.VAR_36)
-    c["binding"] = binding_of(slot_ref=FEE, value_key=ev.value.value_key(), locator=ev.span.locator,
-                              quote_hash=ev.span.quote_hash, content_hash=ev.content_hash, extractor=b.MODEL,
-                              verifier_version=c["verifier_version"], documents=c["documents"])
+    c["binding"] = binding_of_item(FEE, EvidenceItem.from_dict(e), verifier_version=c["verifier_version"],
+                                   documents=c["documents"])
     for s in f["chain"]:
         if "confirmation" in s:
             s["confirmation"]["binding"] = c["binding"]
@@ -435,6 +433,11 @@ def _(r):
     for e in f["evidence"]:
         if e["ref"] == gf.VAR_36:
             e["value"] = v48
+            if "text" in e:                     # the document now says 48 months (its text and hash follow)
+                from runtime_contracts.graph.models import quote_hash
+                t = f"[{e['span']['locator']}] 48 months"
+                e["text"] = {"start": e["text"]["start"], "end": e["text"]["start"] + len(t), "text": t}
+                e["span"]["quote_hash"] = quote_hash(t)
     f["value"] = v48
     return resp, withheld(base_expected(resp), W, "confirmation_mismatch")
 
@@ -1005,6 +1008,22 @@ def _(r):
 
 
 # ---------------------------------------------------------------------------------------------- the pack
+def reference_verdict(payload: Any, options: Dict[str, Any]) -> Dict[str, Any]:
+    """What the shared validator (``present()``) decides for the case at the contract head the pack was built on:
+    ``{withheld_all, facts: {fact_ref: {presentable, reasons, resolution_version}}}``. A consumer that renders server verdicts
+    attaches it; ``expected`` stays the rule."""
+    from runtime_contracts.graph.validate_resolved import present
+    try:
+        p = present(payload, **options)
+    except Exception:  # noqa: BLE001
+        return {"withheld_all": "malformed", "facts": {}}
+    if p.withheld_all is not None:
+        return {"withheld_all": p.withheld_all, "facts": {}}
+    return {"withheld_all": None, "facts": {r: {"presentable": bool(v.presentable), "reasons": list(v.reasons),
+                                                 "resolution_version": getattr(v.decision, "resolution_version", None)}
+                                             for r, v in sorted(p.facts.items())}}
+
+
 def escaped_cases() -> List[Case]:
     """Every mutant that ever escaped the validator (semantic.escaped()), as a permanent case: the lie is never presented.
     ``requires`` says what can catch it: ``wire`` (the shared validator must) or ``source`` (only a verifier that reads the
@@ -1017,7 +1036,8 @@ def escaped_cases() -> List[Case]:
         m = mutants[mid]
         payload = m.build()
         exp = base_expected(bases[m.base])
-        withheld(exp, m.target)
+        if json.dumps(payload, sort_keys=True) != json.dumps(bases[m.base], sort_keys=True):
+            withheld(exp, m.target)      # the lie is written: its figure is withheld (the original answer stands otherwise)
         out.append({"id": f"escaped.{mid}", "category": "escaped_mutation",
                     "description": f"{m.category} lie ({m.invariant}) at {m.level}, first escaped at {info['first_seen']}",
                     "payload": payload, "expected": exp, "options": dict(oracle.DEFAULT_OPTIONS), "requires": info["needs"],
@@ -1039,6 +1059,7 @@ def pack() -> Dict[str, Any]:
                "patch": diff(bases[name], c["payload"]), "expected": c["expected"], "options": c["options"]}
         if "requires" in c:
             rec["requires"] = c["requires"]
+        rec["verdict"] = reference_verdict(c["payload"], c["options"])
         out.append(rec)
     ids = [c["id"] for c in out]
     assert len(set(ids)) == len(ids), "case ids are unique"

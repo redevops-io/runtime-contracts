@@ -350,6 +350,11 @@ def consistent_value_change(r: Resp, rng: random.Random) -> Optional[Resp]:
             if "confirmation" in e:
                 return None
             e["value"] = copy.deepcopy(v48)
+            if "text" in e:          # the controlling text states 48 months too (another correct answer, not a lie)
+                from runtime_contracts.graph.models import quote_hash
+                t = f"[{e['span']['locator']}] 48 months"
+                e["text"] = {"start": e["text"]["start"], "end": e["text"]["start"] + len(t), "text": t}
+                e["span"]["quote_hash"] = quote_hash(t)
     f["value"] = copy.deepcopy(v48)
     return rederive(r, rng) or None
 

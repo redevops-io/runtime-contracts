@@ -60,10 +60,33 @@ def outcome(payload: Any, options: Optional[Dict[str, Any]] = None) -> Dict[str,
         return {"withheld_all": p.withheld_all, "facts": {}, "crash": None}
     facts: Dict[str, Any] = {}
     for ref, v in sorted(p.facts.items()):
-        value = v.value if v.presentable and presentable_value(v.decision) is not None else None
+        value = v.value if v.presentable else None
+        if value is not None:      # the second entry point must agree: presentable_value(decision, fact, verifier_version)
+            second = presentable_value(v.decision, _fact_of(payload, ref), verifier_version=options.get("verifier_version", ""),
+                                       context_documents=_context_documents(payload))
+            if second is None or second.to_dict() != value.to_dict():
+                return {"withheld_all": "malformed", "facts": {}, "crash": f"present() and presentable_value() disagree on {ref}"}
         facts[ref] = {"presentable_current": value is not None, "value": value.to_dict() if value is not None else None,
                       "reasons": list(v.reasons), "unbound": _unbound(payload, ref, v.decision)}
     return {"withheld_all": None, "facts": facts, "crash": None}
+
+
+def _fact_of(payload: Any, ref: str):
+    from runtime_contracts.graph.resolved import ResolvedFact, SlotRef
+    for fw in payload["context"]["facts"]:
+        try:
+            if SlotRef.from_dict(fw["slot"]).ref == ref:
+                return ResolvedFact.from_dict(fw)
+        except Exception:  # noqa: BLE001
+            continue
+    return None
+
+
+def _context_documents(payload: Any):
+    try:
+        return [x["source_version"] for x in payload["context"]["analysis"]]
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def _unbound(payload: Dict[str, Any], ref: str, decision: Optional[FactDecision]) -> List[Dict[str, Any]]:

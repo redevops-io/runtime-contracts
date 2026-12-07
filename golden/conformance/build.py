@@ -12,9 +12,10 @@ import dataclasses
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from runtime_contracts.graph import Extractor, ExtractorKind
-from runtime_contracts.graph.analysis import DocumentAnalysis, FactAnalysis, HumanConfirmation, binding_of
+from runtime_contracts.graph.analysis import DocumentAnalysis, FactAnalysis, HumanConfirmation
 from runtime_contracts.graph.decision import CONTRACT_VERSION, DECISION_SCHEMA, ResolutionInputs, decide
-from runtime_contracts.graph.resolved import ResolvedContext, ResolvedFact, SlotRef, VerificationState
+from runtime_contracts.graph.resolved import (ResolvedContext, ResolvedFact, SlotRef, VerificationState,
+                                              binding_of_item)
 from runtime_contracts.graph.validate_resolved import RESPONSE_SCHEMA
 from runtime_contracts.graph.validate_resolved import response as _response
 
@@ -40,6 +41,7 @@ def analysed(f: ResolvedFact, *, fact_reasons: Sequence[Any] = (), doc_reasons: 
     """``f`` with an analysis of every evidence document (complete unless reasons are given for its content hash)."""
     doc_reasons = doc_reasons or {}
     counts = counts or {}
+    f = gf.bind(f)          # every item bound to its controlling text (EvidenceText, required in v2)
     keys = sorted({(e.source_id, e.source_version) for e in f.evidence})
     docs = [DocumentAnalysis(s, v, "", tuple(doc_reasons.get(v, ())), *counts.get(v, (0, 0))) for s, v in keys]
     return dataclasses.replace(f, analysis=FactAnalysis((*docs, *extra_docs), tuple(fact_reasons), verifier, at))
@@ -57,10 +59,10 @@ def confirmed(f: ResolvedFact, ref: str, *, documents: Optional[Sequence[str]] =
     shown (unless ``binding`` overrides it); the chain step of the same change carries the same record."""
     e = next(x for x in f.evidence if x.ref == ref)
     docs = tuple(documents) if documents is not None else tuple(sorted({x.source_version for x in f.evidence}))
-    b = binding or binding_of(slot_ref=f.slot.ref, value_key=e.value.value_key() if e.value is not None else None,
-                              locator=e.span.locator, quote_hash=e.span.quote_hash, content_hash=e.content_hash,
-                              extractor=MODEL, verifier_version=verifier, documents=docs)
-    c = HumanConfirmation(person, at, b, verifier, docs, "approvals:record-1")
+    b = binding or binding_of_item(f.slot.ref, dataclasses.replace(e, extractor=MODEL, verification=VerificationState.PROPOSED,
+                                                                  role=e.role.__class__("candidate"), status=e.status.__class__("unresolved")), verifier_version=verifier,
+                                   documents=docs)
+    c = HumanConfirmation(person, at, b, verifier, docs, "approvals:record-1", "approvals:signature-1")
     ev = tuple(dataclasses.replace(x, extractor=MODEL, verification=VerificationState.VERIFIED_HUMAN, confirmation=c)
                if x.ref == ref else x for x in f.evidence)
     chain = tuple(dataclasses.replace(s, verification=VerificationState.VERIFIED_HUMAN, confirmation=c)
