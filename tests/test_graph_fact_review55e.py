@@ -239,3 +239,42 @@ def test_property_rewriting_any_label_is_refused_or_presents_the_same_figure(nam
         assert got in (None, want), (where, key, field, value, got)
         n += 1
     assert n > 30
+
+
+# ============================================================================================== CE6: stray values
+def _ce6(role, kind, text="The Warranty Period is 48 months.", value="48 months", eff="2023-06-01"):
+    f = T.analysed(W0)
+    var = next(e for e in f.evidence if e.ref == gf.VAR_36)
+    v = parse_duration(value)
+    d = var.to_dict()
+    from runtime_contracts.graph.models import EvidenceSpan
+    from runtime_contracts.graph.resolved import EvidenceItem
+    d.update(ref=f"{gf.VARIATION}#9#a1", role=role.value, status="not_stated", kind=kind.value, value=v.to_dict(),
+             effective_from=eff, span={"locator": "lines-stray", "quote_hash": EvidenceSpan.of_quote("lines-stray", text).quote_hash},
+             text={"start": 900, "end": 900 + len(text), "text": text}, verification="verified_rule")
+    d.pop("superseded_by", None)
+    d["extractor"] = next(e for e in f.evidence if e.ref == gf.BASE_24).extractor.to_dict()
+    return dataclasses.replace(f, evidence=(*f.evidence, EvidenceItem.from_dict(d)))
+
+
+@pytest.mark.parametrize("role", [ER.REFERENCE, ER.CONDITION, ER.PRECEDENCE, ER.CONTEXT, ER.DEFINITION, ER.EFFECT])
+@pytest.mark.parametrize("kind", [EvidenceKind.CLAUSE, EvidenceKind.RESTATEMENT, EvidenceKind.DEFINITION])
+def test_CE6_a_later_disagreeing_statement_never_sits_beside_an_in_force_value(role, kind):
+    assert figure(lambda: _ce6(role, kind)) is None
+
+
+@pytest.mark.parametrize("kind", [EvidenceKind.CLAUSE, EvidenceKind.RESTATEMENT])
+def test_CE6_an_agreeing_restatement_is_not_withheld(kind):
+    assert figure(lambda: _ce6(ER.CONTEXT, kind, "The Warranty Period is 36 months.", "36 months")) == "36 months"
+
+
+@pytest.mark.parametrize("kind", [EvidenceKind.CLAUSE, EvidenceKind.RESTATEMENT, EvidenceKind.DEFINITION])
+def test_property_labels_of_a_statement_never_select(kind):
+    """The label-invariance property over clause, restatement and definition items: every role of a later statement either
+    is refused or presents the honest figure."""
+    for role in EvidenceRole:
+        for value, text in (("48 months", "The Warranty Period is 48 months."), ("36 months", "The Warranty Period is 36 months.")):
+            got = figure(lambda role=role, value=value, text=text: _ce6(role, kind, text, value))
+            assert got in (None, "36 months"), (kind, role, value, got)
+            if value == "48 months":
+                assert got is None, (kind, role)

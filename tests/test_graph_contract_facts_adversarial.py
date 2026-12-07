@@ -155,8 +155,8 @@ def test_B7_a_cross_scope_change_needs_established_membership():
 
 def test_B8_a_plain_passage_cannot_control_an_in_force_value():
     ctrl = next(e for e in F.evidence if e.role is EvidenceRole.CONTROLLING)
-    ev = tuple(e for e in F.evidence if e is not ctrl) + (dataclasses.replace(ctrl, kind=EvidenceKind.PASSAGE),)
-    with pytest.raises(ResolvedFactError):
+    with pytest.raises(ResolvedFactError):     # refused when the item is built (a passage never controls) or with the fact
+        ev = tuple(e for e in F.evidence if e is not ctrl) + (dataclasses.replace(ctrl, kind=EvidenceKind.PASSAGE),)
         dataclasses.replace(F, evidence=ev)
 
 

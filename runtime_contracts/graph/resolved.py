@@ -165,13 +165,23 @@ _DATE = re.compile(r"^([0-9]{4})-([0-9]{2})-([0-9]{2})$", re.ASCII)
 
 #: The roles each evidence kind may have (the role follows from the kind; S1-S6). A kind not listed has no restriction beyond
 #: the other rules.
+_STATEMENT_ROLES = frozenset({EvidenceRole.CONTROLLING, EvidenceRole.SUPERSEDED, EvidenceRole.CANDIDATE, EvidenceRole.SCHEDULED,
+                              EvidenceRole.CONTEXT, EvidenceRole.REFERENCE})
+_MEMBERSHIP_ROLES = frozenset({EvidenceRole.MEMBERSHIP})
 ROLES_OF_KIND: Mapping[EvidenceKind, FrozenSet[EvidenceRole]] = {
     EvidenceKind.CHANGE: frozenset({EvidenceRole.CONTROLLING, EvidenceRole.SUPERSEDED, EvidenceRole.CANDIDATE,
                                     EvidenceRole.SCHEDULED, EvidenceRole.CONTEXT}),
+    EvidenceKind.CLAUSE: _STATEMENT_ROLES,
+    EvidenceKind.RESTATEMENT: _STATEMENT_ROLES,
+    EvidenceKind.DEFINITION: _STATEMENT_ROLES | {EvidenceRole.DEFINITION},
+    EvidenceKind.PASSAGE: frozenset({EvidenceRole.CONTEXT, EvidenceRole.CANDIDATE}),
     EvidenceKind.CONDITION: frozenset({EvidenceRole.CONDITION}),
     EvidenceKind.SATISFACTION: frozenset({EvidenceRole.CONDITION}),
     EvidenceKind.EFFECT: frozenset({EvidenceRole.EFFECT}),
     EvidenceKind.PRECEDENCE_CLAUSE: frozenset({EvidenceRole.PRECEDENCE}),
+    EvidenceKind.RECITAL: _MEMBERSHIP_ROLES, EvidenceKind.HEADING: _MEMBERSHIP_ROLES,
+    EvidenceKind.CONTRACT_ID: _MEMBERSHIP_ROLES, EvidenceKind.HUMAN_CONFIRMATION: _MEMBERSHIP_ROLES,
+    EvidenceKind.REGISTER_LISTING: _MEMBERSHIP_ROLES,
 }
 
 #: Evidence kinds that can control a value. A passage, a register listing or a membership recital never does.
@@ -762,8 +772,8 @@ class EvidenceItem:
             raise ResolvedFactError("a scheduled item states the date it takes effect")
         if self.role is EvidenceRole.MEMBERSHIP and self.kind not in _MEMBERSHIP_KIND:
             raise ResolvedFactError(f"membership evidence is one of {sorted(k.value for k in _MEMBERSHIP_KIND)}")
-        allowed = ROLES_OF_KIND.get(self.kind)
-        if allowed is not None and self.role not in allowed:
+        allowed = ROLES_OF_KIND[self.kind]
+        if self.role not in allowed:
             # the role follows from the kind: a condition is never context, a change never a reference or an effect (S1-S6)
             raise ResolvedFactError(f"evidence {self.ref!r}: a {self.kind.value} item cannot have the role {self.role.value}")
         if self.value is not None and not raw_states_value(self.value):
@@ -1451,10 +1461,16 @@ class ResolvedFact:
                                             "not_stated; only controlling evidence is labelled current")
                 if e.role is EvidenceRole.SCHEDULED and not e.effective_from > self.as_of:
                     raise ResolvedFactError(f"scheduled evidence {e.ref!r} takes effect after as_of, or it is applied")
-                if (e.role in (EvidenceRole.CONTEXT, EvidenceRole.DEFINITION, EvidenceRole.EFFECT) and e.value is not None
-                        and not e.effective_from > self.as_of):
-                    raise ResolvedFactError(f"evidence {e.ref!r} states a value: it either controls (the same value), "
-                                            "is superseded, or is scheduled after as_of")
+                setref = any(st.op == "setref" for st in self.chain)
+                if e.role is EvidenceRole.REFERENCE and not setref:
+                    raise ResolvedFactError(f"evidence {e.ref!r} is a reference, and no setref change reads it")
+                if (e.value is not None and not e.effective_from > self.as_of
+                        and not (e.role is EvidenceRole.REFERENCE and setref)
+                        and not (self.value is not None and e.value.value_key() == self.value.value_key())):
+                    # CE6: a value of the slot that applies by as_of and is neither controlling nor replaced disagrees with the
+                    # in-force value, whatever its role or kind: the fact is conflicted or unresolved, never in force
+                    raise ResolvedFactError(f"evidence {e.ref!r} states another value that applies by as_of: it either controls "
+                                            "(the same value), is superseded, is the setref reference, or is scheduled after as_of")
             else:
                 if e.role is EvidenceRole.CANDIDATE and st not in (FactStatus.CONDITIONAL, FactStatus.CONFLICTED,
                                                                    FactStatus.UNRESOLVED):
