@@ -37,6 +37,26 @@ NO_ANALYSIS = "no_analysis"
 ALL_REASONS: FrozenSet[str] = frozenset((*CLASSES, *ANALYSIS_REASONS, *UNCERTAINTY_REASONS, NO_ANALYSIS))
 
 
+#: The consumer's check of a person's record, as a JSON token in a case's options (present()'s ``confirmation_verifier``):
+#: ``trust`` (the approvals layer accepts the record), ``refuse`` (returns False), ``truthy`` (returns 1, not True), ``raises``.
+#: Absent: no verifier at all. A figure resting on a record is presented only under ``trust``.
+CONFIRMATION_VERIFIERS = {
+    "trust": lambda c, binding: True,
+    "refuse": lambda c, binding: False,
+    "truthy": lambda c, binding: 1,
+    "raises": lambda c, binding: (_ for _ in ()).throw(RuntimeError("approvals layer unavailable")),
+}
+
+
+def present_options(options: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """``present()`` keyword arguments for a case's JSON options."""
+    opts = dict(options or DEFAULT_OPTIONS)
+    token = opts.pop("confirmation_verifier", None)
+    if token is not None:
+        opts["confirmation_verifier"] = CONFIRMATION_VERIFIERS[token]
+    return opts
+
+
 def _accepts(name: str) -> bool:
     try:
         return name in inspect.signature(present).parameters
@@ -48,7 +68,7 @@ def outcome(payload: Any, options: Optional[Dict[str, Any]] = None) -> Dict[str,
     """The outcome every consumer must reproduce for ``payload`` (a full answer, ``aos.resolution-response/v1``).
     ``options`` are the consumer's pins (``verifier_version``); a pin the validator cannot apply is reported as a crash, never
     ignored."""
-    options = dict(options or DEFAULT_OPTIONS)
+    options = present_options(options)
     unsupported = [k for k in options if not _accepts(k)]
     if unsupported:
         return {"withheld_all": "malformed", "facts": {}, "crash": f"present() takes no {unsupported}"}
@@ -63,7 +83,8 @@ def outcome(payload: Any, options: Optional[Dict[str, Any]] = None) -> Dict[str,
         value = v.value if v.presentable else None
         if value is not None:      # the second entry point must agree: presentable_value(decision, fact, verifier_version)
             second = presentable_value(v.decision, _fact_of(payload, ref), verifier_version=options.get("verifier_version", ""),
-                                       context_documents=_context_documents(payload))
+                                       context_documents=_context_documents(payload),
+                                       confirmation_verifier=options.get("confirmation_verifier"))
             if second is None or second.to_dict() != value.to_dict():
                 return {"withheld_all": "malformed", "facts": {}, "crash": f"present() and presentable_value() disagree on {ref}"}
         facts[ref] = {"presentable_current": value is not None, "value": value.to_dict() if value is not None else None,

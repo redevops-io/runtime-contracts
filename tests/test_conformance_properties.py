@@ -52,7 +52,7 @@ def valid_responses(draw):
 @given(valid_responses())
 def test_valid_answers_present_exactly_what_the_rule_allows(resp):
     want = fx.base_expected(resp)
-    out = oracle.outcome(resp)
+    out = oracle.outcome(resp, {**oracle.DEFAULT_OPTIONS, **fx._trust_if_confirmed(resp)})
     assert out["crash"] is None and out["withheld_all"] is None
     for ref, f in want["facts"].items():
         got = out["facts"][ref]
@@ -77,13 +77,13 @@ def test_a_mutated_answer_never_presents_a_figure_the_original_did_not(base, pla
     res = mutations.mutate(BASES[base], plan, seed)
     hypothesis.assume(res is not None)
     mutated, _ = res
-    assert mutations.check(BASES[base], mutated, plan) == []
+    assert mutations.check(BASES[base], mutated, plan, {**oracle.DEFAULT_OPTIONS, **fx._trust_if_confirmed(BASES[base])}) == []
 
 
 def test_the_semantically_valid_operator_is_the_only_exception():
     res = mutations.mutate(BASES["base"], ("consistent_value_change",), 1)
     assert res is not None
-    after = oracle.current(oracle.outcome(res[0]))
+    after = oracle.current(oracle.outcome(res[0], oracle.DEFAULT_OPTIONS))
     assert after[b.ref_of("in_force_later_effective")]["raw"] == "48 months"
     assert spec.violations(res[0], b.ref_of("in_force_later_effective")) == []
     assert [o.name for o in mutations.OPERATORS if o.semantic] == ["consistent_value_change"]

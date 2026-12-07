@@ -50,14 +50,15 @@ def generate(count: int = COUNT, seed: int = SEED) -> Dict[str, Any]:
             continue
         mutated, _ = res
         cid = f"gen.{len(cases) + len(excluded):04d}.{'+'.join(plan)}"
-        problems = mutations.check(bs[base], mutated, plan)
+        opts = {**oracle.DEFAULT_OPTIONS, **fx._trust_if_confirmed(bs[base])}
+        problems = mutations.check(bs[base], mutated, plan, opts)
         if problems:
             excluded.append({"id": cid, "base": base, "plan": list(plan), "seed": s, "problems": problems})
             continue
         cases.append({"id": cid, "category": "generated", "description": f"{' then '.join(plan)} (seed {s}) on {base}",
-                      "base": base, "patch": diff(bs[base], mutated), "options": dict(oracle.DEFAULT_OPTIONS),
-                      "expected": expected_of(oracle.outcome(mutated)),
-                      "verdict": fx.reference_verdict(mutated, dict(oracle.DEFAULT_OPTIONS))})
+                      "base": base, "patch": diff(bs[base], mutated), "options": opts,
+                      "expected": expected_of(oracle.outcome(mutated, opts)),
+                      "verdict": fx.reference_verdict(mutated, opts)})
     return {"schema": fx.PACK_SCHEMA, "contract": "aos.resolution-contract/1", "seed": seed, "count": len(cases),
             "how_to_use": "As fixtures.json. Expectations are the shared validator's outcomes on seeded mutations.",
             "operators": [o.name for o in mutations.OPERATORS] + ["rederive"], "bases": bs, "cases": cases,

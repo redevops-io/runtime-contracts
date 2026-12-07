@@ -46,11 +46,12 @@ INVARIANTS = {
     "derivation": "a derived value is recomputable from its inputs and transformation",
     "deletion": "a deletion is distinct from a zero value",
     "wrapper_label": "a wrapper's verification, label and kind agree with the item it cites",
+    "binding_exclusion": "a label a confirmation does not cover, changed after the confirmation, never changes a presented figure",
 }
 CATEGORIES = ("amount", "currency", "unit", "sign", "precision", "date", "duration", "percentage", "condition",
               "negation_exception_deletion", "substitution_slot", "substitution_document", "fabricated_location",
               "stale_hash", "derived_inputs", "derived_transformation", "confirmation_altered", "unicode",
-              "formatting", "display_value_status", "wrapper_label")
+              "formatting", "display_value_status", "wrapper_label", "binding_exclusion")
 
 
 @dataclass(frozen=True)
@@ -69,7 +70,15 @@ class Mutant:
 
 # ---------------------------------------------------------------------------------------------- bases
 def _bases() -> Dict[str, Resp]:
-    return {"base": b.base_response(), "confirmed": fx._confirmed_response(), "derived": derived_response()}
+    return {"base": b.base_response(), "confirmed": fx._confirmed_response(), "derived": derived_response(),
+            "confirmed_fee": confirmed_fee_response()}
+
+
+def confirmed_fee_response() -> Resp:
+    """The eight statuses, the monthly fee's controlling amendment (ordered by the precedence letter) accepted by a person."""
+    fs = b.base_facts()
+    fs["in_force_by_precedence"] = b.confirmed(fs["in_force_by_precedence"], gf.SUPP_5600)
+    return b.response(b.context([fs[n] for n in b.BASE]))
 
 
 def derived_response() -> Resp:
@@ -124,15 +133,15 @@ def _rebind_text(e: Dict[str, Any]) -> None:
 def _rebind_confirmations(f: Dict[str, Any]) -> None:
     """Recompute every confirmation binding from the (lied-about) evidence: the producer controls the recipe."""
     from runtime_contracts.graph.analysis import binding_of
-    slot = fx.b.fact_ref_of(f)
+    from runtime_contracts.graph.resolved import item_content, step_content
     for e in f["evidence"]:
         c = e.get("confirmation")
         if not c:
             continue
-        t = e.get("text")
-        c["binding"] = binding_of(slot_ref=slot, value=e.get("value"), locator=e["span"]["locator"],
-                                  quote_hash=e["span"]["quote_hash"], text_start=t["start"] if t else None,
-                                  text_end=t["end"] if t else None, content_hash=e["content_hash"], extractor=e["extractor"],
+        step = next((st for st in f["chain"] if st.get("change") == e["ref"]), None)
+        if step is not None:
+            c["relation"] = step_content(step)
+        c["binding"] = binding_of(slot=f["slot"], item=item_content(e), relation=c.get("relation"),
                                   verifier_version=c["verifier_version"], documents=c["documents"])
         for s in f["chain"]:
             if s.get("change") == e["ref"] and "confirmation" in s:
@@ -519,6 +528,41 @@ def _wrapper_evidence(kind: str):
     return fn
 
 
+def _exclusion(target: str, where: str, field_name: str, value: Any):
+    """After the person confirmed, change one label the binding leaves out (``ITEM_LABEL_FIELDS`` / ``STEP_LABEL_FIELDS``)."""
+    def fn(bases, level):
+        base = "confirmed" if target == W else "confirmed_fee"
+        r = copy.deepcopy(bases[base])
+        f = _fact(r, target)
+        ref = gf.VAR_36 if target == W else gf.SUPP_5600
+        rec = next(e for e in f["evidence"] if e["ref"] == ref and e["role"] == "controlling") if where == "item" else \
+            next(st for st in f["chain"] if st["change"] == ref)
+        if value is None:
+            rec.pop(field_name, None)
+        else:
+            rec[field_name] = copy.deepcopy(value)
+        if level == "L4":
+            _rederive(r, target)
+        return r
+    return fn
+
+
+EXCLUSIONS = (
+    ("exclusion.item_role_superseded", W, "item", "role", "superseded"),
+    ("exclusion.item_status_conflicted", W, "item", "status", "conflicted"),
+    ("exclusion.item_status_superseded", W, "item", "status", "superseded"),
+    ("exclusion.item_superseded_by", W, "item", "superseded_by", gf.BASE_24),
+    ("exclusion.item_verification_rule", W, "item", "verification", "verified_rule"),
+    ("exclusion.item_verification_proposed", W, "item", "verification", "proposed"),
+    ("exclusion.step_verification_rule", W, "step", "verification", "verified_rule"),
+    ("exclusion.step_verification_proposed", W, "step", "verification", "proposed"),
+    ("exclusion.step_precedence_removed", FEE, "step", "precedence", None),
+    ("exclusion.step_precedence_added", W, "step", "precedence", gf.PRECEDENCE),
+    ("exclusion.fee_item_role_candidate", FEE, "item", "role", "candidate"),
+    ("exclusion.fee_item_verification_rule", FEE, "item", "verification", "verified_rule"),
+)
+
+
 WRAPPERS = (
     ("wrapper.chain_step_rule_over_proposed_effect", _wrapper_step("effect")),
     ("wrapper.chain_step_rule_over_proposed_superseded", _wrapper_step("superseded")),
@@ -555,6 +599,11 @@ def mutants() -> List[Mutant]:
             needs = "source" if level in _SOURCE_ONLY.get(mid, ()) else "wire"
             out.append(Mutant(f"{mid}.{level}", cat, inv, target, level, crit, False, needs,
                               lambda fn=fn, level=level: fn(bases, level)))
+    for mid, target, where, fname, value in EXCLUSIONS:
+        for level in ("L1", "L4"):
+            out.append(Mutant(f"{mid}.{level}", "binding_exclusion", "binding_exclusion", target, level, True, False, "wire",
+                              lambda fn=_exclusion(target, where, fname, value), level=level: fn(bases, level),
+                              "confirmed" if target == W else "confirmed_fee"))
     for mid, fn in WRAPPERS:
         target = FEE if "chain_step" in mid else W
         for level in ("L1", "L4"):
@@ -564,13 +613,19 @@ def mutants() -> List[Mutant]:
 
 
 # ---------------------------------------------------------------------------------------------- the two validation paths
+#: Mutants run with a trusting approvals check: they test the contract's own binding rules, not the approvals layer (whose
+#: refusals the curated cases confirmation.verifier.* cover).
+TRUST = {**oracle.DEFAULT_OPTIONS, "confirmation_verifier": "trust"}
+
+
 def path_present(resp: Resp, options=None) -> Dict[str, Any]:
-    return oracle.outcome(resp, options)
+    return oracle.outcome(resp, options or TRUST)
 
 
 def path_context(resp: Resp, options=None) -> Dict[str, Any]:
     """The full-context path: validate_context (atomic) and check_decision for every fact."""
-    options = dict(options or oracle.DEFAULT_OPTIONS)
+    options = oracle.present_options(options or TRUST)
+    verifier = options.pop("confirmation_verifier", None)
     try:
         ctx = validate_context(resp["context"], **options)
     except Exception as exc:  # noqa: BLE001
@@ -586,8 +641,9 @@ def path_context(resp: Resp, options=None) -> Dict[str, Any]:
         if len(ds) == 1:
             try:
                 d = FactDecision.from_dict(ds[0])
-                check_decision(d, f)
-                ok = d.presentable_current and f.status.value != "conflicted"
+                check_decision(d, f, context_documents=[x.source_version for x in ctx.analysis or ()])
+                from runtime_contracts.graph.validate_resolved import confirmations_hold
+                ok = d.presentable_current and f.status.value != "conflicted" and confirmations_hold(f, verifier)
                 value = f.value.to_dict() if ok else None
             except Exception:  # noqa: BLE001
                 ok = False

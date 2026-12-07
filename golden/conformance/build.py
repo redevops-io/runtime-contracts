@@ -15,7 +15,7 @@ from runtime_contracts.graph import Extractor, ExtractorKind
 from runtime_contracts.graph.analysis import DocumentAnalysis, FactAnalysis, HumanConfirmation
 from runtime_contracts.graph.decision import CONTRACT_VERSION, DECISION_SCHEMA, ResolutionInputs, decide
 from runtime_contracts.graph.resolved import (ResolvedContext, ResolvedFact, SlotRef, VerificationState,
-                                              binding_of_item)
+                                              binding_of_item, step_content)
 from runtime_contracts.graph.validate_resolved import RESPONSE_SCHEMA
 from runtime_contracts.graph.validate_resolved import response as _response
 
@@ -50,20 +50,24 @@ def _offset(sha: str, text: str) -> int:
 
 
 def bind(f: ResolvedFact) -> ResolvedFact:
-    """``f`` with every evidence item bound to its controlling text (as ``golden.graph_facts.bind``), each text at its own
-    offset of its document, so the stored documents (:func:`documents`) are consistent with every item."""
+    """``f`` with every evidence item bound to its controlling text (as ``golden.graph_facts.bind``: digit-free locators,
+    deletion wording on a deleting item, figures stripped from gaps), each text at its own offset of its document, so the
+    stored documents (:func:`documents`) are consistent with every item."""
     from runtime_contracts.graph.models import EvidenceSpan
-    from runtime_contracts.graph.resolved import EvidenceText
+    from runtime_contracts.graph.resolved import EvidenceText, strip_figures
     out = []
     for e in f.evidence:
         if e.text is not None:
             out.append(e)
             continue
+        loc = "lines-" + gf.letters(e.span.locator)
         text = f"[{e.span.locator}] " + (e.value.raw if e.value is not None else e.ref)
+        if f.status.value == "deleted" and e.role.value == "controlling":
+            text += " is deleted"
         start = _offset(e.source_version, text)
-        out.append(dataclasses.replace(e, span=EvidenceSpan.of_quote(e.span.locator, text),
+        out.append(dataclasses.replace(e, span=EvidenceSpan.of_quote(loc, text),
                                        text=EvidenceText(start, start + len(text), text)))
-    return dataclasses.replace(f, evidence=tuple(out))
+    return dataclasses.replace(f, evidence=tuple(out), gaps=tuple(strip_figures(g) for g in f.gaps))
 
 
 def documents() -> Dict[str, str]:
@@ -102,10 +106,11 @@ def confirmed(f: ResolvedFact, ref: str, *, documents: Optional[Sequence[str]] =
     shown (unless ``binding`` overrides it); the chain step of the same change carries the same record."""
     e = next(x for x in f.evidence if x.ref == ref)
     docs = tuple(documents) if documents is not None else tuple(sorted({x.source_version for x in f.evidence}))
-    b = binding or binding_of_item(f.slot.ref, dataclasses.replace(e, extractor=MODEL, verification=VerificationState.PROPOSED,
-                                                                  role=e.role.__class__("candidate"), status=e.status.__class__("unresolved")), verifier_version=verifier,
-                                   documents=docs)
-    c = HumanConfirmation(person, at, b, verifier, docs, "approvals:record-1", "approvals:signature-1")
+    step = next((st for st in f.chain if st.change == ref), None)
+    rel = step_content(step) if step is not None else None
+    b = binding or binding_of_item(f.slot, {**e.to_dict(), "extractor": MODEL.to_dict()}, relation=rel,
+                                   verifier_version=verifier, documents=docs)
+    c = HumanConfirmation(person, at, b, verifier, docs, "approvals:record-alpha", "approvals:signature-alpha", rel)
     ev = tuple(dataclasses.replace(x, extractor=MODEL, verification=VerificationState.VERIFIED_HUMAN, confirmation=c)
                if x.ref == ref else x for x in f.evidence)
     chain = tuple(dataclasses.replace(s, verification=VerificationState.VERIFIED_HUMAN, confirmation=c)

@@ -388,10 +388,10 @@ def mutate(resp: Resp, names: Sequence[str], seed: int) -> Optional[Tuple[Resp, 
     return out, tuple(names)
 
 
-def check(original: Resp, mutated: Resp, names: Sequence[str]) -> List[str]:
+def check(original: Resp, mutated: Resp, names: Sequence[str], options: Optional[Dict[str, Any]] = None) -> List[str]:
     """Violations of the invariant (empty when the mutated answer is handled safely)."""
     semantic = any(BY_NAME[n].semantic for n in names if n in BY_NAME)
-    o, m = oracle.outcome(original), oracle.outcome(mutated)
+    o, m = oracle.outcome(original, options), oracle.outcome(mutated, options)
     problems: List[str] = []
     if m.get("crash"):
         problems.append(f"crash: {m['crash']}")

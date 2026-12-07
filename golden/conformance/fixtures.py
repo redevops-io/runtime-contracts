@@ -115,6 +115,17 @@ def facts_citing(resp: Dict[str, Any], sha: str) -> List[str]:
     return [b.fact_ref_of(f) for f in resp["context"]["facts"] if any(e["source_version"] == sha for e in f["evidence"])]
 
 
+def _trust_if_confirmed(payload: Any) -> Dict[str, Any]:
+    """A case whose answer carries a person's record runs with a trusting approvals check, so the record's own binding rules
+    decide; the cases ``confirmation.verifier.*`` cover a missing, refusing, truthy and raising check."""
+    try:
+        if any("confirmation" in e for f in payload["context"]["facts"] for e in f["evidence"]):
+            return {"confirmation_verifier": "trust"}
+    except Exception:  # noqa: BLE001
+        pass
+    return {}
+
+
 # ---------------------------------------------------------------------------------------------- cases
 Case = Dict[str, Any]
 CASES: List[Callable[[], Case]] = []
@@ -128,7 +139,7 @@ def case(category: str, cid: str, description: str):
             resp = b.base_response()
             out = fn(resp)
             payload, expected = out if isinstance(out, tuple) else (resp, out)
-            options = {**oracle.DEFAULT_OPTIONS, **expected.pop("options", {})}
+            options = {**oracle.DEFAULT_OPTIONS, **_trust_if_confirmed(payload), **expected.pop("options", {})}
             return {"id": cid, "category": category, "description": description, "payload": payload, "expected": expected,
                     "options": options}
         make.__name__ = cid
@@ -182,6 +193,17 @@ def _(r):
     reversion(composed)
     assert composed["resolution_version"] == d["resolution_version"]
     return base_expected(r)
+
+
+for _token, _why in ((None, "no approvals check is configured"), ("refuse", "the approvals check returns False"),
+                     ("truthy", "the approvals check returns 1, not True"), ("raises", "the approvals check raises")):
+    def _verifier_case(r, _token=_token):
+        resp = _confirmed_response()
+        exp = withheld(base_expected(resp), W, "confirmation_mismatch")
+        exp["options"] = {"confirmation_verifier": _token} if _token else {"confirmation_verifier": None}
+        return resp, exp
+    case("confirmation_stale", f"confirmation.verifier.{_token or 'missing'}",
+         f"a person-confirmed figure is withheld when {_why}")(_verifier_case)
 
 
 # ---- missing and malformed analysis
@@ -350,13 +372,15 @@ def _(r):
 @case("confirmation_wrong_fact", "conf.binding_of_other_slot",
       "a confirmation bound to the monthly fee slot attached to the warranty change")
 def _(r):
-    from runtime_contracts.graph.resolved import EvidenceItem, binding_of_item
+    from runtime_contracts.graph.analysis import binding_of
+    from runtime_contracts.graph.resolved import item_content
     resp = _confirmed_response()
     f = fact(resp, W)
+    fee_slot = fact(resp, FEE)["slot"]
     e = next(x for x in f["evidence"] if x["ref"] == gf.VAR_36)
     c = e["confirmation"]
-    c["binding"] = binding_of_item(FEE, EvidenceItem.from_dict(e), verifier_version=c["verifier_version"],
-                                   documents=c["documents"])
+    c["binding"] = binding_of(slot=fee_slot, item=item_content(e), relation=c.get("relation"),
+                              verifier_version=c["verifier_version"], documents=c["documents"])
     for s in f["chain"]:
         if "confirmation" in s:
             s["confirmation"]["binding"] = c["binding"]
@@ -1014,7 +1038,7 @@ def reference_verdict(payload: Any, options: Dict[str, Any]) -> Dict[str, Any]:
     attaches it; ``expected`` stays the rule."""
     from runtime_contracts.graph.validate_resolved import present
     try:
-        p = present(payload, **options)
+        p = present(payload, **oracle.present_options(options))
     except Exception:  # noqa: BLE001
         return {"withheld_all": "malformed", "facts": {}}
     if p.withheld_all is not None:
@@ -1040,7 +1064,8 @@ def escaped_cases() -> List[Case]:
             withheld(exp, m.target)      # the lie is written: its figure is withheld (the original answer stands otherwise)
         out.append({"id": f"escaped.{mid}", "category": "escaped_mutation",
                     "description": f"{m.category} lie ({m.invariant}) at {m.level}, first escaped at {info['first_seen']}",
-                    "payload": payload, "expected": exp, "options": dict(oracle.DEFAULT_OPTIONS), "requires": info["needs"],
+                    "payload": payload, "expected": exp,
+                    "options": {**oracle.DEFAULT_OPTIONS, **_trust_if_confirmed(payload)}, "requires": info["needs"],
                     "base_name": m.base})
     return out
 
