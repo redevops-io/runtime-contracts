@@ -297,6 +297,9 @@ def text_mutants(Mutant: Any) -> List[Any]:
             return b.response(b.context([g]))
         # a negated revocation revokes nothing: its honest figure is the unrevoked one, so the original compared with is
         # the honest answer only for the other operators (classified by allowed figures in text_sweep itself)
-        out.append(Mutant(mid, "lifecycle_text", "lifecycle", L.REF, "L4", True, False, "wire", build,
+        escaped = mid in {m for m, _n, _r, _g in t["escapes"]}
+        # a negated revocation that text_sweep did not count as an escape presents the unrevoked (honest) figure: equivalent
+        equivalent = mid.startswith("lifecycle_text.negate.") and not escaped
+        out.append(Mutant(mid, "lifecycle_text", "lifecycle", L.REF, "L4", not equivalent, equivalent, "wire", build,
                           f"lifecycle_relabel_{name}"))
     return out
