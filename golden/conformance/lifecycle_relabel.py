@@ -16,6 +16,7 @@ permanent mutant and adds a deterministic sample of the killed candidates to the
 from __future__ import annotations
 
 import collections
+import copy
 import dataclasses
 import functools
 import itertools
@@ -186,12 +187,25 @@ def sweep() -> Dict[str, Any]:
 
 def mutants(bases: Dict[str, Dict[str, Any]], Mutant: Any) -> List[Any]:
     """Every escape as a mutant, and a deterministic sample of the killed candidates."""
+    from . import semantic
     s = sweep()
     rng = random.Random(77)
     sample = rng.sample(s["killed"], min(SAMPLE, len(s["killed"])))
+    built = {m: (n, g) for m, n, g in s["killed"]}
+    built.update({m: (n, g) for m, n, _r, g in s["escapes"]})
+    chosen = [(m, n, g) for m, n, _r, g in s["escapes"]] + sample
+    have = {m for m, _n, _g in chosen}
+    # every candidate that ever escaped stays a mutant: built again if the sweep still builds it, else the contract now refuses
+    # to build it at all (the honest answer stands)
+    for mid in semantic.escaped():
+        if mid.startswith("lifecycle_relabel.") and mid not in have:
+            name = mid.split(".", 2)[1]
+            chosen.append((mid, name, built[mid][1] if mid in built else None))
     out = []
-    for mid, name, g in [(m, n, g) for m, n, _r, g in s["escapes"]] + sample:
-        def build(g=g):
+    for mid, name, g in chosen:
+        def build(g=g, name=name):
+            if g is None:
+                return copy.deepcopy(honest_bases()[f"lifecycle_relabel_{name}"])
             return b.response(b.context([g]))
         out.append(Mutant(mid, "lifecycle_relabel", "lifecycle", L.REF, "L4", True, False, "wire", build,
                           f"lifecycle_relabel_{name}"))
