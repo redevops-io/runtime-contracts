@@ -35,13 +35,56 @@ BASE = ("in_force_later_effective", "in_force_by_precedence", "deleted", "condit
 PRESENTABLE = ("in_force_later_effective", "in_force_by_precedence", "deleted")
 
 
+#: The synthetic stored documents: content hash -> {offset: text}. Every controlling text the builders write is recorded at its
+#: own offset, so one stored document per content hash holds all of them (``documents()``), and a source verifier can check that
+#: each item's text really is at its offsets in its document.
+_PLACED: Dict[str, Dict[str, int]] = {}
+_DOC_LEN = 200_000
+
+
+def _offset(sha: str, text: str) -> int:
+    placed = _PLACED.setdefault(sha, {})
+    if text not in placed:
+        placed[text] = 100 + sum(len(t) + 2 for t in placed)
+    return placed[text]
+
+
+def bind(f: ResolvedFact) -> ResolvedFact:
+    """``f`` with every evidence item bound to its controlling text (as ``golden.graph_facts.bind``), each text at its own
+    offset of its document, so the stored documents (:func:`documents`) are consistent with every item."""
+    from runtime_contracts.graph.models import EvidenceSpan
+    from runtime_contracts.graph.resolved import EvidenceText
+    out = []
+    for e in f.evidence:
+        if e.text is not None:
+            out.append(e)
+            continue
+        text = f"[{e.span.locator}] " + (e.value.raw if e.value is not None else e.ref)
+        start = _offset(e.source_version, text)
+        out.append(dataclasses.replace(e, span=EvidenceSpan.of_quote(e.span.locator, text),
+                                       text=EvidenceText(start, start + len(text), text)))
+    return dataclasses.replace(f, evidence=tuple(out))
+
+
+def documents() -> Dict[str, str]:
+    """The stored text of every synthetic document (content hash -> text): each controlling text at its offset, blanks
+    elsewhere. Build every base first (the offsets are assigned as texts are bound)."""
+    out = {}
+    for sha, placed in sorted(_PLACED.items()):
+        buf = [" "] * max(start + len(t) for t, start in placed.items())
+        for t, start in placed.items():
+            buf[start:start + len(t)] = list(t)
+        out[sha] = "".join(buf)
+    return out
+
+
 def analysed(f: ResolvedFact, *, fact_reasons: Sequence[Any] = (), doc_reasons: Optional[Dict[str, Sequence[Any]]] = None,
              counts: Optional[Dict[str, Tuple[int, int]]] = None, extra_docs: Iterable[DocumentAnalysis] = (),
              verifier: str = VERIFIER, at: str = ANALYSED_AT) -> ResolvedFact:
     """``f`` with an analysis of every evidence document (complete unless reasons are given for its content hash)."""
     doc_reasons = doc_reasons or {}
     counts = counts or {}
-    f = gf.bind(f)          # every item bound to its controlling text (EvidenceText, required in v2)
+    f = bind(f)             # every item bound to its controlling text (EvidenceText, required in v2)
     keys = sorted({(e.source_id, e.source_version) for e in f.evidence})
     docs = [DocumentAnalysis(s, v, "", tuple(doc_reasons.get(v, ())), *counts.get(v, (0, 0))) for s, v in keys]
     return dataclasses.replace(f, analysis=FactAnalysis((*docs, *extra_docs), tuple(fact_reasons), verifier, at))

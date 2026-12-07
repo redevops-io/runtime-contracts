@@ -147,8 +147,8 @@
         },
         "status": "conditional",
         "text": {
-         "end": 117,
-         "start": 100,
+         "end": 345,
+         "start": 328,
          "text": "[14.2#a1] 60 days"
         },
         "value": {
@@ -182,8 +182,8 @@
         },
         "status": "conditional",
         "text": {
-         "end": 116,
-         "start": 100,
+         "end": 276,
+         "start": 260,
          "text": "[2#c1#e] 45 days"
         },
         "value": {
@@ -217,8 +217,8 @@
         },
         "status": "conditional",
         "text": {
-         "end": 114,
-         "start": 100,
+         "end": 292,
+         "start": 278,
          "text": "[3#c1] 15 days"
         },
         "value": {
@@ -252,8 +252,8 @@
         },
         "status": "conditional",
         "text": {
-         "end": 212,
-         "start": 100,
+         "end": 406,
+         "start": 294,
          "text": "[k1] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#k1"
         },
         "verification": "verified_rule"
@@ -354,8 +354,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 247,
-         "start": 100,
+         "end": 571,
+         "start": 424,
          "text": "[11#passage] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#11#passage"
         },
         "verification": "verified_rule"
@@ -461,8 +461,8 @@
         "status": "superseded",
         "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#6#c1",
         "text": {
-         "end": 123,
-         "start": 100,
+         "end": 422,
+         "start": 399,
          "text": "[8.3#a1] 1.5% per month"
         },
         "value": {
@@ -499,8 +499,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 143,
-         "start": 100,
+         "end": 585,
+         "start": 542,
          "text": "[6#c1] the statutory rate from time to time"
         },
         "value": {
@@ -687,8 +687,8 @@
         "status": "superseded",
         "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
         "text": {
-         "end": 118,
-         "start": 100,
+         "end": 277,
+         "start": 259,
          "text": "[3.1#a1] USD 9,000"
         },
         "value": {
@@ -725,8 +725,8 @@
         "status": "superseded",
         "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
         "text": {
-         "end": 121,
-         "start": 100,
+         "end": 300,
+         "start": 279,
          "text": "[co1-1#c1] USD 13,600"
         },
         "value": {
@@ -762,8 +762,8 @@
         "status": "superseded",
         "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
         "text": {
-         "end": 124,
-         "start": 100,
+         "end": 326,
+         "start": 302,
          "text": "[order-form#a1] 9000 USD"
         },
         "value": {
@@ -798,8 +798,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 237,
-         "start": 100,
+         "end": 257,
+         "start": 120,
          "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
         },
         "verification": "verified_rule"
@@ -857,8 +857,8 @@
         },
         "status": "in_force",
         "text": {
-         "end": 116,
-         "start": 100,
+         "end": 258,
+         "start": 242,
          "text": "[2#c1] USD 5,600"
         },
         "value": {
@@ -893,8 +893,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 222,
-         "start": 100,
+         "end": 240,
+         "start": 118,
          "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
         },
         "verification": "verified_rule"
@@ -1005,8 +1005,8 @@
         },
         "status": "unresolved",
         "text": {
-         "end": 116,
-         "start": 100,
+         "end": 363,
+         "start": 347,
          "text": "[9.1#a1] 90 days"
         },
         "value": {
@@ -1040,8 +1040,8 @@
         },
         "status": "unresolved",
         "text": {
-         "end": 114,
-         "start": 100,
+         "end": 422,
+         "start": 408,
          "text": "[4#c1] 30 days"
         },
         "value": {
@@ -1209,8 +1209,8 @@
         "status": "superseded",
         "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#5#c1",
         "text": {
-         "end": 111,
-         "start": 100,
+         "end": 376,
+         "start": 365,
          "text": "[7.4#a1] 5%"
         },
         "value": {
@@ -1243,8 +1243,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 237,
-         "start": 100,
+         "end": 257,
+         "start": 120,
          "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
         },
         "verification": "verified_rule"
@@ -1273,8 +1273,8 @@
         },
         "status": "deleted",
         "text": {
-         "end": 216,
-         "start": 100,
+         "end": 540,
+         "start": 424,
          "text": "[5#c1] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#5#c1"
         },
         "verification": "verified_rule"
@@ -1302,8 +1302,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 222,
-         "start": 100,
+         "end": 240,
+         "start": 118,
          "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
         },
         "verification": "verified_rule"
@@ -1405,8 +1405,8 @@
         },
         "status": "incomplete",
         "text": {
-         "end": 119,
-         "start": 100,
+         "end": 397,
+         "start": 378,
          "text": "[4.2#a1] 3 per cent"
         },
         "value": {
@@ -1611,8 +1611,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 237,
-         "start": 100,
+         "end": 257,
+         "start": 120,
          "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
         },
         "verification": "verified_rule"
@@ -1676,8 +1676,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 222,
-         "start": 100,
+         "end": 240,
+         "start": 118,
          "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
         },
         "verification": "verified_rule"
@@ -2547,8 +2547,8 @@
         },
         "status": "conditional",
         "text": {
-         "end": 117,
-         "start": 100,
+         "end": 345,
+         "start": 328,
          "text": "[14.2#a1] 60 days"
         },
         "value": {
@@ -2582,8 +2582,8 @@
         },
         "status": "conditional",
         "text": {
-         "end": 116,
-         "start": 100,
+         "end": 276,
+         "start": 260,
          "text": "[2#c1#e] 45 days"
         },
         "value": {
@@ -2617,8 +2617,8 @@
         },
         "status": "conditional",
         "text": {
-         "end": 114,
-         "start": 100,
+         "end": 292,
+         "start": 278,
          "text": "[3#c1] 15 days"
         },
         "value": {
@@ -2652,8 +2652,8 @@
         },
         "status": "conditional",
         "text": {
-         "end": 212,
-         "start": 100,
+         "end": 406,
+         "start": 294,
          "text": "[k1] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#k1"
         },
         "verification": "verified_rule"
@@ -2754,8 +2754,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 247,
-         "start": 100,
+         "end": 571,
+         "start": 424,
          "text": "[11#passage] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#11#passage"
         },
         "verification": "verified_rule"
@@ -2861,8 +2861,8 @@
         "status": "superseded",
         "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#6#c1",
         "text": {
-         "end": 123,
-         "start": 100,
+         "end": 422,
+         "start": 399,
          "text": "[8.3#a1] 1.5% per month"
         },
         "value": {
@@ -2899,8 +2899,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 143,
-         "start": 100,
+         "end": 585,
+         "start": 542,
          "text": "[6#c1] the statutory rate from time to time"
         },
         "value": {
@@ -3087,8 +3087,8 @@
         "status": "superseded",
         "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
         "text": {
-         "end": 118,
-         "start": 100,
+         "end": 277,
+         "start": 259,
          "text": "[3.1#a1] USD 9,000"
         },
         "value": {
@@ -3125,8 +3125,8 @@
         "status": "superseded",
         "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
         "text": {
-         "end": 121,
-         "start": 100,
+         "end": 300,
+         "start": 279,
          "text": "[co1-1#c1] USD 13,600"
         },
         "value": {
@@ -3162,8 +3162,8 @@
         "status": "superseded",
         "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
         "text": {
-         "end": 124,
-         "start": 100,
+         "end": 326,
+         "start": 302,
          "text": "[order-form#a1] 9000 USD"
         },
         "value": {
@@ -3198,8 +3198,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 237,
-         "start": 100,
+         "end": 257,
+         "start": 120,
          "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
         },
         "verification": "verified_rule"
@@ -3257,8 +3257,8 @@
         },
         "status": "in_force",
         "text": {
-         "end": 116,
-         "start": 100,
+         "end": 258,
+         "start": 242,
          "text": "[2#c1] USD 5,600"
         },
         "value": {
@@ -3293,8 +3293,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 222,
-         "start": 100,
+         "end": 240,
+         "start": 118,
          "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
         },
         "verification": "verified_rule"
@@ -3405,8 +3405,8 @@
         },
         "status": "unresolved",
         "text": {
-         "end": 116,
-         "start": 100,
+         "end": 363,
+         "start": 347,
          "text": "[9.1#a1] 90 days"
         },
         "value": {
@@ -3440,8 +3440,8 @@
         },
         "status": "unresolved",
         "text": {
-         "end": 114,
-         "start": 100,
+         "end": 422,
+         "start": 408,
          "text": "[4#c1] 30 days"
         },
         "value": {
@@ -3609,8 +3609,8 @@
         "status": "superseded",
         "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#5#c1",
         "text": {
-         "end": 111,
-         "start": 100,
+         "end": 376,
+         "start": 365,
          "text": "[7.4#a1] 5%"
         },
         "value": {
@@ -3643,8 +3643,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 237,
-         "start": 100,
+         "end": 257,
+         "start": 120,
          "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
         },
         "verification": "verified_rule"
@@ -3673,8 +3673,8 @@
         },
         "status": "deleted",
         "text": {
-         "end": 216,
-         "start": 100,
+         "end": 540,
+         "start": 424,
          "text": "[5#c1] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#5#c1"
         },
         "verification": "verified_rule"
@@ -3702,8 +3702,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 222,
-         "start": 100,
+         "end": 240,
+         "start": 118,
          "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
         },
         "verification": "verified_rule"
@@ -3805,8 +3805,8 @@
         },
         "status": "incomplete",
         "text": {
-         "end": 119,
-         "start": 100,
+         "end": 397,
+         "start": 378,
          "text": "[4.2#a1] 3 per cent"
         },
         "value": {
@@ -4024,8 +4024,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 237,
-         "start": 100,
+         "end": 257,
+         "start": 120,
          "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
         },
         "verification": "verified_rule"
@@ -4102,8 +4102,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 222,
-         "start": 100,
+         "end": 240,
+         "start": 118,
          "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
         },
         "verification": "verified_rule"
@@ -4983,8 +4983,8 @@
         },
         "status": "conditional",
         "text": {
-         "end": 117,
-         "start": 100,
+         "end": 345,
+         "start": 328,
          "text": "[14.2#a1] 60 days"
         },
         "value": {
@@ -5018,8 +5018,8 @@
         },
         "status": "conditional",
         "text": {
-         "end": 116,
-         "start": 100,
+         "end": 276,
+         "start": 260,
          "text": "[2#c1#e] 45 days"
         },
         "value": {
@@ -5053,8 +5053,8 @@
         },
         "status": "conditional",
         "text": {
-         "end": 114,
-         "start": 100,
+         "end": 292,
+         "start": 278,
          "text": "[3#c1] 15 days"
         },
         "value": {
@@ -5088,8 +5088,8 @@
         },
         "status": "conditional",
         "text": {
-         "end": 212,
-         "start": 100,
+         "end": 406,
+         "start": 294,
          "text": "[k1] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#k1"
         },
         "verification": "verified_rule"
@@ -5190,8 +5190,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 247,
-         "start": 100,
+         "end": 571,
+         "start": 424,
          "text": "[11#passage] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#11#passage"
         },
         "verification": "verified_rule"
@@ -5366,8 +5366,8 @@
         "status": "superseded",
         "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#7#c1",
         "text": {
-         "end": 118,
-         "start": 100,
+         "end": 591,
+         "start": 573,
          "text": "[3.4#a1] USD 9,000"
         },
         "value": {
@@ -5402,8 +5402,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 237,
-         "start": 100,
+         "end": 257,
+         "start": 120,
          "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
         },
         "verification": "verified_rule"
@@ -5432,8 +5432,8 @@
         },
         "status": "in_force",
         "text": {
-         "end": 110,
-         "start": 100,
+         "end": 597,
+         "start": 587,
          "text": "[7#c1] 10%"
         },
         "value": {
@@ -5466,8 +5466,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 222,
-         "start": 100,
+         "end": 240,
+         "start": 118,
          "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
         },
         "verification": "verified_rule"
@@ -5580,8 +5580,8 @@
         "status": "superseded",
         "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#6#c1",
         "text": {
-         "end": 123,
-         "start": 100,
+         "end": 422,
+         "start": 399,
          "text": "[8.3#a1] 1.5% per month"
         },
         "value": {
@@ -5618,8 +5618,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 143,
-         "start": 100,
+         "end": 585,
+         "start": 542,
          "text": "[6#c1] the statutory rate from time to time"
         },
         "value": {
@@ -5806,8 +5806,8 @@
         "status": "superseded",
         "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
         "text": {
-         "end": 118,
-         "start": 100,
+         "end": 277,
+         "start": 259,
          "text": "[3.1#a1] USD 9,000"
         },
         "value": {
@@ -5844,8 +5844,8 @@
         "status": "superseded",
         "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
         "text": {
-         "end": 121,
-         "start": 100,
+         "end": 300,
+         "start": 279,
          "text": "[co1-1#c1] USD 13,600"
         },
         "value": {
@@ -5881,8 +5881,8 @@
         "status": "superseded",
         "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
         "text": {
-         "end": 124,
-         "start": 100,
+         "end": 326,
+         "start": 302,
          "text": "[order-form#a1] 9000 USD"
         },
         "value": {
@@ -5917,8 +5917,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 237,
-         "start": 100,
+         "end": 257,
+         "start": 120,
          "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
         },
         "verification": "verified_rule"
@@ -5976,8 +5976,8 @@
         },
         "status": "in_force",
         "text": {
-         "end": 116,
-         "start": 100,
+         "end": 258,
+         "start": 242,
          "text": "[2#c1] USD 5,600"
         },
         "value": {
@@ -6012,8 +6012,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 222,
-         "start": 100,
+         "end": 240,
+         "start": 118,
          "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
         },
         "verification": "verified_rule"
@@ -6124,8 +6124,8 @@
         },
         "status": "unresolved",
         "text": {
-         "end": 116,
-         "start": 100,
+         "end": 363,
+         "start": 347,
          "text": "[9.1#a1] 90 days"
         },
         "value": {
@@ -6159,8 +6159,8 @@
         },
         "status": "unresolved",
         "text": {
-         "end": 114,
-         "start": 100,
+         "end": 422,
+         "start": 408,
          "text": "[4#c1] 30 days"
         },
         "value": {
@@ -6328,8 +6328,8 @@
         "status": "superseded",
         "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#5#c1",
         "text": {
-         "end": 111,
-         "start": 100,
+         "end": 376,
+         "start": 365,
          "text": "[7.4#a1] 5%"
         },
         "value": {
@@ -6362,8 +6362,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 237,
-         "start": 100,
+         "end": 257,
+         "start": 120,
          "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
         },
         "verification": "verified_rule"
@@ -6392,8 +6392,8 @@
         },
         "status": "deleted",
         "text": {
-         "end": 216,
-         "start": 100,
+         "end": 540,
+         "start": 424,
          "text": "[5#c1] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#5#c1"
         },
         "verification": "verified_rule"
@@ -6421,8 +6421,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 222,
-         "start": 100,
+         "end": 240,
+         "start": 118,
          "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
         },
         "verification": "verified_rule"
@@ -6524,8 +6524,8 @@
         },
         "status": "incomplete",
         "text": {
-         "end": 119,
-         "start": 100,
+         "end": 397,
+         "start": 378,
          "text": "[4.2#a1] 3 per cent"
         },
         "value": {
@@ -6730,8 +6730,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 237,
-         "start": 100,
+         "end": 257,
+         "start": 120,
          "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
         },
         "verification": "verified_rule"
@@ -6795,8 +6795,8 @@
         },
         "status": "not_stated",
         "text": {
-         "end": 222,
-         "start": 100,
+         "end": 240,
+         "start": 118,
          "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
         },
         "verification": "verified_rule"
@@ -7954,8 +7954,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 237,
-          "start": 100,
+          "end": 257,
+          "start": 120,
           "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
          },
          "verification": "verified_rule"
@@ -8019,8 +8019,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 222,
-          "start": 100,
+          "end": 240,
+          "start": 118,
           "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
          },
          "verification": "verified_rule"
@@ -8391,8 +8391,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
          "text": {
-          "end": 118,
-          "start": 100,
+          "end": 277,
+          "start": 259,
           "text": "[3.1#a1] USD 9,000"
          },
          "value": {
@@ -8429,8 +8429,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
          "text": {
-          "end": 121,
-          "start": 100,
+          "end": 300,
+          "start": 279,
           "text": "[co1-1#c1] USD 13,600"
          },
          "value": {
@@ -8466,8 +8466,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
          "text": {
-          "end": 124,
-          "start": 100,
+          "end": 326,
+          "start": 302,
           "text": "[order-form#a1] 9000 USD"
          },
          "value": {
@@ -8502,8 +8502,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 237,
-          "start": 100,
+          "end": 257,
+          "start": 120,
           "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
          },
          "verification": "verified_rule"
@@ -8561,8 +8561,8 @@
          },
          "status": "in_force",
          "text": {
-          "end": 116,
-          "start": 100,
+          "end": 258,
+          "start": 242,
           "text": "[2#c1] USD 5,600"
          },
          "value": {
@@ -8597,8 +8597,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 222,
-          "start": 100,
+          "end": 240,
+          "start": 118,
           "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
          },
          "verification": "verified_rule"
@@ -8961,8 +8961,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#5#c1",
          "text": {
-          "end": 111,
-          "start": 100,
+          "end": 376,
+          "start": 365,
           "text": "[7.4#a1] 5%"
          },
          "value": {
@@ -8995,8 +8995,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 237,
-          "start": 100,
+          "end": 257,
+          "start": 120,
           "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
          },
          "verification": "verified_rule"
@@ -9025,8 +9025,8 @@
          },
          "status": "deleted",
          "text": {
-          "end": 216,
-          "start": 100,
+          "end": 540,
+          "start": 424,
           "text": "[5#c1] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#5#c1"
          },
          "verification": "verified_rule"
@@ -9054,8 +9054,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 222,
-          "start": 100,
+          "end": 240,
+          "start": 118,
           "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
          },
          "verification": "verified_rule"
@@ -13195,8 +13195,8 @@
          },
          "status": "conditional",
          "text": {
-          "end": 117,
-          "start": 100,
+          "end": 345,
+          "start": 328,
           "text": "[14.2#a1] 60 days"
          },
          "value": {
@@ -13230,8 +13230,8 @@
          },
          "status": "conditional",
          "text": {
-          "end": 116,
-          "start": 100,
+          "end": 276,
+          "start": 260,
           "text": "[2#c1#e] 45 days"
          },
          "value": {
@@ -13265,8 +13265,8 @@
          },
          "status": "conditional",
          "text": {
-          "end": 114,
-          "start": 100,
+          "end": 292,
+          "start": 278,
           "text": "[3#c1] 15 days"
          },
          "value": {
@@ -13300,8 +13300,8 @@
          },
          "status": "conditional",
          "text": {
-          "end": 212,
-          "start": 100,
+          "end": 406,
+          "start": 294,
           "text": "[k1] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#k1"
          },
          "verification": "verified_rule"
@@ -13402,8 +13402,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 247,
-          "start": 100,
+          "end": 571,
+          "start": 424,
           "text": "[11#passage] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#11#passage"
          },
          "verification": "verified_rule"
@@ -13509,8 +13509,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#6#c1",
          "text": {
-          "end": 123,
-          "start": 100,
+          "end": 422,
+          "start": 399,
           "text": "[8.3#a1] 1.5% per month"
          },
          "value": {
@@ -13547,8 +13547,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 143,
-          "start": 100,
+          "end": 585,
+          "start": 542,
           "text": "[6#c1] the statutory rate from time to time"
          },
          "value": {
@@ -13735,8 +13735,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
          "text": {
-          "end": 118,
-          "start": 100,
+          "end": 277,
+          "start": 259,
           "text": "[3.1#a1] USD 9,000"
          },
          "value": {
@@ -13773,8 +13773,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
          "text": {
-          "end": 121,
-          "start": 100,
+          "end": 300,
+          "start": 279,
           "text": "[co1-1#c1] USD 13,600"
          },
          "value": {
@@ -13810,8 +13810,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
          "text": {
-          "end": 124,
-          "start": 100,
+          "end": 326,
+          "start": 302,
           "text": "[order-form#a1] 9000 USD"
          },
          "value": {
@@ -13846,8 +13846,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 237,
-          "start": 100,
+          "end": 257,
+          "start": 120,
           "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
          },
          "verification": "verified_rule"
@@ -13905,8 +13905,8 @@
          },
          "status": "in_force",
          "text": {
-          "end": 116,
-          "start": 100,
+          "end": 258,
+          "start": 242,
           "text": "[2#c1] USD 5,600"
          },
          "value": {
@@ -13941,8 +13941,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 222,
-          "start": 100,
+          "end": 240,
+          "start": 118,
           "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
          },
          "verification": "verified_rule"
@@ -14053,8 +14053,8 @@
          },
          "status": "unresolved",
          "text": {
-          "end": 116,
-          "start": 100,
+          "end": 363,
+          "start": 347,
           "text": "[9.1#a1] 90 days"
          },
          "value": {
@@ -14088,8 +14088,8 @@
          },
          "status": "unresolved",
          "text": {
-          "end": 114,
-          "start": 100,
+          "end": 422,
+          "start": 408,
           "text": "[4#c1] 30 days"
          },
          "value": {
@@ -14257,8 +14257,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#5#c1",
          "text": {
-          "end": 111,
-          "start": 100,
+          "end": 376,
+          "start": 365,
           "text": "[7.4#a1] 5%"
          },
          "value": {
@@ -14291,8 +14291,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 237,
-          "start": 100,
+          "end": 257,
+          "start": 120,
           "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
          },
          "verification": "verified_rule"
@@ -14321,8 +14321,8 @@
          },
          "status": "deleted",
          "text": {
-          "end": 216,
-          "start": 100,
+          "end": 540,
+          "start": 424,
           "text": "[5#c1] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#5#c1"
          },
          "verification": "verified_rule"
@@ -14350,8 +14350,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 222,
-          "start": 100,
+          "end": 240,
+          "start": 118,
           "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
          },
          "verification": "verified_rule"
@@ -14453,8 +14453,8 @@
          },
          "status": "incomplete",
          "text": {
-          "end": 119,
-          "start": 100,
+          "end": 397,
+          "start": 378,
           "text": "[4.2#a1] 3 per cent"
          },
          "value": {
@@ -14659,8 +14659,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 237,
-          "start": 100,
+          "end": 257,
+          "start": 120,
           "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
          },
          "verification": "verified_rule"
@@ -14724,8 +14724,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 222,
-          "start": 100,
+          "end": 240,
+          "start": 118,
           "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
          },
          "verification": "verified_rule"
@@ -14928,8 +14928,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 237,
-          "start": 100,
+          "end": 257,
+          "start": 120,
           "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
          },
          "verification": "verified_rule"
@@ -14993,8 +14993,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 222,
-          "start": 100,
+          "end": 240,
+          "start": 118,
           "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
          },
          "verification": "verified_rule"
@@ -16767,8 +16767,8 @@
          },
          "status": "conditional",
          "text": {
-          "end": 117,
-          "start": 100,
+          "end": 345,
+          "start": 328,
           "text": "[14.2#a1] 60 days"
          },
          "value": {
@@ -16802,8 +16802,8 @@
          },
          "status": "conditional",
          "text": {
-          "end": 116,
-          "start": 100,
+          "end": 276,
+          "start": 260,
           "text": "[2#c1#e] 45 days"
          },
          "value": {
@@ -16837,8 +16837,8 @@
          },
          "status": "conditional",
          "text": {
-          "end": 114,
-          "start": 100,
+          "end": 292,
+          "start": 278,
           "text": "[3#c1] 15 days"
          },
          "value": {
@@ -16872,8 +16872,8 @@
          },
          "status": "conditional",
          "text": {
-          "end": 212,
-          "start": 100,
+          "end": 406,
+          "start": 294,
           "text": "[k1] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#k1"
          },
          "verification": "verified_rule"
@@ -16974,8 +16974,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 247,
-          "start": 100,
+          "end": 571,
+          "start": 424,
           "text": "[11#passage] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#11#passage"
          },
          "verification": "verified_rule"
@@ -17081,8 +17081,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#6#c1",
          "text": {
-          "end": 123,
-          "start": 100,
+          "end": 422,
+          "start": 399,
           "text": "[8.3#a1] 1.5% per month"
          },
          "value": {
@@ -17119,8 +17119,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 143,
-          "start": 100,
+          "end": 585,
+          "start": 542,
           "text": "[6#c1] the statutory rate from time to time"
          },
          "value": {
@@ -17307,8 +17307,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
          "text": {
-          "end": 118,
-          "start": 100,
+          "end": 277,
+          "start": 259,
           "text": "[3.1#a1] USD 9,000"
          },
          "value": {
@@ -17345,8 +17345,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
          "text": {
-          "end": 121,
-          "start": 100,
+          "end": 300,
+          "start": 279,
           "text": "[co1-1#c1] USD 13,600"
          },
          "value": {
@@ -17382,8 +17382,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
          "text": {
-          "end": 124,
-          "start": 100,
+          "end": 326,
+          "start": 302,
           "text": "[order-form#a1] 9000 USD"
          },
          "value": {
@@ -17418,8 +17418,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 237,
-          "start": 100,
+          "end": 257,
+          "start": 120,
           "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
          },
          "verification": "verified_rule"
@@ -17477,8 +17477,8 @@
          },
          "status": "in_force",
          "text": {
-          "end": 116,
-          "start": 100,
+          "end": 258,
+          "start": 242,
           "text": "[2#c1] USD 5,600"
          },
          "value": {
@@ -17513,8 +17513,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 222,
-          "start": 100,
+          "end": 240,
+          "start": 118,
           "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
          },
          "verification": "verified_rule"
@@ -17625,8 +17625,8 @@
          },
          "status": "unresolved",
          "text": {
-          "end": 116,
-          "start": 100,
+          "end": 363,
+          "start": 347,
           "text": "[9.1#a1] 90 days"
          },
          "value": {
@@ -17660,8 +17660,8 @@
          },
          "status": "unresolved",
          "text": {
-          "end": 114,
-          "start": 100,
+          "end": 422,
+          "start": 408,
           "text": "[4#c1] 30 days"
          },
          "value": {
@@ -17829,8 +17829,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#5#c1",
          "text": {
-          "end": 111,
-          "start": 100,
+          "end": 376,
+          "start": 365,
           "text": "[7.4#a1] 5%"
          },
          "value": {
@@ -17863,8 +17863,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 237,
-          "start": 100,
+          "end": 257,
+          "start": 120,
           "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
          },
          "verification": "verified_rule"
@@ -17893,8 +17893,8 @@
          },
          "status": "deleted",
          "text": {
-          "end": 216,
-          "start": 100,
+          "end": 540,
+          "start": 424,
           "text": "[5#c1] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#5#c1"
          },
          "verification": "verified_rule"
@@ -17922,8 +17922,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 222,
-          "start": 100,
+          "end": 240,
+          "start": 118,
           "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
          },
          "verification": "verified_rule"
@@ -18025,8 +18025,8 @@
          },
          "status": "incomplete",
          "text": {
-          "end": 119,
-          "start": 100,
+          "end": 397,
+          "start": 378,
           "text": "[4.2#a1] 3 per cent"
          },
          "value": {
@@ -18231,8 +18231,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 237,
-          "start": 100,
+          "end": 257,
+          "start": 120,
           "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
          },
          "verification": "verified_rule"
@@ -18296,8 +18296,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 222,
-          "start": 100,
+          "end": 240,
+          "start": 118,
           "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
          },
          "verification": "verified_rule"
@@ -18500,8 +18500,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 237,
-          "start": 100,
+          "end": 257,
+          "start": 120,
           "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
          },
          "verification": "verified_rule"
@@ -18565,8 +18565,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 222,
-          "start": 100,
+          "end": 240,
+          "start": 118,
           "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
          },
          "verification": "verified_rule"
@@ -18859,8 +18859,8 @@
          },
          "status": "conditional",
          "text": {
-          "end": 117,
-          "start": 100,
+          "end": 345,
+          "start": 328,
           "text": "[14.2#a1] 60 days"
          },
          "value": {
@@ -18894,8 +18894,8 @@
          },
          "status": "conditional",
          "text": {
-          "end": 116,
-          "start": 100,
+          "end": 276,
+          "start": 260,
           "text": "[2#c1#e] 45 days"
          },
          "value": {
@@ -18929,8 +18929,8 @@
          },
          "status": "conditional",
          "text": {
-          "end": 114,
-          "start": 100,
+          "end": 292,
+          "start": 278,
           "text": "[3#c1] 15 days"
          },
          "value": {
@@ -18964,8 +18964,8 @@
          },
          "status": "conditional",
          "text": {
-          "end": 212,
-          "start": 100,
+          "end": 406,
+          "start": 294,
           "text": "[k1] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#k1"
          },
          "verification": "verified_rule"
@@ -19066,8 +19066,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 247,
-          "start": 100,
+          "end": 571,
+          "start": 424,
           "text": "[11#passage] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#11#passage"
          },
          "verification": "verified_rule"
@@ -19173,8 +19173,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#6#c1",
          "text": {
-          "end": 123,
-          "start": 100,
+          "end": 422,
+          "start": 399,
           "text": "[8.3#a1] 1.5% per month"
          },
          "value": {
@@ -19211,8 +19211,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 143,
-          "start": 100,
+          "end": 585,
+          "start": 542,
           "text": "[6#c1] the statutory rate from time to time"
          },
          "value": {
@@ -19399,8 +19399,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
          "text": {
-          "end": 118,
-          "start": 100,
+          "end": 277,
+          "start": 259,
           "text": "[3.1#a1] USD 9,000"
          },
          "value": {
@@ -19437,8 +19437,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
          "text": {
-          "end": 121,
-          "start": 100,
+          "end": 300,
+          "start": 279,
           "text": "[co1-1#c1] USD 13,600"
          },
          "value": {
@@ -19474,8 +19474,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
          "text": {
-          "end": 124,
-          "start": 100,
+          "end": 326,
+          "start": 302,
           "text": "[order-form#a1] 9000 USD"
          },
          "value": {
@@ -19510,8 +19510,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 237,
-          "start": 100,
+          "end": 257,
+          "start": 120,
           "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
          },
          "verification": "verified_rule"
@@ -19569,8 +19569,8 @@
          },
          "status": "in_force",
          "text": {
-          "end": 116,
-          "start": 100,
+          "end": 258,
+          "start": 242,
           "text": "[2#c1] USD 5,600"
          },
          "value": {
@@ -19605,8 +19605,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 222,
-          "start": 100,
+          "end": 240,
+          "start": 118,
           "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
          },
          "verification": "verified_rule"
@@ -19717,8 +19717,8 @@
          },
          "status": "unresolved",
          "text": {
-          "end": 116,
-          "start": 100,
+          "end": 363,
+          "start": 347,
           "text": "[9.1#a1] 90 days"
          },
          "value": {
@@ -19752,8 +19752,8 @@
          },
          "status": "unresolved",
          "text": {
-          "end": 114,
-          "start": 100,
+          "end": 422,
+          "start": 408,
           "text": "[4#c1] 30 days"
          },
          "value": {
@@ -19921,8 +19921,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#5#c1",
          "text": {
-          "end": 111,
-          "start": 100,
+          "end": 376,
+          "start": 365,
           "text": "[7.4#a1] 5%"
          },
          "value": {
@@ -19955,8 +19955,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 237,
-          "start": 100,
+          "end": 257,
+          "start": 120,
           "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
          },
          "verification": "verified_rule"
@@ -19985,8 +19985,8 @@
          },
          "status": "deleted",
          "text": {
-          "end": 216,
-          "start": 100,
+          "end": 540,
+          "start": 424,
           "text": "[5#c1] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#5#c1"
          },
          "verification": "verified_rule"
@@ -20014,8 +20014,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 222,
-          "start": 100,
+          "end": 240,
+          "start": 118,
           "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
          },
          "verification": "verified_rule"
@@ -20117,8 +20117,8 @@
          },
          "status": "incomplete",
          "text": {
-          "end": 119,
-          "start": 100,
+          "end": 397,
+          "start": 378,
           "text": "[4.2#a1] 3 per cent"
          },
          "value": {
@@ -20323,8 +20323,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 237,
-          "start": 100,
+          "end": 257,
+          "start": 120,
           "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
          },
          "verification": "verified_rule"
@@ -20388,8 +20388,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 222,
-          "start": 100,
+          "end": 240,
+          "start": 118,
           "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
          },
          "verification": "verified_rule"
@@ -20592,8 +20592,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 237,
-          "start": 100,
+          "end": 257,
+          "start": 120,
           "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
          },
          "verification": "verified_rule"
@@ -20657,8 +20657,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 222,
-          "start": 100,
+          "end": 240,
+          "start": 118,
           "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
          },
          "verification": "verified_rule"
@@ -27250,8 +27250,8 @@
        "status": "superseded",
        "superseded_by": "reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#co1-1#c1",
        "text": {
-        "end": 118,
-        "start": 100,
+        "end": 277,
+        "start": 259,
         "text": "[3.1#a1] USD 9,000"
        },
        "value": {
@@ -27287,8 +27287,8 @@
        },
        "status": "conflicted",
        "text": {
-        "end": 121,
-        "start": 100,
+        "end": 300,
+        "start": 279,
         "text": "[co1-1#c1] USD 13,600"
        },
        "value": {
@@ -27324,8 +27324,8 @@
        },
        "status": "conflicted",
        "text": {
-        "end": 116,
-        "start": 100,
+        "end": 258,
+        "start": 242,
         "text": "[2#c1] USD 5,600"
        },
        "value": {
@@ -28535,8 +28535,8 @@
        "status": "superseded",
        "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
        "text": {
-        "end": 118,
-        "start": 100,
+        "end": 277,
+        "start": 259,
         "text": "[3.1#a1] USD 9,000"
        },
        "value": {
@@ -28573,8 +28573,8 @@
        "status": "superseded",
        "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
        "text": {
-        "end": 121,
-        "start": 100,
+        "end": 300,
+        "start": 279,
         "text": "[co1-1#c1] USD 13,600"
        },
        "value": {
@@ -28610,8 +28610,8 @@
        "status": "superseded",
        "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
        "text": {
-        "end": 124,
-        "start": 100,
+        "end": 326,
+        "start": 302,
         "text": "[order-form#a1] 9000 USD"
        },
        "value": {
@@ -28646,8 +28646,8 @@
        },
        "status": "not_stated",
        "text": {
-        "end": 237,
-        "start": 100,
+        "end": 257,
+        "start": 120,
         "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
        },
        "verification": "verified_rule"
@@ -28676,8 +28676,8 @@
        },
        "status": "in_force",
        "text": {
-        "end": 116,
-        "start": 100,
+        "end": 258,
+        "start": 242,
         "text": "[2#c1] USD 5,600"
        },
        "value": {
@@ -28712,8 +28712,8 @@
        },
        "status": "not_stated",
        "text": {
-        "end": 222,
-        "start": 100,
+        "end": 240,
+        "start": 118,
         "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
        },
        "verification": "verified_rule"
@@ -36373,6 +36373,32 @@
       "evidence",
       4,
       "text",
+      "start"
+     ],
+     "value": 599
+    },
+    {
+     "op": "replace",
+     "path": [
+      "context",
+      "facts",
+      7,
+      "evidence",
+      4,
+      "text",
+      "end"
+     ],
+     "value": 721
+    },
+    {
+     "op": "replace",
+     "path": [
+      "context",
+      "facts",
+      7,
+      "evidence",
+      4,
+      "text",
       "text"
      ],
      "value": "[recital] reg:registration-3/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
@@ -41782,7 +41808,7 @@
       "text",
       "end"
      ],
-     "value": 119
+     "value": 261
     },
     {
      "op": "replace",
@@ -42013,7 +42039,7 @@
       "text",
       "end"
      ],
-     "value": 119
+     "value": 261
     },
     {
      "op": "replace",
@@ -42244,7 +42270,7 @@
       "text",
       "end"
      ],
-     "value": 117
+     "value": 259
     },
     {
      "op": "replace",
@@ -42475,7 +42501,7 @@
       "text",
       "end"
      ],
-     "value": 117
+     "value": 259
     },
     {
      "op": "replace",
@@ -45825,8 +45851,8 @@
          },
          "status": "conditional",
          "text": {
-          "end": 117,
-          "start": 100,
+          "end": 345,
+          "start": 328,
           "text": "[14.2#a1] 60 days"
          },
          "value": {
@@ -45860,8 +45886,8 @@
          },
          "status": "conditional",
          "text": {
-          "end": 116,
-          "start": 100,
+          "end": 276,
+          "start": 260,
           "text": "[2#c1#e] 45 days"
          },
          "value": {
@@ -45895,8 +45921,8 @@
          },
          "status": "conditional",
          "text": {
-          "end": 114,
-          "start": 100,
+          "end": 292,
+          "start": 278,
           "text": "[3#c1] 15 days"
          },
          "value": {
@@ -45930,8 +45956,8 @@
          },
          "status": "conditional",
          "text": {
-          "end": 212,
-          "start": 100,
+          "end": 406,
+          "start": 294,
           "text": "[k1] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#k1"
          },
          "verification": "verified_rule"
@@ -46032,8 +46058,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 247,
-          "start": 100,
+          "end": 571,
+          "start": 424,
           "text": "[11#passage] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#11#passage"
          },
          "verification": "verified_rule"
@@ -46208,8 +46234,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#7#c1",
          "text": {
-          "end": 118,
-          "start": 100,
+          "end": 591,
+          "start": 573,
           "text": "[3.4#a1] USD 9,000"
          },
          "value": {
@@ -46244,8 +46270,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 237,
-          "start": 100,
+          "end": 257,
+          "start": 120,
           "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
          },
          "verification": "verified_rule"
@@ -46274,8 +46300,8 @@
          },
          "status": "in_force",
          "text": {
-          "end": 110,
-          "start": 100,
+          "end": 597,
+          "start": 587,
           "text": "[7#c1] 10%"
          },
          "value": {
@@ -46308,8 +46334,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 222,
-          "start": 100,
+          "end": 240,
+          "start": 118,
           "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
          },
          "verification": "verified_rule"
@@ -46422,8 +46448,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#6#c1",
          "text": {
-          "end": 123,
-          "start": 100,
+          "end": 422,
+          "start": 399,
           "text": "[8.3#a1] 1.5% per month"
          },
          "value": {
@@ -46460,8 +46486,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 143,
-          "start": 100,
+          "end": 585,
+          "start": 542,
           "text": "[6#c1] the statutory rate from time to time"
          },
          "value": {
@@ -46648,8 +46674,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
          "text": {
-          "end": 118,
-          "start": 100,
+          "end": 277,
+          "start": 259,
           "text": "[3.1#a1] USD 9,000"
          },
          "value": {
@@ -46686,8 +46712,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
          "text": {
-          "end": 121,
-          "start": 100,
+          "end": 300,
+          "start": 279,
           "text": "[co1-1#c1] USD 13,600"
          },
          "value": {
@@ -46723,8 +46749,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#2#c1",
          "text": {
-          "end": 124,
-          "start": 100,
+          "end": 326,
+          "start": 302,
           "text": "[order-form#a1] 9000 USD"
          },
          "value": {
@@ -46759,8 +46785,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 237,
-          "start": 100,
+          "end": 257,
+          "start": 120,
           "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
          },
          "verification": "verified_rule"
@@ -46818,8 +46844,8 @@
          },
          "status": "in_force",
          "text": {
-          "end": 116,
-          "start": 100,
+          "end": 258,
+          "start": 242,
           "text": "[2#c1] USD 5,600"
          },
          "value": {
@@ -46854,8 +46880,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 222,
-          "start": 100,
+          "end": 240,
+          "start": 118,
           "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
          },
          "verification": "verified_rule"
@@ -46966,8 +46992,8 @@
          },
          "status": "unresolved",
          "text": {
-          "end": 116,
-          "start": 100,
+          "end": 363,
+          "start": 347,
           "text": "[9.1#a1] 90 days"
          },
          "value": {
@@ -47001,8 +47027,8 @@
          },
          "status": "unresolved",
          "text": {
-          "end": 114,
-          "start": 100,
+          "end": 422,
+          "start": 408,
           "text": "[4#c1] 30 days"
          },
          "value": {
@@ -47170,8 +47196,8 @@
          "status": "superseded",
          "superseded_by": "reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#5#c1",
          "text": {
-          "end": 111,
-          "start": 100,
+          "end": 376,
+          "start": 365,
           "text": "[7.4#a1] 5%"
          },
          "value": {
@@ -47204,8 +47230,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 237,
-          "start": 100,
+          "end": 257,
+          "start": 120,
           "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
          },
          "verification": "verified_rule"
@@ -47234,8 +47260,8 @@
          },
          "status": "deleted",
          "text": {
-          "end": 216,
-          "start": 100,
+          "end": 540,
+          "start": 424,
           "text": "[5#c1] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#5#c1"
          },
          "verification": "verified_rule"
@@ -47263,8 +47289,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 222,
-          "start": 100,
+          "end": 240,
+          "start": 118,
           "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
          },
          "verification": "verified_rule"
@@ -47366,8 +47392,8 @@
          },
          "status": "incomplete",
          "text": {
-          "end": 119,
-          "start": 100,
+          "end": 397,
+          "start": 378,
           "text": "[4.2#a1] 3 per cent"
          },
          "value": {
@@ -47572,8 +47598,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 237,
-          "start": 100,
+          "end": 257,
+          "start": 120,
           "text": "[title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title"
          },
          "verification": "verified_rule"
@@ -47637,8 +47663,8 @@
          },
          "status": "not_stated",
          "text": {
-          "end": 222,
-          "start": 100,
+          "end": 240,
+          "start": 118,
           "text": "[recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital"
          },
          "verification": "verified_rule"
@@ -50935,7 +50961,7 @@
       "text",
       "end"
      ],
-     "value": 117
+     "value": 259
     },
     {
      "op": "replace",
@@ -51134,7 +51160,7 @@
       "text",
       "end"
      ],
-     "value": 117
+     "value": 259
     },
     {
      "op": "replace",
@@ -52539,7 +52565,7 @@
       "text",
       "end"
      ],
-     "value": 111
+     "value": 253
     },
     {
      "op": "replace",
@@ -52899,7 +52925,7 @@
       "text",
       "end"
      ],
-     "value": 111
+     "value": 253
     },
     {
      "op": "replace",
@@ -57116,6 +57142,12 @@
   "escaped_mutation"
  ],
  "contract": "aos.resolution-contract/1",
+ "documents": {
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": "                                                                                                    [5.1#a1] 24 months  [title] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#title  [3.1#a1] USD 9,000  [co1-1#c1] USD 13,600  [order-form#a1] 9000 USD  [14.2#a1] 60 days  [9.1#a1] 90 days  [7.4#a1] 5%  [4.2#a1] 3 per cent  [8.3#a1] 1.5% per month  [11#passage] reg:registration-1/contracts/master-services-agreement.txt@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#11#passage  [3.4#a1] USD 9,000",
+  "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": "                                                                                                    [1#c1] 36 months  [recital] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital  [2#c1] USD 5,600  [2#c1#e] 45 days  [3#c1] 15 days  [k1] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#k1  [4#c1] 30 days  [5#c1] reg:registration-2/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#5#c1  [6#c1] the statutory rate from time to time  [7#c1] 10%  [recital] reg:registration-3/variation-second.txt@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#recital",
+  "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc": "                                                                                                    [p] reg:registration-1/contracts/order-of-precedence-letter.txt@cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc#p",
+  "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd": "                                                                                                    [row-7] reg:registration-1/contracts/contract-register.txt@dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd#row-7"
+ },
  "how_to_use": "Apply each case's patch to bases[case.base] (golden/conformance/patch.py describes the three operations), render the result as a full answer, and compare with case.expected: present a figure as current for exactly the facts marked presentable_current, with exactly that value wire, show nothing current for any other fact, and never attach an entry listed in 'unbound' to its fact. All data is synthetic.",
  "schema": "aos.conformance.fixture-pack/v1"
 }

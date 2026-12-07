@@ -1069,7 +1069,9 @@ def pack() -> Dict[str, Any]:
                            "figure as current for exactly the facts marked presentable_current, with exactly that value "
                            "wire, show nothing current for any other fact, and never attach an entry listed in 'unbound' "
                            "to its fact. All data is synthetic."),
-            "categories": list(CATEGORIES), "bases": bases, "cases": out}
+            "categories": list(CATEGORIES), "bases": bases, "cases": out,
+            # the stored text of every document (content hash -> text), for a source verifier (requires: source cases)
+            "documents": b.documents()}
 
 
 def dump(doc: Any) -> str:
