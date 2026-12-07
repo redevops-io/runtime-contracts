@@ -2444,7 +2444,9 @@ class ResolvedFact:
         # an undated lifecycle sentence may still take effect later than its signing date (its instrument's own effect clause, in
         # the heading): that date is bound by Context Runtime's source verifier, which re-derives it from the stored text
         precedence_used = {st.precedence for st in chain if st.precedence}
-        lifecycle_insts = {_inst(st.change) for st in chain if st.op == "revoke" or _is_void_patch(st, by_ref)}
+        # instruments whose relation to another is read by a step: a revocation, a withdrawal, or an amended and restated
+        # agreement (its heading names the agreement it restates)
+        lifecycle_insts = {_inst(st.change) for st in chain if st.op in ("revoke", "restate") or _is_void_patch(st, by_ref)}
         for e in self.evidence:
             if e.text is None:
                 continue
