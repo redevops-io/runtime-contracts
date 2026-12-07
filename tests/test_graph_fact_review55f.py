@@ -159,9 +159,40 @@ def test_S6_a_value_whose_text_states_a_condition_needs_the_condition(text):
     assert figure(build) is None
 
 
+def test_S6_a_condition_moved_into_a_passage_still_withholds():
+    """The condition relabelled kind passage, role context, the step marked n/a, the effect dropped: still unresolved."""
+    C = FX["conditional"]
+    cond, chg, dfn, eff = f"{gf.VARIATION}#k1", f"{gf.VARIATION}#3#c1", f"{gf.MSA}#14.2#a1", f"{gf.VARIATION}#2#c1#e"
+
+    def build():
+        ev = []
+        for e in C.evidence:
+            if e.ref == cond:
+                e = dataclasses.replace(e, kind=EK.PASSAGE, role=ER.CONTEXT, status=FS.NOT_STATED)
+            elif e.ref == chg:
+                e = dataclasses.replace(e, role=ER.CONTROLLING, status=FS.IN_FORCE, effective_from="2023-02-01")
+            elif e.ref == dfn:
+                e = dataclasses.replace(e, role=ER.SUPERSEDED, status=FS.SUPERSEDED, superseded_by=chg)
+            elif e.ref == eff:
+                continue
+            ev.append(e)
+        g = dataclasses.replace(C, slot=SUPPORT, status=FS.IN_FORCE, evidence=tuple(ev) + tuple(gf.membership()),
+                                value=parse_duration("15 days"), alternatives=(), uncertainty=(),
+                                chain=(dataclasses.replace(C.chain[0], condition_state=R.ConditionState.NOT_APPLICABLE,
+                                                           effective_from="2023-02-01"),),
+                                basis=(ResolutionBasis(BasisKind.LATER_EFFECTIVE),))
+        g = gf.bind(g)
+        g = dataclasses.replace(g, evidence=set_item(g, cond, None, "[k1] upon the Customer's Consent Notice"))
+        return T.analysed(g)
+    assert figure(build) is None
+
+
 @pytest.mark.parametrize("text", ["The Warranty Period is 36 months.", "The Warranty Period, as amended, is 36 months.",
                                   "The Warranty Period is 36 months from the date of delivery.",
-                                  "The Warranty Period shall henceforth be 36 months."])
+                                  "The Warranty Period shall henceforth be 36 months.",
+                                  "Upon expiry of the Warranty Period the Supplier repairs at cost; the Warranty Period is 36 months.",
+                                  "Unless terminated earlier, the Warranty Period is 36 months.",
+                                  "The fee is payable upon receipt of invoice; the Warranty Period is 36 months."])
 @pytest.mark.parametrize("role", [ER.CONTEXT, ER.CONTROLLING])
 def test_N5_an_agreeing_restatement_is_not_over_withheld(text, role):
     f = T.analysed(W0)

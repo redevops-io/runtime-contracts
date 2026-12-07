@@ -197,8 +197,8 @@ CHANGE_WORDING = re.compile(
     r"\bshall\s+(?:now|henceforth)\s+be\b)", re.I)
 #: Wording that makes a value depend on a condition (S6).
 CONDITION_WORDING = re.compile(r"\b(?:subject\s+to|provided\s+that|on\s+condition\s+that|conditional\s+(?:up)?on|contingent\s+(?:up)?on|"
-                               r"if\s+and\s+when|in\s+the\s+event\s+that|unless|upon\s+(?:the\s+)?(?:receipt|delivery|occurrence|"
-                               r"service|giving|completion|satisfaction|approval|written\s+notice|notice))\b", re.I)
+                               r"if\s+and\s+when|in\s+the\s+event\s+that|upon\s+(?:the\s+)?(?:[\w']+\s+){0,3}?(?:notice|consent|"
+                               r"approval|occurrence|satisfaction))\b", re.I)
 
 
 def applies_before(a: "EvidenceItem", b: "EvidenceItem") -> Optional[bool]:
@@ -1778,19 +1778,22 @@ class ResolvedFact:
                     not (e.effective_from and e.effective_from > self.as_of):
                 # N2: a statement of the slot that states a figure no rule read: the value is unparsed, never in force
                 raise ResolvedFactError(f"statement {e.ref!r} states a figure with no parsed value: the fact is unresolved")
-            if e.kind in (EvidenceKind.EFFECT, EvidenceKind.CONDITION, EvidenceKind.SATISFACTION, EvidenceKind.PASSAGE,
-                          EvidenceKind.PRECEDENCE_CLAUSE) and e.text is not None and carries_figure(e.text.text) and \
+            if e.kind in (EvidenceKind.EFFECT, EvidenceKind.PASSAGE, EvidenceKind.PRECEDENCE_CLAUSE) and e.text is not None and \
+                    carries_figure(e.text.text) and \
                     not (e.effective_from and e.effective_from > self.as_of):
                 # a value-like figure in an item whose kind states none (a relabelled change, N3): unparsed, never in force
                 raise ResolvedFactError(f"{e.kind.value} {e.ref!r} states a figure: the fact is unresolved")
         conditions_known = any(e.kind is EvidenceKind.CONDITION for e in self.evidence) and \
             all(st.condition_state is ConditionState.MET for st in self.chain if st.condition_state is not ConditionState.NOT_APPLICABLE) \
             and any(st.condition_state is ConditionState.MET for st in self.chain)
-        for c in controlling:
+        for c in self.evidence:
+            if c.kind in (EvidenceKind.CONDITION, EvidenceKind.SATISFACTION) or c.role is EvidenceRole.SCHEDULED:
+                continue
             if c.text is not None and CONDITION_WORDING.search(c.text.text) and not conditions_known:
-                # S6: a value that its text makes depend on a condition is in force only with the condition, known to be met
-                raise ResolvedFactError(f"controlling text of {c.ref!r} states a condition and the fact has no condition known "
-                                        "to be met: the fact is unresolved")
+                # S6: any item of the fact whose text makes it depend on a condition, whatever its kind or role: the value is in
+                # force only with the condition, known to be met
+                raise ResolvedFactError(f"the text of {c.ref!r} states a condition and the fact has no condition known to be "
+                                        "met: the fact is unresolved")
         applied = {st.change for st in self.chain} | {c.ref for c in controlling}
         chain_refs = {st.change for st in self.chain}
         for e in self.evidence:
@@ -1888,6 +1891,8 @@ class ResolvedFact:
                                     "'conditional'")
         if met and not satisfied:
             raise ResolvedFactError("a change applied as its condition met needs admissible satisfaction evidence")
+        if any(e.kind is EvidenceKind.SATISFACTION for e in self.evidence) and not met:
+            raise ResolvedFactError("satisfaction evidence belongs to a change applied as its condition met")
         if any(s.condition_state is ConditionState.UNMET for s in self.chain):
             raise ResolvedFactError("a change whose condition is unmet is not applied")
 
