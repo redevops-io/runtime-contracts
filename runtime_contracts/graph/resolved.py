@@ -2584,6 +2584,19 @@ class ResolvedFact:
             if signing_order_incomplete(live):
                 raise _SigningOrderError("signing_order_incomplete: two documents' changes take effect on different dates and "
                                          "their signing dates do not order them (one is missing, or they are the same day)")
+            by_doc: Dict[str, set] = {}
+            for e in self.evidence:
+                if e.signed:
+                    by_doc.setdefault(e.source_version, set()).add(e.signed)
+            if any(len(v) > 1 for v in by_doc.values()):
+                # ORDER-7: one document signed on two dates cannot be ordered against the others
+                raise _SigningOrderError("signing_order_incomplete: a document's items carry more than one signing date")
+            dated: Dict[str, set] = {}
+            for e in live:
+                dated.setdefault(e.source_version, set()).add(bool(e.effective_from))
+            if any(len(v) > 1 for v in dated.values()):
+                # ORDER-8: within one document dated changes go by date and an undated one by text position, which can cycle
+                raise _SigningOrderError("signing_order_incomplete: a document mixes dated and undated changes of this slot")
         self._check_basis_against_chain()
         if st in VALUE_STATUSES:
             if self.value is None:
