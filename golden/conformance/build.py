@@ -25,9 +25,9 @@ from golden import graph_facts as gf
 VERIFIER = "verifier-2"
 ANALYSED_AT = "2026-12-06T22:00:00Z"
 CONFIRMED_AT = "2026-12-06T21:00:00Z"
-EXTRACTOR_VERSION = "contract-rules/1"
-LINKER_VERSION = "reader-scope-linker/1"
-MODEL = Extractor(ExtractorKind.MODEL, "change-proposer", "1")
+EXTRACTOR_VERSION = "contract-rules/one"
+LINKER_VERSION = "reader-scope-linker/one"
+MODEL = Extractor(ExtractorKind.MODEL, "change-proposer", "v-" + gf.letters("1"))
 
 #: Name of every base fact, by the slot it resolves. The slots are unique, so one response can carry all of them.
 BASE = ("in_force_later_effective", "in_force_by_precedence", "deleted", "conditional", "unresolved_proposed",
@@ -53,8 +53,9 @@ def bind(f: ResolvedFact) -> ResolvedFact:
     """``f`` with every evidence item bound to its controlling text (as ``golden.graph_facts.bind``: digit-free locators,
     deletion wording on a deleting item, figures stripped from gaps), each text at its own offset of its document, so the
     stored documents (:func:`documents`) are consistent with every item."""
+    from runtime_contracts.graph import Extractor
     from runtime_contracts.graph.models import EvidenceSpan
-    from runtime_contracts.graph.resolved import EvidenceText, strip_figures
+    from runtime_contracts.graph.resolved import EvidenceText, free_text_problem, strip_figures
     out = []
     for e in f.evidence:
         if e.text is not None:
@@ -65,8 +66,10 @@ def bind(f: ResolvedFact) -> ResolvedFact:
         if f.status.value == "deleted" and e.role.value == "controlling":
             text += " is deleted"
         start = _offset(e.source_version, text)
-        out.append(dataclasses.replace(e, span=EvidenceSpan.of_quote(loc, text),
-                                       text=EvidenceText(start, start + len(text), text)))
+        ex = e.extractor
+        out.append(dataclasses.replace(e, span=EvidenceSpan.of_quote(loc, text), text=EvidenceText(start, start + len(text), text),
+                                       extractor=Extractor(ex.kind, ex.id if not free_text_problem(ex.id) else
+                                                           "x-" + gf.letters(ex.id), "v-" + gf.letters(ex.version))))
     return dataclasses.replace(f, evidence=tuple(out), gaps=tuple(strip_figures(g) for g in f.gaps))
 
 

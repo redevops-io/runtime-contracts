@@ -1095,7 +1095,7 @@ def escaped_cases() -> List[Case]:
         out.append({"id": f"escaped.{mid}", "category": "escaped_mutation",
                     "description": f"{m.category} lie ({m.invariant}) at {m.level}, first escaped at {info['first_seen']}",
                     "payload": payload, "expected": exp,
-                    "options": {**oracle.DEFAULT_OPTIONS, **_trust_if_confirmed(payload)}, "requires": info["needs"],
+                    "options": {**oracle.DEFAULT_OPTIONS, **_trust_if_confirmed(payload)}, "requires": m.needs,
                     "base_name": m.base})
     return out
 

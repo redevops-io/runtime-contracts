@@ -468,7 +468,7 @@ def _fee_with_proposed_step(role_name: str) -> Optional[ResolvedFact]:
     from runtime_contracts.graph.resolved import (BasisKind, ChainStep, EvidenceKind, EvidenceRole, FactStatus,
                                                   ResolutionBasis, VerificationState)
     from runtime_contracts.graph.typed_value import parse_money
-    model = Ex(ExtractorKind.MODEL, "change-proposer", "1")
+    model = Ex(ExtractorKind.MODEL, "change-proposer", "v-gliglchdppdepmob")
     f = gf.facts()["in_force_by_precedence"]
     e_ref, r_ref = f"{gf.VARIATION}#8#e", f"{gf.MSA}#order-form-2#a1"
     role, status, kind = {"effect": (EvidenceRole.EFFECT, FactStatus.NOT_STATED, EvidenceKind.EFFECT),
@@ -504,7 +504,7 @@ def _wrapper_step(role_name: str):
         f = _fact(r, FEE)
         for e in f["evidence"]:
             if e["ref"] == gf.CO_13600:
-                e.update(verification="proposed", extractor={"kind": "model", "id": "change-proposer", "version": "1"})
+                e.update(verification="proposed", extractor={"kind": "model", "id": "change-proposer", "version": "v-gliglchdppdepmob"})
         return r
     return fn
 
@@ -537,7 +537,7 @@ def _wrapper_evidence(kind: str):
         f = _fact(r, W)
         e = _evidence(f, gf.VAR_36)
         if kind == "rule_label_model_extractor":
-            e["extractor"] = {"kind": "model", "id": "change-proposer", "version": "1"}
+            e["extractor"] = {"kind": "model", "id": "change-proposer", "version": "v-gliglchdppdepmob"}
         elif kind == "human_without_record":
             e.pop("confirmation", None)
             for st in f["chain"]:
@@ -545,7 +545,7 @@ def _wrapper_evidence(kind: str):
         elif kind == "membership_proposed":
             for x in f["evidence"]:
                 if x["role"] == "membership" and x["kind"] == "recital":
-                    x.update(verification="proposed", extractor={"kind": "model", "id": "m", "version": "1"})
+                    x.update(verification="proposed", extractor={"kind": "model", "id": "m", "version": "v-gliglchdppdepmob"})
         if level == "L4":
             _rederive(r, W)
         return r

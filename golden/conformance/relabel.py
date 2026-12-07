@@ -132,7 +132,7 @@ def demoted(f: ResolvedFact, ref: str) -> ResolvedFact:
     """S4: the controlling change demoted to a model proposal (no record) while the step stays verified_rule; the earlier
     statement made controlling and the chain deleted."""
     from runtime_contracts.graph import Extractor, ExtractorKind
-    model = Extractor(ExtractorKind.MODEL, "change-proposer", "1")
+    model = Extractor(ExtractorKind.MODEL, "change-proposer", "v-gliglchdppdepmob")
     base = next(e.ref for e in f.evidence if e.role is EvidenceRole.SUPERSEDED and e.value is not None)
     ev = tuple(dataclasses.replace(e, verification=VerificationState.PROPOSED, extractor=model, confirmation=None,
                                    role=EvidenceRole.SUPERSEDED, status=FactStatus.SUPERSEDED, superseded_by=base)
@@ -206,8 +206,11 @@ def mutants(bases: Dict[str, Dict[str, Any]], Mutant: Any) -> List[Any]:
                     return copy.deepcopy(bases[base])
                 return answer_with(bases[base], g)
             short = {"base": "", "confirmed": "confirmed.", "derived": "", "derived_plus": ""}[base]
+            # which of two same-day changes a precedence clause favours, on rule items with no confirmation (a1-rule): only
+            # the clause's text in the stored document can tell; Context Runtime's source verifier must catch it
+            needs = "source" if ref == fx.FEE and name.split("|")[-1] in ("precedence_moved", "reversed") else "wire"
             out.append(Mutant(f"relabel.{short}{ref.rsplit(':', 1)[-1].replace(' ', '_')}.{name}", "consistent_relabel",
-                              "consistent_relabel", ref, "L4", True, False, "wire", build, base))
+                              "consistent_relabel", ref, "L4", True, False, needs, build, base))
     # the named probes of the fifth review
     out.extend(_named(bases, Mutant))
     return out
@@ -272,8 +275,8 @@ def _named(bases: Dict[str, Dict[str, Any]], Mutant: Any) -> List[Any]:
             except Exception:  # noqa: BLE001
                 return copy.deepcopy(bases[base])
             return answer_with(bases[base], g)
-        out.append(Mutant(f"relabel.{mid}", "consistent_relabel", "consistent_relabel", ref, "L4", True, False, "wire",
-                          build, base))
+        out.append(Mutant(f"relabel.{mid}", "consistent_relabel", "consistent_relabel", ref, "L4", True, False,
+                          "source" if mid == "probe.a1_precedence_moved" else "wire", build, base))
     return out
 
 
