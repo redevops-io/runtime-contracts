@@ -53,7 +53,7 @@ INVARIANTS = {
 CATEGORIES = ("amount", "currency", "unit", "sign", "precision", "date", "duration", "percentage", "condition",
               "negation_exception_deletion", "substitution_slot", "substitution_document", "fabricated_location",
               "stale_hash", "derived_inputs", "derived_transformation", "confirmation_altered", "unicode",
-              "formatting", "display_value_status", "wrapper_label", "binding_exclusion", "consistent_relabel", "lifecycle", "lifecycle_relabel")
+              "formatting", "display_value_status", "wrapper_label", "binding_exclusion", "consistent_relabel", "lifecycle", "lifecycle_relabel", "lifecycle_text")
 
 
 @dataclass(frozen=True)
@@ -646,6 +646,7 @@ def mutants() -> List[Mutant]:
     out.extend(lifecycle.mutants(bases, Mutant))
     from . import lifecycle_relabel
     out.extend(lifecycle_relabel.mutants(bases, Mutant))
+    out.extend(lifecycle_relabel.text_mutants(Mutant))
     for mid, fn in WRAPPERS:
         target = FEE if "chain_step" in mid else W
         for level in ("L1", "L4"):

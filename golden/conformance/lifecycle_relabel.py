@@ -218,3 +218,85 @@ def honest_bases() -> Dict[str, Dict[str, Any]]:
 
 
 __all__ = ["fixtures", "honest_bases", "mutants", "sweep", "variants"]
+
+
+# ---------------------------------------------------------------------------------------------- lifecycle text operators
+#: The eighth #55 review's rewrites of a lifecycle sentence: none of them is a lifecycle template, so the rewritten sentence never
+#: acts. A negated revocation revokes nothing (the unrevoked figure is honest); every other rewrite leaves the effect unknown.
+TEXT_OPERATORS = {
+    "negate": lambda t: t.replace(" is ", " is not ", 1),
+    "condition": lambda t: t[:-1] + " if the Customer so elects.",
+    "unless": lambda t: t[:-1] + " unless the Customer renews the licence.",
+    "scope": lambda t: t[:-1] + " as to clause 4 only.",
+    "option": lambda t: "The Customer may elect that " + t[0].lower() + t[1:],
+    "nothing": lambda t: "Nothing in this agreement means that " + t[0].lower() + t[1:],
+    "homoglyph": lambda t: t.replace("e", "е", 1),
+    "other_title": lambda t: t.replace("Variation Agreement No. 2", "Third Variation").replace("Revocation Agreement",
+                                                                                              "Second Revocation Agreement"),
+}
+
+
+def text_sweep() -> Dict[str, Any]:
+    """The sweep with every revocation's controlling text rewritten by each operator. An escape is a presented figure other
+    than the one that holds when no rewritten sentence acts (36 months, only for a negation)."""
+    from runtime_contracts.graph.models import EvidenceSpan
+    from runtime_contracts.graph.resolved import EvidenceText
+    escapes, killed, n = [], [], 0
+    for opname, op in TEXT_OPERATORS.items():
+        for name, f, _honest in fixtures()[1:3]:
+            lifecycle = {s.change for s in f.chain if s.op == "revoke"}
+            allowed = {"36 months"} if opname == "negate" else set()
+            seen = set()
+            for desc, items, ch, val in variants(f):
+                items = [dataclasses.replace(e, span=EvidenceSpan.of_quote(e.span.locator, op(e.text.text)),
+                                             text=EvidenceText(e.text.start, e.text.start + len(op(e.text.text)), op(e.text.text)))
+                         if e.ref in lifecycle and e.text is not None else e for e in items]
+                try:
+                    g = dataclasses.replace(f, evidence=tuple(items), chain=tuple(ch), value=val, basis=_basis(ch), derivation=None)
+                except REFUSED:
+                    continue
+                key = (g.value.raw, tuple(sorted((e.ref, e.kind.value, e.role.value, e.value is not None, e.superseded_by)
+                                                 for e in g.evidence)), tuple((s.change, s.op, s.target) for s in g.chain))
+                if key in seen:
+                    continue
+                seen.add(key)
+                n += 1
+                try:
+                    v = present(b.response(b.context([g])), verifier_version=b.VERIFIER).facts.get(g.slot.ref)
+                except REFUSED:
+                    continue
+                if v is not None and v.presentable and v.value.raw not in allowed:
+                    escapes.append((f"lifecycle_text.{opname}.{name}.{desc}", name, v.value.raw, g))
+                else:
+                    killed.append((f"lifecycle_text.{opname}.{name}.{desc}", name, g))
+    return {"built": n, "escapes": escapes, "killed": killed}
+
+
+_TEXT = {}
+
+
+def text_mutants(Mutant: Any) -> List[Any]:
+    """The text sweep's escapes (permanent) and a deterministic sample of its killed candidates, as matrix mutants."""
+    from . import semantic
+    if "r" not in _TEXT:
+        _TEXT["r"] = text_sweep()
+    t = _TEXT["r"]
+    rng = random.Random(78)
+    chosen = [(m, n, g) for m, n, _r, g in t["escapes"]] + rng.sample(t["killed"], min(SAMPLE, len(t["killed"])))
+    built = {m: (n, g) for m, n, g in t["killed"]}
+    built.update({m: (n, g) for m, n, _r, g in t["escapes"]})
+    have = {m for m, _n, _g in chosen}
+    for mid in semantic.escaped():
+        if mid.startswith("lifecycle_text.") and mid not in have:
+            chosen.append((mid, mid.split(".", 3)[2], built[mid][1] if mid in built else None))
+    out = []
+    for mid, name, g in chosen:
+        def build(g=g, name=name):
+            if g is None:
+                return copy.deepcopy(honest_bases()[f"lifecycle_relabel_{name}"])
+            return b.response(b.context([g]))
+        # a negated revocation revokes nothing: its honest figure is the unrevoked one, so the original compared with is
+        # the honest answer only for the other operators (classified by allowed figures in text_sweep itself)
+        out.append(Mutant(mid, "lifecycle_text", "lifecycle", L.REF, "L4", True, False, "wire", build,
+                          f"lifecycle_relabel_{name}"))
+    return out
