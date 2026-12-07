@@ -96,7 +96,8 @@ def derived_plus_response() -> Resp:
     from runtime_contracts.graph.typed_value import parse_duration
     slot = SlotRef(gf.FAMILY, "Support Period", "Support Period")
     base_ref, change_ref = f"{gf.MSA}#6.1#a1", f"{gf.VARIATION}#9#c1"
-    base_v, delta = parse_duration("24 months"), parse_duration("12 months")
+    base_v = parse_duration("24 months")
+    delta = TypedValue.from_dict({**parse_duration("12 months").to_dict(), "raw": "plus 12 months"})   # the text states the sign
     value = apply_relative(base_v, delta)
     f = gf._fact(slot, FactStatus.IN_FORCE, [
         gf.item(base_ref, EvidenceRole.SUPERSEDED, FactStatus.SUPERSEDED, EvidenceKind.CLAUSE, value=base_v,
@@ -125,7 +126,8 @@ def derived_response() -> Resp:
     from runtime_contracts.graph.typed_value import parse_money, parse_percent
     slot = SlotRef(gf.FAMILY, "Index Fee", "Index Fee")
     base_ref, change_ref = f"{gf.MSA}#3.4#a1", f"{gf.VARIATION}#7#c1"
-    base_v, delta = parse_money("USD 9,000"), parse_percent("10%")
+    base_v = parse_money("USD 9,000")
+    delta = TypedValue.from_dict({**parse_percent("10%").to_dict(), "raw": "plus 10%"})                 # the text states the sign
     value = apply_relative(base_v, delta)
     f = gf._fact(slot, FactStatus.IN_FORCE, [
         gf.item(base_ref, EvidenceRole.SUPERSEDED, FactStatus.SUPERSEDED, EvidenceKind.CLAUSE, value=base_v,
