@@ -160,6 +160,474 @@
    "first_seen": "4045852",
    "needs": "source"
   },
+  "lifecycle_relabel.retro.24 months|5.1|keep|1:patch:master-servi|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.retro.24 months|5.1|keep|1:patch:variation-se|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.retro.24 months|5.1|keep|1:revoke:master-servi|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.retro.24 months|5.1|keep|1:revoke:variation-se|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.retro.24 months|5.1|keep|1:revoke:variation-th;1:set:|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.retro.24 months|5.1|keep|1:revoke:variation-th|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.retro.24 months|5.1|keep|1:set:;1:patch:variation-se|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.retro.24 months|5.1|keep|1:set:;1:revoke:variation-se|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.retro.36 months|1|keep|1:patch:master-servi|1->clause/superseded/v=True": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.retro.36 months|1|keep|1:patch:master-servi|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.retro.36 months|1|keep|1:patch:variation-th|1->clause/superseded/v=True": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.retro.36 months|1|keep|1:patch:variation-th|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.retro.36 months|1|keep|1:set:;1:patch:master-servi|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.retro.36 months|1|keep|1:set:;1:revoke:master-servi|1->clause/superseded/v=True": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.retro.36 months|1|keep|1:set:;1:revoke:master-servi|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.retro.36 months|1|keep|1:set:;1:revoke:variation-th|1->clause/superseded/v=True": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.retro.36 months|1|keep|1:set:;1:revoke:variation-th|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.retro.36 months|1|keep|1:set:|1->clause/superseded/v=True": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.retro.36 months|1|keep|1:set:|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:patch:master-servi|1->effect/effect/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:patch:master-servi|1->passage/context/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:patch:master-servi|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:patch:revocation-f|1->effect/effect/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:patch:revocation-f|1->passage/context/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:patch:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:set:;1:patch:master-servi": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:set:;1:patch:master-servi|1->effect/effect/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:set:;1:patch:master-servi|1->passage/context/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:set:;1:patch:master-servi|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:set:;1:patch:master-servi|5.1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:set:;1:revoke:master-servi": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:set:;1:revoke:master-servi|1->effect/effect/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:set:;1:revoke:master-servi|1->passage/context/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:set:;1:revoke:master-servi|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:set:;1:revoke:master-servi|5.1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:set:;1:revoke:revocation-f": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:set:;1:revoke:revocation-f|1->effect/effect/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:set:;1:revoke:revocation-f|1->passage/context/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:set:;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:set:;1:revoke:revocation-f|5.1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:set:|1->effect/effect/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:set:|1->passage/context/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked.36 months|1|keep|1:set:|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:patch:master-servi;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:patch:master-servi;1:revoke:variation-se;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:patch:revocation-f;1:revoke:variation-se;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:patch:revocation-s;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:patch:revocation-s;1:revoke:variation-se;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:patch:variation-se;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:revoke:master-servi;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:revoke:master-servi;1:revoke:variation-se;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:revoke:revocation-f;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:revoke:revocation-f;1:revoke:variation-se;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:revoke:revocation-s;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:revoke:revocation-s;1:revoke:variation-se;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:revoke:variation-se;1:patch:master-servi|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:revoke:variation-se;1:patch:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:revoke:variation-se;1:patch:variation-se|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:revoke:variation-se;1:revoke:master-servi|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:revoke:variation-se;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:revoke:variation-se;1:revoke:revocation-s|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:revoke:variation-se;1:revoke:variation-se;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:revoke:variation-se;1:revoke:variation-se|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:set:;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:set:;1:revoke:variation-se;1:patch:master-servi|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:set:;1:revoke:variation-se;1:patch:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:set:;1:revoke:variation-se;1:patch:variation-se|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:set:;1:revoke:variation-se;1:revoke:master-servi|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:set:;1:revoke:variation-se;1:revoke:revocation-s|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|context|1:set:;1:revoke:variation-se;1:revoke:variation-se|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:patch:master-servi;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:patch:master-servi;1:revoke:revocation-f|1->recital/membership/v=False#2": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:patch:master-servi;1:revoke:variation-se;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:patch:master-servi|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:patch:revocation-f;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:patch:revocation-f;1:revoke:variation-se;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:patch:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:patch:revocation-s;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:patch:revocation-s;1:revoke:revocation-f|1->recital/membership/v=False#2": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:patch:revocation-s;1:revoke:variation-se;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:patch:variation-se;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:patch:variation-se|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:master-servi;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:master-servi;1:revoke:revocation-f|1->recital/membership/v=False#2": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:master-servi;1:revoke:variation-se;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:master-servi|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:revocation-f;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:revocation-f;1:revoke:revocation-f|1->recital/membership/v=False#2": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:revocation-f;1:revoke:variation-se;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:revocation-s;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:revocation-s;1:revoke:revocation-f|1->recital/membership/v=False#2": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:revocation-s;1:revoke:variation-se;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:revocation-s|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:variation-se;1:patch:master-servi|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:variation-se;1:patch:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:variation-se;1:patch:variation-se|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:variation-se;1:revoke:master-servi|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:variation-se;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:variation-se;1:revoke:revocation-f|1->recital/membership/v=False#2": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:variation-se;1:revoke:revocation-s|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:variation-se;1:revoke:variation-se;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:variation-se;1:revoke:variation-se|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:revoke:variation-se|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:set:;1:patch:variation-se|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:set:;1:revoke:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:set:;1:revoke:variation-se;1:patch:master-servi|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:set:;1:revoke:variation-se;1:patch:revocation-f|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:set:;1:revoke:variation-se;1:patch:variation-se|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:set:;1:revoke:variation-se;1:revoke:master-servi|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:set:;1:revoke:variation-se;1:revoke:revocation-s|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:set:;1:revoke:variation-se;1:revoke:variation-se|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.revoked_twice.24 months|5.1|keep|1:set:;1:revoke:variation-se|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.warranty.24 months|5.1|keep|1:patch:master-servi|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.warranty.24 months|5.1|keep|1:revoke:master-servi|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.warranty.24 months|5.1|keep|1:revoke:variation-se|1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
+  "lifecycle_relabel.warranty.24 months|5.1|keep||1->recital/membership/v=False": {
+   "first_seen": "eb10e31",
+   "needs": "wire"
+  },
   "negation.raw_not.L3": {
    "first_seen": "ea86fd7a",
    "needs": "wire"
