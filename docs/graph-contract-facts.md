@@ -362,18 +362,23 @@ only through it, and never promotes evidence to current status on its own.
   that each carry the decision's `fact_ref` and `resolution_version`. An entry that does not is unbound
   (`validate_resolved.entry_is_bound`) and never promotes its fact.
 
-`check_decision(decision, fact)` checks a decision against its fact (ref, date, snapshot, status, value, completeness,
-citations, confirmation set, verifier, documents). A producer returns `{"schema": "aos.resolution-response/v1",
+`check_decision(decision, fact)` checks a decision against its fact: ref, date, snapshot, status, completeness; the value in
+full (raw text included); the reasons it derives; every citation labelled with its evidence's status; every candidate and history
+entry carrying its evidence's value (the controlling evidence of a current fact is never history); the confirmation set, the
+verifier and the documents. `presentable_value(decision, fact)` returns the fact's own validated value. A producer returns `{"schema": "aos.resolution-response/v1",
 "contract_version", "context": <v2 context>, "decisions": [...]}`; a consumer calls `validate_resolved.present(wire)`, which
 applies the granularity rule:
 
 | failure | withholds |
 |---|---|
 | wrong or missing schema, unsupported or missing contract version, malformed top level, unparsable context analysis | the whole response |
-| a malformed fact, decision, analysis, evidence or confirmation; no decision; a decision that contradicts its fact; a fact complete over a document the context lists as partial | that fact |
+| a malformed fact, decision, analysis, evidence or confirmation; no decision; a decision that contradicts its fact; a fact not resolved on the context's snapshot, as-of date or reader scope; a fact complete over a document the context lists as partial; a quoted line whose label disagrees with its evidence | that fact |
+| an entry or a line annotation without, or with another, fact ref or resolution version | nothing: it is unbound and dropped, never the fact's |
 | two facts or two decisions for one slot | that slot |
 
-Reason classes: `malformed`, `unsupported_version`, `contradictory_status`, `duplicate_slot`, `stale_confirmation`,
+The per-fact context checks are one function (`resolved.check_fact_in_context`, with `resolved.check_annotation` for quoted
+lines) used by both `ResolvedContext` and `present`, so the two paths cannot drift. Consumers render lines and citations only
+from the decisions' entries. Reason classes: `malformed`, `unsupported_version`, `contradictory_status`, `duplicate_slot`, `stale_confirmation`,
 `confirmation_mismatch`, `conflict` (a conflicted fact). A `v1` answer, or one without decisions, is withheld.
 
 ## What is not claimed

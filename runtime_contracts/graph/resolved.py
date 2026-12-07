@@ -1090,6 +1090,45 @@ class LineAnnotation:
         return cls(d["line_id"], d["passage_id"], d["slot"], d["ref"], d["status"])
 
 
+def check_fact_in_context(f: "ResolvedFact", *, snapshot_id: str, as_of: str, reader_scope: ReaderScope,
+                          analysis_by_key: Optional[Mapping[Tuple[str, str], DocumentAnalysis]]) -> None:
+    """The per-fact checks of a context, shared by :class:`ResolvedContext` and the consumer validator (one function, so the
+    two paths cannot drift): the fact is resolved on the context's snapshot, as-of date and reader scope; in a ``v2`` context
+    (``analysis_by_key`` given) it carries its analysis, the context's analysis covers every document of its evidence, and it
+    is not complete over a document the context lists as analysed in part."""
+    if f.snapshot_id != snapshot_id:
+        raise ResolvedFactError("every fact is resolved on the context's snapshot (no mixed snapshots)")
+    if f.as_of != as_of or f.reader_scope.digest != reader_scope.digest:
+        raise ResolvedFactError("every fact shares the context's as-of date and reader scope")
+    if analysis_by_key is None:
+        return
+    if f.analysis is None:
+        raise ResolvedFactError(f"every fact of a {CONTEXT_SCHEMA_V2} context carries its analysis")
+    for e in f.evidence:
+        x = analysis_by_key.get((e.source_id, e.source_version))
+        if x is None:
+            raise ResolvedFactError(f"the context's analysis does not cover {e.source_id}@{e.source_version}")
+        if f.analysis.complete and not x.complete:
+            raise ResolvedFactError(f"fact {f.slot.ref!r} is complete over {e.source_id}@{e.source_version}, which the "
+                                    f"context says was analysed in part ({[r.value for r in x.reasons]})")
+
+
+def check_annotation(a: "LineAnnotation", fact: "ResolvedFact", passage: "Passage") -> None:
+    """A quoted line's label agrees with its fact: it cites evidence of the slot, from its passage's document, with that
+    evidence's status (and an incomplete slot's lines are withheld)."""
+    want = fact.status_of(a.ref)
+    if want is None:
+        raise ResolvedFactError(f"line {a.line_id!r} cites {a.ref!r}, which is not evidence of its slot")
+    item = next(e for e in fact.evidence if e.ref == a.ref)
+    if (item.scope.key(), item.source_id, item.source_version) != (passage.scope.key(), passage.source_id,
+                                                                   passage.source_version):
+        raise ResolvedFactError(f"line {a.line_id!r} cites evidence from another document than its passage")
+    if fact.status is FactStatus.INCOMPLETE and a.status is not FactStatus.INCOMPLETE:
+        raise ResolvedFactError(f"line {a.line_id!r} states an incomplete slot and is withheld")
+    if a.status is not want:
+        raise ResolvedFactError(f"line {a.line_id!r} is labelled {a.status.value}, but its evidence is {want.value}")
+
+
 @dataclass(frozen=True)
 class ResolvedContext:
     """The one contract an answer renders from: passages, the status of every line that states a fact, and the
@@ -1135,11 +1174,10 @@ class ResolvedContext:
         slots = [f.slot.ref for f in self.facts]
         if len(set(slots)) != len(slots):
             raise ResolvedFactError("one fact per slot")
+        by_key = {x.key: x for x in self.analysis} if self.analysis is not None else None
         for f in self.facts:
-            if f.snapshot_id != self.snapshot_id:
-                raise ResolvedFactError("every fact is resolved on the context's snapshot (no mixed snapshots)")
-            if f.as_of != self.as_of or f.reader_scope.digest != self.reader_scope.digest:
-                raise ResolvedFactError("every fact shares the context's as-of date and reader scope")
+            check_fact_in_context(f, snapshot_id=self.snapshot_id, as_of=self.as_of, reader_scope=self.reader_scope,
+                                  analysis_by_key=by_key)
         by_slot = {f.slot.ref: f for f in self.facts}
         by_id = {p.id: p for p in self.passages}
         seen = set()
@@ -1153,19 +1191,7 @@ class ResolvedContext:
             fact = by_slot.get(a.slot)
             if fact is None:
                 raise ResolvedFactError(f"line {a.line_id!r} states slot {a.slot!r}, which has no resolved fact")
-            want = fact.status_of(a.ref)
-            if want is None:
-                raise ResolvedFactError(f"line {a.line_id!r} cites {a.ref!r}, which is not evidence of its slot")
-            item = next(e for e in fact.evidence if e.ref == a.ref)
-            passage = by_id[a.passage_id]
-            if (item.scope.key(), item.source_id, item.source_version) != (passage.scope.key(), passage.source_id,
-                                                                           passage.source_version):
-                raise ResolvedFactError(f"line {a.line_id!r} cites evidence from another document than its passage")
-            if fact.status is FactStatus.INCOMPLETE and a.status is not FactStatus.INCOMPLETE:
-                raise ResolvedFactError(f"line {a.line_id!r} states an incomplete slot and is withheld")
-            if a.status is not want:
-                raise ResolvedFactError(f"line {a.line_id!r} is labelled {a.status.value}, but its evidence is "
-                                        f"{want.value}")
+            check_annotation(a, fact, by_id[a.passage_id])
         self._check_analysis()
 
     def _check_analysis(self) -> None:
@@ -1177,21 +1203,9 @@ class ResolvedContext:
             return
         by_key = {x.key: x for x in self.analysis}
         need = {(p.source_id, p.source_version) for p in self.passages}
-        for f in self.facts:
-            if f.analysis is None:
-                raise ResolvedFactError(f"every fact of a {CONTEXT_SCHEMA_V2} context carries its analysis")
-            need |= {(e.source_id, e.source_version) for e in f.evidence}
         missing = sorted(need - set(by_key))
         if missing:
             raise ResolvedFactError(f"the context's analysis does not cover {len(missing)} document(s) it cites")
-        for f in self.facts:
-            if not f.analysis.complete:
-                continue
-            for e in f.evidence:
-                x = by_key[(e.source_id, e.source_version)]
-                if not x.complete:
-                    raise ResolvedFactError(f"fact {f.slot.ref!r} is complete over {e.source_id}@{e.source_version}, which the "
-                                            f"context says was analysed in part ({[r.value for r in x.reasons]})")
 
     def withheld_lines(self) -> Tuple[Tuple[str, str], ...]:
         """``(passage_id, line_id)`` of every line a consumer must not show: every annotated line of a slot whose

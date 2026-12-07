@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, Optional, Tuple
 
 from ..canonical import canonical_json
@@ -154,6 +154,7 @@ class FactDecision:
     candidates: Tuple[DecisionEntry, ...] = ()
     history: Tuple[DecisionEntry, ...] = ()
     confirmations: Tuple[DecisionEntry, ...] = ()
+    unbound_entries: int = field(default=0, compare=False)   # entries dropped as bound to another fact or resolution
 
     def __post_init__(self) -> None:
         if self.contract_version not in SUPPORTED_CONTRACT_VERSIONS:
@@ -169,6 +170,7 @@ class FactDecision:
         if self.resolution_version != want:
             raise DecisionError("decision.resolution_version does not follow from its inputs")
         object.__setattr__(self, "reasons", _strs(self.reasons, "decision.reasons"))
+        unbound = 0
         for name in ("citations", "candidates", "history", "confirmations"):
             entries = tuple(getattr(self, name))
             kind = {"citations": "citation", "candidates": "candidate", "history": "history",
@@ -176,9 +178,11 @@ class FactDecision:
             for e in entries:
                 if not isinstance(e, DecisionEntry) or e.kind != kind:
                     raise DecisionError(f"decision.{name} holds {kind} entries")
-                if (e.fact_ref, e.resolution_version) != (self.fact_ref, self.resolution_version):
-                    raise DecisionError(f"a {kind} entry is bound to another fact or resolution")
-            object.__setattr__(self, name, tuple(sorted(entries, key=lambda e: (e.ref, e.label))))
+            # an entry bound to another fact or resolution is unbound: dropped, never the fact's, and never withholding it
+            bound = tuple(e for e in entries if (e.fact_ref, e.resolution_version) == (self.fact_ref, self.resolution_version))
+            unbound += len(entries) - len(bound)
+            object.__setattr__(self, name, tuple(sorted(bound, key=lambda e: (e.ref, e.label))))
+        object.__setattr__(self, "unbound_entries", unbound)
         if {e.ref for e in self.confirmations} != set(self.inputs.confirmations):
             raise DecisionError("the decision's confirmations are not the confirmation set it was resolved from")
         if self.value is not None and not self.presentable_current:
@@ -219,13 +223,28 @@ class FactDecision:
         obj = cls(d["contract_version"], d["fact_ref"], d["as_of"], d["snapshot_id"], d["resolution_version"],
                   ResolutionInputs.from_dict(d["inputs"]), d["status"], d["analysis_complete"],
                   TypedValue.from_dict(d["value"]) if "value" in d else None, _strs(d["reasons"], "decision.reasons"),
-                  tuple(DecisionEntry.from_dict(x) for x in d["citations"]),
-                  tuple(DecisionEntry.from_dict(x) for x in d["candidates"]),
-                  tuple(DecisionEntry.from_dict(x) for x in d["history"]),
-                  tuple(DecisionEntry.from_dict(x) for x in d["confirmations"]))
+                  _entries(d["citations"]), _entries(d["candidates"]), _entries(d["history"]), _entries(d["confirmations"]))
         if d["presentable_current"] is not obj.presentable_current:
             raise DecisionError("decision.presentable_current is derived; the wire disagrees")
         return obj
+
+
+def _entries(items) -> Tuple[DecisionEntry, ...]:
+    """Entries of a wire list. One without a fact ref or resolution version is unbound and dropped; any other malformed
+    entry makes the decision malformed."""
+    out = []
+    for x in items:
+        if isinstance(x, dict) and (not isinstance(x.get("fact_ref"), str) or not isinstance(x.get("resolution_version"), str)
+                                    or not _HEX64.match(x.get("resolution_version") or "")):
+            continue
+        out.append(DecisionEntry.from_dict(x))
+    return tuple(out)
+
+
+def derived_reasons(fact) -> Tuple[str, ...]:
+    """The reasons a decision states: the analysis reasons, the uncertainty, and ``no_analysis`` without an analysis."""
+    return tuple(sorted({r.value for r in (fact.analysis.all_reasons if fact.analysis is not None else ())} |
+                        {u.value for u in fact.uncertainty} | ({"no_analysis"} if fact.analysis is None else set())))
 
 
 def decide(fact, inputs: ResolutionInputs, *, contract_version: str = CONTRACT_VERSION) -> FactDecision:
@@ -239,8 +258,7 @@ def decide(fact, inputs: ResolutionInputs, *, contract_version: str = CONTRACT_V
     history = tuple(e("history", x.ref, NOT_CURRENT, x.value) for x in fact.evidence
                     if x.role.value == "superseded" or (not present and x.status.value in ("in_force", "deleted", "superseded")))
     confirmations = tuple(e("confirmation", b, "confirmed") for b in inputs.confirmations)
-    reasons = sorted({r.value for r in (fact.analysis.all_reasons if fact.analysis is not None else ())} |
-                     {u.value for u in fact.uncertainty} | ({"no_analysis"} if fact.analysis is None else set()))
+    reasons = derived_reasons(fact)
     return FactDecision(contract_version, fact.slot.ref, fact.as_of, fact.snapshot_id, rv, inputs, fact.status.value, complete,
                         fact.value if present else None, tuple(reasons), citations,
                         tuple({x.ref: x for x in candidates}.values()), tuple({x.ref: x for x in history}.values()),
@@ -259,10 +277,24 @@ def check_decision(decision: FactDecision, fact) -> None:
         raise DecisionError("the decision's analysis_complete differs from its fact's analysis")
     want_value = fact.value if decision.presentable_current else None
     if (decision.value is None) != (want_value is None) or (want_value is not None and
-                                                           decision.value.value_key() != want_value.value_key()):
-        raise DecisionError("the decision's value is not its fact's presentable value")
-    if {c.ref for c in decision.citations} != {x.ref for x in fact.evidence}:
-        raise DecisionError("the decision's citations are not its fact's evidence")
+                                                           decision.value.to_dict() != want_value.to_dict()):
+        raise DecisionError("the decision's value is not its fact's presentable value (compared in full, raw text included)")
+    if tuple(decision.reasons) != derived_reasons(fact):
+        raise DecisionError("the decision's reasons are not the ones its fact gives")
+    refs = {x.ref for x in fact.evidence}
+    for c in decision.citations:
+        if c.ref not in refs or c.label != fact.status_of(c.ref).value:
+            raise DecisionError(f"citation {c.ref!r} is not labelled with its evidence's status")
+    for name, entries in (("candidate", decision.candidates), ("history", decision.history)):
+        for c in entries:
+            items = [x for x in fact.evidence if x.ref == c.ref]
+            if not items:
+                raise DecisionError(f"a {name} entry names {c.ref!r}, which is not evidence of its fact")
+            vals = {json_key(x.value) for x in items}
+            if json_key(c.value) not in vals:
+                raise DecisionError(f"the {name} entry {c.ref!r} does not carry its evidence's value")
+            if name == "history" and decision.presentable_current and any(x.role.value == "controlling" for x in items):
+                raise DecisionError("the controlling evidence of a current fact is never history")
     bindings = {x.confirmation.binding for x in fact.evidence if x.confirmation is not None}
     if bindings != set(decision.inputs.confirmations):
         raise DecisionError("the decision's confirmation set is not its fact's")
@@ -275,10 +307,22 @@ def check_decision(decision: FactDecision, fact) -> None:
         raise DecisionError("the decision's inputs do not cover every document of its fact")
 
 
-def presentable_value(decision: Optional[FactDecision]) -> Optional[TypedValue]:
-    """The figure a consumer may present as current, or None (withhold). No decision: withhold."""
+def json_key(v: Optional[TypedValue]) -> str:
+    """A value's full wire form (raw text included) as a comparable key."""
+    return canonical_json(v.to_dict()) if v is not None else "null"
+
+
+def presentable_value(decision: Optional[FactDecision], fact=None) -> Optional[TypedValue]:
+    """The figure a consumer may present as current, or None (withhold). No decision: withhold. With its ``fact``, the
+    decision is checked against it and the fact's own validated value is returned."""
     if decision is None or not isinstance(decision, FactDecision) or not decision.presentable_current:
         return None
+    if fact is not None:
+        try:
+            check_decision(decision, fact)
+        except DecisionError:
+            return None
+        return fact.value
     return decision.value
 
 

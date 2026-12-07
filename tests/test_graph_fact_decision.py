@@ -13,6 +13,7 @@ from runtime_contracts.graph.analysis import DocumentAnalysis, FactAnalysis
 from runtime_contracts.graph.decision import (CONTRACT_VERSION, DecisionEntry, DecisionError, FactDecision, ResolutionInputs,
                                               UnsupportedContractVersion, check_decision, decide, presentable_value)
 from runtime_contracts.graph.resolved import VALUE_STATUSES, ResolvedContext, SlotRef
+from runtime_contracts.graph.typed_value import TypedValue
 from runtime_contracts.graph.validate_resolved import REASON_CLASSES, entry_is_bound, present, response
 
 VER = "verifier-2"
@@ -109,8 +110,8 @@ def test_every_entry_is_bound_to_its_fact_and_resolution():
         assert (e.fact_ref, e.resolution_version) == (d.fact_ref, d.resolution_version)
         assert entry_is_bound(e.to_dict(), d)
     other = DecisionEntry("fam:x#slot:y", d.resolution_version, "citation", "r", "in_force")
-    with pytest.raises(DecisionError, match="another fact"):
-        dataclasses.replace(d, citations=(*d.citations, other))
+    d2 = dataclasses.replace(d, citations=(*d.citations, other))          # unbound: dropped, not the fact's
+    assert d2.citations == d.citations and d2.unbound_entries == 1
     loose = {**d.citations[0].to_dict(), "resolution_version": "0" * 64}
     assert not entry_is_bound(loose, d) and not entry_is_bound({k: v for k, v in loose.items() if k != "fact_ref"}, d)
     assert all(h.label == "not_currently_applicable" for h in d.history) and d.history
@@ -176,3 +177,124 @@ def test_a_v1_answer_without_decisions_is_withheld():
     w = {"schema": "aos.resolution-response/v1", "contract_version": CONTRACT_VERSION, "context": ctx.to_dict(), "decisions": []}
     assert present(w).withheld_all == "malformed"
     assert present(GOLDEN["context"]["wire"]).withheld_all == "malformed"
+
+
+# ============================================================================================== conformance gaps G1-G8
+F_REF = gf.facts()["in_force_later_effective"].slot.ref
+
+
+def _fact_wire(w, ref):
+    return next(x for x in w["context"]["facts"] if SlotRef.from_dict(x["slot"]).ref == ref)
+
+
+def _decision_wire(w, ref):
+    return next(x for x in w["decisions"] if x["fact_ref"] == ref)
+
+
+def _replace_fact(w, f):
+    i = next(i for i, x in enumerate(w["context"]["facts"]) if SlotRef.from_dict(x["slot"]).ref == f.slot.ref)
+    w["context"]["facts"][i] = f.to_dict()
+    j = next(i for i, x in enumerate(w["decisions"]) if x["fact_ref"] == f.slot.ref)
+    w["decisions"][j] = decide(f, inputs_of(f)).to_dict()
+
+
+def _shown(w):
+    return present(w).facts[F_REF]
+
+
+def test_G1_the_value_is_compared_in_full_and_the_facts_own_value_is_presented():
+    w = wire()
+    assert _shown(w).presentable and _shown(w).value.raw == "36 months"
+    bad = copy.deepcopy(w)
+    _decision_wire(bad, F_REF)["value"]["raw"] = "99 months"
+    assert not _shown(bad).presentable and _shown(bad).value is None
+    f = analysed(gf.facts()["in_force_later_effective"])
+    d = decide(f, inputs_of(f))
+    assert presentable_value(d, f) is f.value
+    forged = dataclasses.replace(d, value=TypedValue.from_dict({**f.value.to_dict(), "raw": "99 months"}))
+    assert presentable_value(forged, f) is None
+
+
+def test_G2_a_citation_label_is_its_evidence_status():
+    bad = copy.deepcopy(wire())
+    for c in _decision_wire(bad, F_REF)["citations"]:
+        if c["ref"] == gf.BASE_24:
+            c["label"] = "in_force"
+    assert not _shown(bad).presentable
+
+
+def test_G3_candidate_and_history_values_are_their_evidence_values():
+    bad = copy.deepcopy(wire())
+    d = _decision_wire(bad, F_REF)
+    d["history"][0]["value"] = d["value"]
+    assert not _shown(bad).presentable
+
+
+@pytest.mark.parametrize("change", ["as_of", "reader_scope", "snapshot_id"])
+def test_G4_G5_G6_a_fact_is_checked_against_its_context(change):
+    from runtime_contracts.graph import x_contracts as xc
+    f = analysed(gf.facts()["in_force_later_effective"])
+    g = {"as_of": dataclasses.replace(f, as_of="2025-06-01"),
+         "reader_scope": dataclasses.replace(f, reader_scope=xc.ReaderScope((gf.SCOPE_A, gf.SCOPE_B, gf.SCOPE_C))),
+         "snapshot_id": dataclasses.replace(f, snapshot_id="rcv1:" + "6" * 64)}[change]
+    bad = copy.deepcopy(wire())
+    _replace_fact(bad, g)
+    v = _shown(bad)
+    assert not v.presentable and v.reasons == ("contradictory_status",)
+    others = {k for k, x in present(bad).facts.items() if x.presentable}
+    assert others == {k for k, x in present(wire()).facts.items() if x.presentable} - {F_REF}
+
+
+def test_G7_quoted_lines_are_validated_and_a_bad_label_withholds_its_fact():
+    bad = copy.deepcopy(wire())
+    hit = [a for a in bad["context"]["line_annotations"] if a["ref"] == gf.BASE_24]
+    assert hit
+    for a in hit:
+        a["status"] = "in_force"
+    assert not _shown(bad).presentable
+    bad = copy.deepcopy(wire())
+    bad["context"]["passages"] = 5
+    assert present(bad).withheld_all == "malformed"
+    bad = copy.deepcopy(wire())
+    bad["context"]["line_annotations"].append({"junk": True})                # a malformed line is dropped
+    assert _shown(bad).presentable
+
+
+def test_G8_reasons_are_derived_from_the_fact():
+    w = wire()
+    ref = gf.facts()["incomplete"].slot.ref
+    bad = copy.deepcopy(w)
+    _decision_wire(bad, ref)["reasons"] = []
+    assert present(bad).facts[ref].reasons == ("contradictory_status",)
+
+
+def test_an_unbound_entry_is_dropped_and_does_not_withhold_its_fact():
+    for field_, val in (("fact_ref", "fam:other#slot:x"), ("resolution_version", "0" * 64)):
+        bad = copy.deepcopy(wire())
+        d = _decision_wire(bad, F_REF)
+        d["citations"].append({**d["citations"][0], field_: val})
+        assert _shown(bad).presentable
+        d["candidates"].append({**d["citations"][0], "kind": "candidate", "label": "candidate", field_: val})
+        assert _shown(bad).presentable
+    bad = copy.deepcopy(wire())
+    d = _decision_wire(bad, F_REF)
+    d["citations"].append({k: v for k, v in d["citations"][0].items() if k != "fact_ref"})
+    assert _shown(bad).presentable
+    bad = copy.deepcopy(wire())
+    _decision_wire(bad, F_REF)["fact_ref"] = "fam:other#slot:x"           # the decision's own identity: withheld
+    assert not _shown(bad).presentable
+
+
+@pytest.mark.parametrize("mutate", [
+    lambda w: _fact_wire(w, F_REF)["evidence"].__setitem__(0, 5),
+    lambda w: _fact_wire(w, F_REF).__setitem__("analysis", []),
+    lambda w: _decision_wire(w, F_REF)["value"].__setitem__("amount", 5),
+    lambda w: _decision_wire(w, F_REF).__setitem__("inputs", []),
+    lambda w: _decision_wire(w, F_REF)["citations"].__setitem__(0, "x"),
+])
+def test_a_malformed_record_withholds_its_fact_only_and_never_crashes(mutate):
+    bad = copy.deepcopy(wire())
+    mutate(bad)
+    p = present(bad)
+    assert p.withheld_all is None and not p.facts[F_REF].presentable
+    assert {k for k, x in p.facts.items() if x.presentable} == {k for k, x in present(wire()).facts.items() if x.presentable} - {F_REF}
