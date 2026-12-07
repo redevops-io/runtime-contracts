@@ -262,8 +262,8 @@ deterministically verified: a `precedence_clause` basis must name an evidence it
 
 | status | may show its lines | may present a value as current | consumer conveys |
 |---|---|---|---|
-| `in_force` | yes | yes | in force as of the date: the value, from the controlling span; the chain |
-| `deleted` | yes | yes (`none`) | deleted by the controlling span from its date; no value applies |
+| `in_force` | yes | no (only through its decision) | in force as of the date: the value, from the controlling span; the chain |
+| `deleted` | yes | no (only through its decision) | deleted by the controlling span from its date; no value applies |
 | `superseded` | yes, labelled | no | replaced by what, from when; no current value is stated |
 | `conditional` | yes, labelled | no | the new value applies from the condition; whether it happened is not stated |
 | `conflicted` | yes, labelled | no | documents change this differently and nothing says which prevails |
@@ -273,6 +273,10 @@ deterministically verified: a `precedence_clause` basis must name an evidence it
 
 `conditional`, `conflicted` and `unresolved` withhold the **value** and show the evidence with its status (D-A5).
 `incomplete` is the only status that withholds lines. The table is `resolved.RENDERING`; the golden file pins it.
+`may_present_value_as_current` is False for every status, and `ResolvedFact.presents_value_as_current` is always False: the
+table and the fact are never a path to a current figure. A figure is presented only through its validated decision
+(`decision.presentable_value` or `validate_resolved.present`). The golden rendering table changed accordingly; no fact or
+context id in the golden file changed with it.
 
 ### ResolvedContext
 
@@ -290,7 +294,7 @@ A resolver states how completely it analysed the documents behind a fact, so tha
 
 **Profiles.** A fact with an `analysis` is written `aos.resolved-fact/v2`; a context whose facts carry it is
 `aos.resolved-context/v2` and carries its own document analysis. A `v1` object (no analysis) stays readable under its own
-id, and every existing id is unchanged. The required-analysis profile is the schema id: a consumer that needs the analysis
+id. The required-analysis profile is the schema id: a consumer that needs the analysis
 accepts `v2` only, through the shared validator (`runtime_contracts.graph.validate_resolved.validate_fact` /
 `validate_context`, `require_analysis=True` by default). A `v2` wire without its analysis, or with `null`, is refused, so a
 missing analysis never reads as complete. A schema id was chosen over a consumer-side flag alone because the id travels with
@@ -328,15 +332,18 @@ unchanged: `incomplete` shows nothing and conveys "withheld: {reason}", where th
 is `verified_human` carries a `HumanConfirmation`, and a record makes it `verified_human` and nothing else. A model item
 relabelled with a `human` or `import` extractor therefore still needs a record, and the record's binding covers the
 extractor, so it does not match. The record holds the person, the UTC time, the binding, the verifier version, the content hash
-of every family document the decision depended on, and `approval_ref`, the approval record issued by the agentic-os identity
-and approvals layer. That layer authorises the person, signs the record and verifies it when the fact is used; this contract
-checks the shape and the binding only.
+of every family document the decision depended on, `approval_ref`, the approval record issued by the agentic-os identity
+and approvals layer, and `signature_ref`, that layer's signature over the binding. The layer authorises the person, signs the
+binding and verifies the signature when the fact is used; this contract checks the shape and the binding only. `binding_of` is
+public, so a producer can recompute a binding for altered evidence: only the signature makes a record authentic.
 
-The binding recipe (normative, `analysis.binding_of`): sha256 hex of the canonical JSON of `{"recipe":
-"aos.confirmation-binding/v1", "slot": <slot ref>, "value": <TypedValue.value_key() or null>, "span": {"locator",
-"quote_hash"}, "content_hash": <the evidence document's content hash>, "extractor": {"kind", "id", "version"},
-"verifier_version", "documents": <sorted family document hashes>}`. A fact checks every record against itself: the binding
-recomputed from its own slot, value, span, document and extractor; every document hash in the record among the fact's current
+The binding recipe (normative, `analysis.binding_of`, `resolved.binding_of_item` for an evidence item): sha256 hex of the
+canonical JSON of `{"recipe": "aos.confirmation-binding/v2", "slot": <slot ref>, "value": <the full TypedValue wire form, raw
+included, or null>, "span": {"locator", "quote_hash"}, "text": {"start", "end"} or null, "content_hash": <the evidence
+document's content hash>, "extractor": {"kind", "id", "version"}, "verifier_version", "documents": <sorted family document
+hashes>}`. The span's `quote_hash` digests the controlling text, so the binding covers the text, its offsets, the value and its
+raw form: changing any of them voids the confirmation. A fact checks every record against itself: the binding
+recomputed from its own slot, value, span, text, document and extractor; every document hash in the record among the fact's current
 documents (evidence and analysis), else the record is void; the verifier version equal to the analysis's; the time no later than
 `analysed_at`; a chain step's record identical to its evidence item's. A confirmation establishes the item only: time,
 condition, conflict, membership and scope rules apply to the fact exactly as for any other item.
@@ -357,22 +364,66 @@ only through it, and never promotes evidence to current status on its own.
   `{"contract_version", "fact_ref", "as_of", "snapshot_id", "inputs"}`.
 * `status`, `analysis_complete`, `presentable_current` (derived: a value status, a complete analysis, a supported contract; a
   wire that disagrees is refused), `value` (only when presentable), `reasons` (the analysis reasons, the uncertainty, and
-  `no_analysis` for a fact without one).
+  `unsupported_version` for a fact without one; there is no `no_analysis` reason).
 * `citations`, `candidates` (labelled `candidate`), `history` (labelled `not_currently_applicable`) and `confirmations`: entries
   that each carry the decision's `fact_ref` and `resolution_version`. An entry that does not is unbound
   (`validate_resolved.entry_is_bound`) and never promotes its fact.
 
-**Values.** An in-force value equals, in full (raw text included), what a controlling item states. A value computed by a
-relative or reference change takes the fixed computed form (`resolved.computed_raw`: `USD 5600.00`, `36 month`, `12.5%`, `7`)
-or a text that the strict parser of its kind reads as exactly that value; never free text. A deleted fact's value is `none`
-with the raw form `deleted` (or the deleting item's own value). Slot families and keys are in Unicode NFC.
+**Values.** An in-force value equals, in full (raw text included), what an admissible controlling item states. A value computed
+by a relative or reference change takes the fixed computed form (`resolved.computed_raw`: `USD 5600.00`, `36 month`, `12.5%`,
+`7`) or a text that the strict parser of its kind reads as exactly that value; never free text. A deleted fact's value is
+`none` with the fixed raw form `deleted` only. An in-force value is never `none` (an absence or deletion is the status
+`deleted`), and keeps the slot's kind: every admissible statement of the slot states the same kind, and only a relative or
+setref change states another (a delta, a multiplier). Slot families, keys, labels and terms are in Unicode NFC and hold no
+invisible or control character (zero-width, bidi controls).
+
+**Strict raw forms (`resolved.raw_states_value`).** Every value-bearing item (controlling, superseded, candidate, reference) and
+every fact value states its value faithfully: the raw form is ASCII plus the currency symbols and no-break spaces (no format
+or invisible character, no non-ASCII digit, no look-alike letter), and the strict parser of its kind reads it as exactly the
+value, with no qualifying text ("not", "except", "(superseded)", "deleted") and no other grouping or decimal form. A no-break
+space reads as a space. The sign is stated by a minus sign or a sign word in front of the magnitude (`resolved.SIGN_WORDS`:
+"reduced by 10%" is -10%), and a stated sign agrees with the value. A count may carry its number word and one plain noun
+("three (3) sites"); a date is ISO, "13 January 2023" or "January 13, 2023"; `none` is one of `resolved.NONE_RAWS`.
+
+**Evidence binding (`resolved.EvidenceText`).** Every evidence item of a `v2` fact carries its controlling text: the verbatim
+characters `[start, end)` of the stored document it names (`source_version`, `content_hash`). The contract checks what it can
+without the document: the text spans exactly `end - start` characters, the span's `quote_hash` digests it, and a stated value's
+raw form is in it. It cannot check that the text is really at those offsets of that document, or that the value is the right
+reading of it: the producer verifies each binding against the stored document, re-deriving the whole value (amount, currency,
+unit, precision, kind) from the span, before it emits a decision (Context Runtime's source verifier). A valid binding proves
+where the evidence is; it does not prove that the evidence supports the reading.
+
+**Admissibility (`resolved.admissible`, `resolved.Admitted`).** One gate decides which items may take part in computing
+anything: an item is admissible only if it is `verified_rule` by a rule extractor, or `verified_human` with a record bound to it
+(checked before anything is computed); its raw form states its value; it carries its controlling text (`v2`); and it is
+labelled superseded exactly when its role is superseded, and is not scheduled. A fact computes its admissible set once
+(`ResolvedFact.admitted`). The value computation (`resolved.derive`, `resolved.value_after`) takes an `Admitted` set and refuses
+anything else, so an inadmissible item cannot reach it; the value, base, reference, membership, precedence, condition, kind and
+alternative checks and the decision's candidate and history values read only that set. Inadmissible items stay in the fact,
+labelled, for audit. In a fact with a value, every item a chain step cites is admissible, and every wrapper agrees with the item
+it cites: a chain step's verification, date and record; an alternative's value (in full) and date (`applies_from`); a
+confirmation entry's ref and label.
+
+**Conditions.** A fact with a value that cites a condition applies it only as met: a chain step with `condition_state` `met` and
+an admissible `satisfaction` item. A step labelled `n/a` never covers a cited condition, and an `unmet` condition is not applied.
+
+**Derivations (`resolved.Derivation`).** A computed value of a `v2` fact carries its derivation: the registered transformation
+(`resolved.TRANSFORMATIONS`: `relative/v1`, `setref/v1`), its inputs (the evidence refs read, in the order applied), the rounding
+rule (`exact`; a result that is not exactly representable is no value) and the result. The validator recomputes it from the
+admissible items and refuses any other transformation, input list or result. A stated value carries no derivation.
+
+**Free text (L2).** A slot's label and term, a basis detail and a gap are free text that never states a figure: the contract
+refuses a currency marker next to a number, a number with a percent or a period unit, and a number with grouping or decimals
+(`resolved.carries_figure`). Decision entry labels are a fixed vocabulary (`decision.ENTRY_LABELS`). `present` refuses a context
+with members the contract does not define.
 
 `check_decision(decision, fact, context_documents=...)` checks that the decision is exactly the one `decide` derives from its
 fact and inputs: ref, date, snapshot, status, completeness, value in full, reasons, and every citation, candidate and history
 entry (a missing, added, altered or repeated entry is refused); that every confirmation depended on exactly the inputs'
 documents; and that every input document is covered by the fact's or the context's analysis. A fact without an analysis
-(`v1`) gets a withheld decision with the reason `unsupported_version`, and `ResolvedFact.presents_value_as_current` is
-deprecated and False for it. `presentable_value(decision, fact)` returns the fact's own validated value. A producer returns `{"schema": "aos.resolution-response/v1",
+(`v1`) gets a withheld decision with the reason `unsupported_version`. `check_decision` also compares the confirmation entries
+in full and refuses one binding listed twice. `presentable_value(decision, fact, verifier_version=...)` needs the decision, its
+fact and the consumer's approved verifier, and returns the fact's own validated value; there is no decision-only path. A producer returns `{"schema": "aos.resolution-response/v1",
 "contract_version", "context": <v2 context>, "decisions": [...]}`; a consumer calls `validate_resolved.present(wire)`, which
 applies the granularity rule:
 

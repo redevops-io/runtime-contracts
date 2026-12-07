@@ -15,7 +15,7 @@ from runtime_contracts.graph.analysis import (DISCLOSABLE_REASONS, AnalysisError
 from runtime_contracts.graph.errors import GraphContractError
 from runtime_contracts.graph.resolved import (CONTEXT_SCHEMA_V2, FACT_SCHEMA, FACT_SCHEMA_V2, RENDERING, VALUE_STATUSES,
                                               ConditionState, FactStatus, ResolvedContext, ResolvedFact, ResolvedFactError,
-                                              VerificationState)
+                                              VerificationState, binding_of_item)
 from runtime_contracts.graph.schema_export import DEFAULT_PATH
 from runtime_contracts.graph.validate_resolved import (ResolvedValidationError, require_analysis, validate_context,
                                                        validate_fact)
@@ -46,6 +46,7 @@ def evidence_docs(f, **reasons_by_sha):
 
 
 def analysed(f, *, reasons=(), docs=None, **kw):
+    f = gf.bind(f)
     return dataclasses.replace(f, analysis=FactAnalysis(docs if docs is not None else evidence_docs(f), tuple(reasons),
                                                         kw.get("verifier", VER), kw.get("at", AT)))
 
@@ -54,12 +55,13 @@ def confirm(f, ref, *, person="Dana Reviewer", at="2026-12-06T21:00:00Z", verifi
             binding=None, approval="approvals:rec-1", analysis_docs=None):
     """``f`` with evidence ``ref`` model-extracted and person-verified under a correctly bound confirmation (unless
     ``binding`` overrides it), and its chain step carrying the same record."""
+    f = gf.bind(f)
     e = next(x for x in f.evidence if x.ref == ref)
     docs = tuple(documents) if documents is not None else tuple(sorted({x.source_version for x in f.evidence}))
-    b = binding or binding_of(slot_ref=f.slot.ref, value_key=e.value.value_key() if e.value is not None else None,
-                              locator=e.span.locator, quote_hash=e.span.quote_hash, content_hash=e.content_hash,
+    b = binding or binding_of(slot_ref=f.slot.ref, value=e.value, locator=e.span.locator, quote_hash=e.span.quote_hash,
+                              text_start=e.text.start, text_end=e.text.end, content_hash=e.content_hash,
                               extractor=extractor, verifier_version=verifier, documents=docs)
-    c = HumanConfirmation(person, at, b, verifier, docs, approval)
+    c = HumanConfirmation(person, at, b, verifier, docs, approval, "approvals:sig-1")
     ev = tuple(dataclasses.replace(x, extractor=extractor, verification=V.VERIFIED_HUMAN, confirmation=c) if x.ref == ref else x
                for x in f.evidence)
     chain = tuple(dataclasses.replace(s, verification=V.VERIFIED_HUMAN, confirmation=c) if s.change == ref else s for s in f.chain)
@@ -139,7 +141,7 @@ def test_probe_P5_a_confirmation_is_bound_to_one_slot_and_value():
 @pytest.mark.parametrize("at", ["2026-13-45T99:99:99Z", "2026-02-30T10:00:00Z", "2026-12-06 21:00:00", "2026-12-06T21:00:00+01:00"])
 def test_probe_P5c_timestamps_are_real_utc_instants(at):
     with pytest.raises(AnalysisError):
-        HumanConfirmation("x", at, "0" * 64, VER, (gf.SHA_VAR,), "r")
+        HumanConfirmation("x", at, "0" * 64, VER, (gf.SHA_VAR,), "r", "s")
 
 
 def test_probe_P5d_a_confirmation_is_never_later_than_the_analysis():
@@ -150,9 +152,30 @@ def test_probe_P5d_a_confirmation_is_never_later_than_the_analysis():
 def test_probe_P5e_the_binding_covers_the_span_and_the_document_content():
     a, c = confirm(analysed(F), gf.VAR_36)
     e = next(x for x in a.evidence if x.ref == gf.VAR_36)
-    other_span = dataclasses.replace(e, span=dataclasses.replace(e.span, quote_hash="rcv1:" + "1" * 64))
+    with pytest.raises(ResolvedFactError, match="controlling text"):      # the span no longer digests the bound text
+        dataclasses.replace(e, span=dataclasses.replace(e.span, quote_hash="rcv1:" + "1" * 64))
+    other_doc = dataclasses.replace(e, content_hash="rcv1:" + "2" * 64)
     with pytest.raises(ResolvedFactError, match="bound to something else"):
-        dataclasses.replace(a, evidence=tuple(other_span if x.ref == gf.VAR_36 else x for x in a.evidence))
+        dataclasses.replace(a, evidence=tuple(other_doc if x.ref == gf.VAR_36 else x for x in a.evidence))
+
+
+def test_CE4_the_binding_covers_the_raw_form_and_the_controlling_text():
+    """A consistent rewrite of the confirmed item (its raw form, its text and the span's hash changed together) is a different
+    binding: the confirmation is void. Moving the text to other offsets is too."""
+    from runtime_contracts.graph.models import EvidenceSpan
+    from runtime_contracts.graph.resolved import EvidenceText
+    from runtime_contracts.graph.typed_value import TypedValue
+    a, c = confirm(analysed(F), gf.VAR_36)
+    e = next(x for x in a.evidence if x.ref == gf.VAR_36)
+    raw = TypedValue.duration("36", "month", raw="36 Months")
+    text = e.text.text.replace(e.value.raw, raw.raw)
+    moved = dataclasses.replace(e, value=raw, span=EvidenceSpan.of_quote(e.span.locator, text),
+                                text=EvidenceText(e.text.start, e.text.start + len(text), text))
+    with pytest.raises(ResolvedFactError, match="bound to something else"):
+        dataclasses.replace(a, evidence=tuple(moved if x.ref == gf.VAR_36 else x for x in a.evidence), value=raw)
+    shifted = dataclasses.replace(e, text=EvidenceText(e.text.start + 1, e.text.end + 1, e.text.text))
+    with pytest.raises(ResolvedFactError, match="bound to something else"):
+        dataclasses.replace(a, evidence=tuple(shifted if x.ref == gf.VAR_36 else x for x in a.evidence))
 
 
 def test_probe_P5f_a_confirmation_under_another_verifier_is_void():
@@ -182,8 +205,8 @@ def test_probe_P6b_a_person_verified_relationship_needs_the_record():
     with pytest.raises(ResolvedFactError, match="recorded confirmation"):
         dataclasses.replace(F, chain=tuple(dataclasses.replace(s, verification=V.VERIFIED_HUMAN) for s in F.chain))
     a, c = confirm(analysed(F), gf.VAR_36)
-    other = HumanConfirmation("Eve", c.at, "e" * 64, VER, c.documents, "approvals:rec-2")
-    with pytest.raises(ResolvedFactError, match="does not carry"):
+    other = HumanConfirmation("Eve", c.at, "e" * 64, VER, c.documents, "approvals:rec-2", "approvals:sig-2")
+    with pytest.raises(ResolvedFactError, match="does not carry|bound record"):
         dataclasses.replace(a, chain=tuple(dataclasses.replace(s, confirmation=other) for s in a.chain))
 
 
@@ -265,12 +288,12 @@ def test_property_every_single_reason_and_every_mixture_withholds_a_value():
         a = FactAnalysis(docs, fact_r, VER, AT)
         assert a.complete == (not doc_r and not fact_r), (SEED, i)
         if a.complete:
-            assert dataclasses.replace(F, analysis=a).analysis.complete
+            assert dataclasses.replace(gf.bind(F), analysis=a).analysis.complete
         else:
             with pytest.raises(ResolvedFactError, match="complete analysis"):
-                dataclasses.replace(F, analysis=a)
+                dataclasses.replace(gf.bind(F), analysis=a)
             for name in ("unresolved_proposed", "incomplete"):
-                g = FACTS[name]
+                g = gf.bind(FACTS[name])
                 gd = tuple(DocumentAnalysis(s, v, "", doc_r) for s, v in sorted({(e.source_id, e.source_version)
                                                                                    for e in g.evidence}))
                 assert dataclasses.replace(g, analysis=FactAnalysis(gd, fact_r, VER, AT)).analysis is not None
@@ -315,8 +338,9 @@ def test_a_confirmation_does_not_bypass_conditions_or_conflicts(case):
 
 def test_confirmation_records_are_complete():
     base = dict(person="A. Reviewer", at="2026-12-06T20:00:00Z", binding="e" * 64, verifier_version="2",
-                documents=(gf.SHA_VAR,), approval_ref="approvals:1")
+                documents=(gf.SHA_VAR,), approval_ref="approvals:1", signature_ref="approvals:sig-1")
     for kw in (dict(person=""), dict(binding="E" * 64), dict(documents=()), dict(verifier_version=""), dict(approval_ref=""),
+               dict(signature_ref=""),
                dict(documents=(gf.SHA_VAR, gf.SHA_VAR))):
         with pytest.raises(GraphContractError):
             HumanConfirmation(**{**base, **kw})

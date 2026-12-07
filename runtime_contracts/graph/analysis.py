@@ -48,7 +48,7 @@ from ._util import only_keys, req_str
 from .errors import GraphContractError
 
 #: The binding recipe's version (part of every binding).
-BINDING_RECIPE = "aos.confirmation-binding/v1"
+BINDING_RECIPE = "aos.confirmation-binding/v2"
 
 
 class AnalysisError(GraphContractError):
@@ -240,6 +240,7 @@ class HumanConfirmation:
     verifier_version: str
     documents: Tuple[str, ...]            # content hashes of every document of the family the decision depended on
     approval_ref: str                     # the approval record issued by the identity and approvals layer
+    signature_ref: str                    # that layer's signature over ``binding`` (verified by the consumer when used)
 
     def __post_init__(self) -> None:
         req_str(self.person, "confirmation.person", max_len=200)
@@ -248,6 +249,7 @@ class HumanConfirmation:
             raise AnalysisError("confirmation.binding is a sha256 hex digest")
         req_str(self.verifier_version, "confirmation.verifier_version", max_len=100)
         req_str(self.approval_ref, "confirmation.approval_ref", max_len=500)
+        req_str(self.signature_ref, "confirmation.signature_ref", max_len=500)
         docs = self.documents
         if not isinstance(docs, (list, tuple)) or not docs:
             raise AnalysisError("a confirmation names the documents it depended on")
@@ -259,30 +261,39 @@ class HumanConfirmation:
 
     def to_dict(self) -> Dict[str, Any]:
         return {"person": self.person, "at": self.at, "binding": self.binding, "verifier_version": self.verifier_version,
-                "documents": list(self.documents), "approval_ref": self.approval_ref}
+                "documents": list(self.documents), "approval_ref": self.approval_ref, "signature_ref": self.signature_ref}
 
     @classmethod
     def from_dict(cls, data: Any) -> "HumanConfirmation":
-        d = only_keys(data, required=("person", "at", "binding", "verifier_version", "documents", "approval_ref"),
-                      ctx="confirmation")
+        d = only_keys(data, required=("person", "at", "binding", "verifier_version", "documents", "approval_ref",
+                                      "signature_ref"), ctx="confirmation")
         if not isinstance(d["documents"], list):
             raise AnalysisError("confirmation.documents is a list")
-        return cls(d["person"], d["at"], d["binding"], d["verifier_version"], tuple(d["documents"]), d["approval_ref"])
+        return cls(d["person"], d["at"], d["binding"], d["verifier_version"], tuple(d["documents"]), d["approval_ref"],
+                   d["signature_ref"])
 
 
-def binding_of(*, slot_ref: str, value_key: Any, locator: str, quote_hash: str, content_hash: str, extractor: Any,
-               verifier_version: str, documents: Iterable[str]) -> str:
+def binding_of(*, slot_ref: str, value: Any, locator: str, quote_hash: str, text_start: Optional[int],
+               text_end: Optional[int], content_hash: str, extractor: Any, verifier_version: str,
+               documents: Iterable[str]) -> str:
     """The normative binding of a confirmation: sha256 (hex) of the canonical JSON of
 
-    ``{"recipe": BINDING_RECIPE, "slot": <slot ref>, "value": <TypedValue.value_key() or null>, "span": {"locator", "quote_hash"},
-    "content_hash": <the evidence document's content hash>, "extractor": {"kind", "id", "version"},
-    "verifier_version": <str>, "documents": <sorted content hashes of every family document>}``.
+    ``{"recipe": BINDING_RECIPE, "slot": <slot ref>, "value": <the full TypedValue wire form, raw included, or null>,
+    "span": {"locator", "quote_hash"}, "text": {"start", "end"} or null, "content_hash": <the evidence document's content
+    hash>, "extractor": {"kind", "id", "version"}, "verifier_version": <str>, "documents": <sorted content hashes of every
+    family document>}``.
 
-    Anything that changes the slot, the value, the span, the document, the extractor (a relabelled item included), the verifier
-    or any family document gives another binding."""
+    ``quote_hash`` digests the controlling text, so the binding covers that text, where it is in the document, the value and
+    its raw form (CE4). Anything that changes the slot, the value or its raw form, the controlling text or its offsets, the
+    document, the extractor (a relabelled item included), the verifier or any family document gives another binding.
+    ``binding_of`` is public: a producer can recompute it. What makes a confirmation authentic is the approvals layer's
+    signature (``HumanConfirmation.signature_ref``) over the binding, which the consumer verifies when it uses the fact."""
     ex = extractor.to_dict() if hasattr(extractor, "to_dict") else dict(extractor)
-    body = {"recipe": BINDING_RECIPE, "slot": slot_ref, "value": value_key, "span": {"locator": locator, "quote_hash": quote_hash},
-            "content_hash": content_hash, "extractor": ex, "verifier_version": verifier_version,
+    if value is not None and hasattr(value, "to_dict"):
+        value = value.to_dict()
+    text = None if text_start is None else {"start": text_start, "end": text_end}
+    body = {"recipe": BINDING_RECIPE, "slot": slot_ref, "value": value, "span": {"locator": locator, "quote_hash": quote_hash},
+            "text": text, "content_hash": content_hash, "extractor": ex, "verifier_version": verifier_version,
             "documents": sorted(set(documents))}
     return hashlib.sha256(canonical_json(body).encode("utf-8")).hexdigest()
 

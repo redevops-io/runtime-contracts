@@ -28,6 +28,7 @@ GOLDEN = json.loads(gf.PATH.read_text())
 
 def analysed(f, *reasons):
     keys = sorted({(e.source_id, e.source_version) for e in f.evidence})
+    f = gf.bind(f)
     return dataclasses.replace(f, analysis=FactAnalysis(tuple(DocumentAnalysis(s, v) for s, v in keys), tuple(reasons), VER, AT))
 
 
@@ -53,15 +54,16 @@ def test_a_decision_is_presentable_only_on_a_value_status_with_a_complete_analys
     for f in context().facts:
         d = decide(f, inputs_of(f))
         assert d.presentable_current == (f.status in VALUE_STATUSES)
-        assert (presentable_value(d) is not None) == d.presentable_current
+        assert (presentable_value(d, f, verifier_version=VER) is not None) == d.presentable_current
+        assert presentable_value(d, f, verifier_version="verifier-0-known-bad") is None
         check_decision(d, f)
         assert FactDecision.from_dict(d.to_dict()) == d
     v1 = gf.facts()["in_force_later_effective"]
     d = decide(v1, inputs_of(v1))
-    assert not d.presentable_current and "unsupported_version" in d.reasons and presentable_value(d) is None
+    assert not d.presentable_current and "unsupported_version" in d.reasons and presentable_value(d, v1, verifier_version=VER) is None
     assert not v1.presents_value_as_current and all(h.label == "not_currently_applicable" for h in d.history)
     assert not any(h.ref == c.ref for h in d.history for c in v1.evidence if c.role.value == "controlling")
-    assert presentable_value(None) is None
+    assert presentable_value(None, v1, verifier_version=VER) is None
 
 
 def test_presentable_current_is_derived_never_set():
@@ -93,7 +95,7 @@ def test_an_unsupported_contract_version_fails_closed():
     bad = copy.deepcopy(w)
     bad["decisions"][0]["contract_version"] = "aos.resolution-contract/9"
     p = present(bad)
-    assert p.withheld_all is None and p.facts[bad["decisions"][0]["fact_ref"]].reasons == ("unsupported_version",)
+    assert p.withheld_all is None and p.facts[bad["decisions"][0]["fact_ref"]].reasons[0] == "unsupported_version"
 
 
 def test_the_resolution_version_covers_every_input():
@@ -149,7 +151,7 @@ def test_granularity_envelope_fact_and_slot():
     bad = copy.deepcopy(w)
     bad["decisions"].append(copy.deepcopy(next(d for d in bad["decisions"] if d["fact_ref"] == victim)))
     p = present(bad)
-    assert p.facts[victim].reasons == ("duplicate_slot",) and \
+    assert p.facts[victim].reasons[0] == "duplicate_slot" and \
         {k for k, v in p.facts.items() if v.presentable} == shown - {victim}
     # a decision contradicting its fact (another value) withholds that fact
     bad = copy.deepcopy(w)
@@ -217,9 +219,10 @@ def test_G1_the_value_is_compared_in_full_and_the_facts_own_value_is_presented()
     assert not _shown(bad).presentable and _shown(bad).value is None
     f = analysed(gf.facts()["in_force_later_effective"])
     d = decide(f, inputs_of(f))
-    assert presentable_value(d, f) is f.value
+    assert presentable_value(d, f, verifier_version=VER) is f.value
+    assert presentable_value(d, None, verifier_version=VER) is None          # H1: no decision-only path
     forged = dataclasses.replace(d, value=TypedValue.from_dict({**f.value.to_dict(), "raw": "99 months"}))
-    assert presentable_value(forged, f) is None
+    assert presentable_value(forged, f, verifier_version=VER) is None
 
 
 def test_G2_a_citation_label_is_its_evidence_status():
@@ -247,7 +250,7 @@ def test_G4_G5_G6_a_fact_is_checked_against_its_context(change):
     bad = copy.deepcopy(wire())
     _replace_fact(bad, g)
     v = _shown(bad)
-    assert not v.presentable and v.reasons == ("contradictory_status",)
+    assert not v.presentable and v.reasons[0] == "contradictory_status"
     others = {k for k, x in present(bad).facts.items() if x.presentable}
     assert others == {k for k, x in present(wire()).facts.items() if x.presentable} - {F_REF}
 
@@ -272,7 +275,7 @@ def test_G8_reasons_are_derived_from_the_fact():
     ref = gf.facts()["incomplete"].slot.ref
     bad = copy.deepcopy(w)
     _decision_wire(bad, ref)["reasons"] = []
-    assert present(bad).facts[ref].reasons == ("contradictory_status",)
+    assert present(bad).facts[ref].reasons[0] == "contradictory_status"
 
 
 def test_an_unbound_entry_is_dropped_and_does_not_withhold_its_fact():
@@ -323,7 +326,7 @@ def test_N2_every_input_document_is_covered_by_an_analysis():
     inp = dataclasses.replace(inputs_of(f), documents=(*inputs_of(f).documents, "e" * 64))
     w = copy.deepcopy(wire())
     w["decisions"] = [decide(f, inp).to_dict() if d["fact_ref"] == F_REF else d for d in w["decisions"]]
-    assert _shown(w).reasons == ("contradictory_status",)
+    assert _shown(w).reasons[0] == "contradictory_status"
     w["context"]["analysis"].append({"source_id": "registration-9", "source_version": "e" * 64, "reasons": [], "complete": True})
     w["context"]["analysis"].sort(key=lambda x: (x["source_id"], x["source_version"]))
     assert _shown(w).presentable                                           # covered by the context: fine
@@ -378,7 +381,7 @@ def test_N4_a_non_evidence_document_of_the_fact_is_checked_against_the_context()
     for a in bad["context"]["analysis"]:
         if a["source_version"] == gf.SHA_LETTER:
             a["reasons"], a["complete"] = ["timeout"], False
-    assert _shown(bad).reasons == ("contradictory_status",)
+    assert _shown(bad).reasons[0] == "contradictory_status"
 
 
 def test_G9_the_value_is_the_controlling_items_in_full():
@@ -410,14 +413,14 @@ def test_N6_present_needs_and_applies_the_approved_verifier():
         _present(wire())
     p = _present(wire(), verifier_version="verifier-0-known-bad")
     assert p.withheld_all is None and not any(v.presentable for v in p.facts.values())
-    assert all(v.reasons == ("unsupported_version",) for v in p.facts.values())
+    assert all(v.reasons[0] == "unsupported_version" for v in p.facts.values())
 
 
 def test_N7_no_legacy_path_says_current():
     f = gf.facts()["in_force_later_effective"]
     assert f.analysis is None and not f.presents_value_as_current
     d = decide(f, inputs_of(f))
-    assert not d.presentable_current and d.reasons == ("unsupported_version",)
+    assert not d.presentable_current and d.reasons[0] == "unsupported_version"
 
 
 def test_N8_identifiers_are_nfc():
@@ -439,14 +442,14 @@ def test_envelope_members_and_decision_lists():
     w = copy.deepcopy(wire())
     w["decisions"] = []
     p = present(w)
-    assert p.withheld_all is None and all(v.reasons == ("malformed",) for v in p.facts.values())
+    assert p.withheld_all is None and all(v.reasons[0] == "malformed" for v in p.facts.values())
 
 
 def test_an_unreadable_slot_gets_a_malformed_verdict_and_a_non_canonical_decision_is_refused():
     w = copy.deepcopy(wire())
     _fact_wire(w, F_REF)["slot"]["key"] = ""
     p = present(w)
-    assert any(k.startswith("unreadable:") and v.reasons == ("malformed",) for k, v in p.facts.items())
+    assert any(k.startswith("unreadable:") and v.reasons[0] == "malformed" for k, v in p.facts.items())
     w = copy.deepcopy(wire())
     d = _decision_wire(w, F_REF)
     d["citations"] = list(reversed(d["citations"]))
@@ -500,7 +503,7 @@ def test_reason_classes_come_from_exception_types():
         for m in mutations:
             bad = copy.deepcopy(w)
             m(_decision_wire(bad, F_REF), _fact_wire(bad, F_REF))
-            assert _shown(bad).reasons == (want,), (want, m)
+            assert _shown(bad).reasons[0] == want, (want, m)
 
 
 def test_S1_the_response_schema_takes_a_v2_context_only():
@@ -512,3 +515,107 @@ def test_S1_the_response_schema_takes_a_v2_context_only():
     assert ctx["properties"]["facts"]["items"] == {"$ref": "#/$defs/ResolvedFactV2"}
     assert "analysis" in defs["ResolvedFactV2"]["required"]
     assert defs["FactDecision"]["allOf"] and defs["DocumentAnalysis"]["allOf"]
+
+
+def test_more_reason_classes_and_the_facts_own_reasons_are_kept():
+    w = wire()
+    cases = [
+        ("contradictory_status", lambda d: d.__setitem__("presentable_current", False)),
+        ("contradictory_status", lambda d: d["history"][0].__setitem__("label", "in_force")),
+        ("confirmation_mismatch", lambda d: d["confirmations"].append({"fact_ref": d["fact_ref"], "kind": "confirmation",
+                                                                        "resolution_version": d["resolution_version"],
+                                                                        "ref": "f" * 64, "label": "confirmed"})),
+    ]
+    for want, m in cases:
+        bad = copy.deepcopy(w)
+        m(_decision_wire(bad, F_REF))
+        assert _shown(bad).reasons[0] == want, want
+    bad = copy.deepcopy(w)
+    bad.pop("contract_version")
+    assert present(bad).withheld_all == "unsupported_version"
+    cure = gf.facts()["incomplete"].slot.ref
+    bad = copy.deepcopy(w)
+    d = _decision_wire(bad, cure)
+    other = _decision_wire(bad, F_REF)["citations"][0]
+    d["candidates"].append({**other, "fact_ref": cure, "resolution_version": d["resolution_version"], "kind": "candidate",
+                            "label": "candidate"})
+    v = present(bad).facts[cure]
+    assert v.reasons[0] == "contradictory_status" and "partial_coverage" in v.reasons
+
+
+def test_an_unbound_duplicate_of_a_bound_entry_is_harmless_but_an_uncovering_one_withholds():
+    bad = copy.deepcopy(wire())
+    d = _decision_wire(bad, F_REF)
+    d["citations"].append({**d["citations"][0], "resolution_version": "0" * 64})
+    assert _shown(bad).presentable
+    bad = copy.deepcopy(wire())
+    d = _decision_wire(bad, F_REF)
+    d["citations"][0]["resolution_version"] = "0" * 64
+    assert not _shown(bad).presentable
+
+
+# ============================================================================================== wrapper label vs cited item
+def _model_proposed(e):
+    from runtime_contracts.graph import Extractor, ExtractorKind
+    from runtime_contracts.graph.resolved import VerificationState
+    return dataclasses.replace(e, extractor=Extractor(ExtractorKind.MODEL, "m", "1"), verification=VerificationState.PROPOSED)
+
+
+def test_a_chain_step_label_is_never_trusted_over_its_item():
+    from runtime_contracts.graph.resolved import ResolvedFactError
+    f = gf.facts()["in_force_by_precedence"]
+    ev = tuple(_model_proposed(e) if e.ref == gf.CO_13600 else e for e in f.evidence)
+    with pytest.raises(ResolvedFactError):
+        dataclasses.replace(f, evidence=ev)                                 # its step stays verified_rule: refused
+
+
+def test_a_figure_computed_from_an_unconfirmed_model_change_is_never_presented():
+    from runtime_contracts.graph.resolved import (BasisKind, ChainStep, EvidenceKind, EvidenceRole, FactStatus,
+                                                  ResolutionBasis, ResolvedFactError, VerificationState)
+    from runtime_contracts.graph.typed_value import parse_money, parse_percent
+    co = _model_proposed(gf.item(gf.CO_13600, EvidenceRole.SUPERSEDED, FactStatus.SUPERSEDED, EvidenceKind.CHANGE,
+                                 value=parse_money("USD 13,600"), superseded_by=gf.SUPP_5600, effective_from="2023-01-12"))
+    rel = gf.item(gf.SUPP_5600, EvidenceRole.CONTROLLING, FactStatus.IN_FORCE, EvidenceKind.CHANGE, scope=gf.SCOPE_B,
+                  value=TypedValue.percent("-10", raw="less 10%"), effective_from="2023-01-13")
+    with pytest.raises(ResolvedFactError):
+        gf._fact(gf.FEE, FactStatus.IN_FORCE, [co, rel, *gf.membership()],
+                 value=TypedValue.money("12240", "USD", raw="USD 12240"),
+                 chain=(ChainStep(gf.CO_13600, "set", VerificationState.VERIFIED_RULE, (gf.SCOPE_A,), "2023-01-12"),
+                        ChainStep(gf.SUPP_5600, "relative", VerificationState.VERIFIED_RULE, (gf.SCOPE_A, gf.SCOPE_B),
+                                  "2023-01-13")),
+                 basis=(ResolutionBasis(BasisKind.RELATIVE_CHANGE),))
+    assert parse_percent is not None
+
+
+@pytest.mark.parametrize("kind", ["memory", "sqlite"])
+def test_no_graph_read_returns_an_unconfirmed_model_edge(kind, tmp_path):
+    """Closure, neighbourhood, explanation, snapshot sources and export never return an edge extracted by a model; writing one
+    active, or activating one by review, is refused."""
+    from runtime_contracts.graph import (Direction, Edge, EvidenceSpan, Extractor, ExtractorKind, GraphContractError, GraphScope,
+                                         InMemoryGraphProvider, ItemStatus, Node, Provenance, ScopeKind, TraversalRequest)
+    from runtime_contracts.graph.sqlite_provider import SqliteGraphProvider
+    p = InMemoryGraphProvider() if kind == "memory" else SqliteGraphProvider(tmp_path / "g")
+    scope = GraphScope("t1", ScopeKind.SESSION_DOCUMENT, registration_id="r1")
+    p.open_scope(scope)
+    at = "2026-12-06T00:00:00Z"
+
+    def edge(ex, st, dst):
+        prov = Provenance("r1", "v1", "rcv1:" + "a" * 64, EvidenceSpan.of_quote("x", "q"), Extractor(ex, "x", "1"), "0.9", at,
+                          scope.ref)
+        return Edge("core.depends_on", "a", dst, prov, st)
+    tx = p.begin(scope)
+    with pytest.raises(GraphContractError):
+        tx.upsert_edges([edge(ExtractorKind.MODEL, ItemStatus.ACTIVE, "b")])
+    tx.rollback()
+    tx = p.begin(scope)
+    tx.upsert_nodes([Node(r, "entity", scope.ref, at, r) for r in ("a", "b", "c")])
+    tx.upsert_edges([edge(ExtractorKind.MODEL, ItemStatus.DISABLED, "b"), edge(ExtractorKind.HUMAN, ItemStatus.ACTIVE, "c")])
+    tx.commit()
+    res = p.traverse(scope, TraversalRequest(seeds=("a",), relation_types=("core.depends_on",), direction=Direction.OUT,
+                                             max_depth=2, max_nodes=50, timeout_ms=5000))
+    assert {h.node_ref for h in res.hits} >= {"c"} and "b" not in {h.node_ref for h in res.hits}
+    _nodes, pack_edges = p.export_pack(scope).verify()
+    assert all(e.provenance.extractor.kind is not ExtractorKind.MODEL for e in pack_edges)
+    model_id = edge(ExtractorKind.MODEL, ItemStatus.DISABLED, "b").id
+    with pytest.raises(GraphContractError):
+        p.activate(scope, [model_id], reason="review")

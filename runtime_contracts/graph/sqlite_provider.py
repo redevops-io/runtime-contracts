@@ -38,6 +38,7 @@ from ._util import format_ts, parse_ts, req_str
 from .errors import (ExplainError, GraphContractError, PackError, ProvenanceError, ScopeError, ScopeNotFound,
                      TransactionError, UndeclaredRelationType, UnknownNamedQuery)
 from .memory import default_named_queries
+from .models import ExtractorKind, traversable
 from .models import (MAX_DEPTH_HARD_CAP, MAX_EDGES_HARD_CAP, MAX_NODES_HARD_CAP, MAX_TIMEOUT_MS_HARD_CAP,
                      SNAPSHOT_SCHEMA, ActivationResult, CommitResult, Completeness, CoverageRecord,
                      CoverageStatus, DeletionResult, DeletionSemantics, Direction, DropStatus, Edge,
@@ -345,6 +346,9 @@ class _Transaction:
                 raise ScopeError("an edge's provenance names a different scope than the transaction")
             if e.imported_from and e.status is ItemStatus.ACTIVE:
                 raise GraphContractError("an imported claim cannot be written active; import it and review it")
+            if e.status is ItemStatus.ACTIVE and not traversable(e):
+                raise GraphContractError("a model-extracted edge is never active by itself: a person's confirmed "
+                                         "relationship is written as the confirming person's edge")
             staged.append(self._p._vocab.normalize_edge(e))
         self._edges.extend(staged)
 
@@ -840,11 +844,13 @@ class SqliteGraphProvider:
                 already: List[str] = []
                 unknown: List[str] = []
                 for i in ids:
-                    e = conn.execute("SELECT status, src, dst FROM edges WHERE id = ?", (i,)).fetchone()
+                    e = conn.execute("SELECT status, src, dst, extractor_kind FROM edges WHERE id = ?", (i,)).fetchone()
                     if e is not None:
                         if e[0] == "active":
                             already.append(i)
                             continue
+                        if e[3] == ExtractorKind.MODEL.value:
+                            raise GraphContractError("a model-extracted edge is never activated by review alone")
                         conn.execute("UPDATE edges SET status = 'active' WHERE id = ?", (i,))
                         conn.executemany("UPDATE nodes SET status = 'active' WHERE ref = ?", [(e[1],), (e[2],)])
                         done.append(i)

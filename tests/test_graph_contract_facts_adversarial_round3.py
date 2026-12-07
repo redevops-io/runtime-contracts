@@ -211,10 +211,15 @@ def test_LEGIT_signed_credit_slot_relative_to_negative():
 
 def test_UNSAFE_unsigned_slot_negative_set():
     ev = [sup(ORIG, usd("USD 9,000"), by=S1),
-          ctl(S1, TypedValue.money("-500", "USD", raw="minus 500"), effective_from="2023-02-01")]
+          ctl(S1, TypedValue.money("-500", "USD", raw="a credit of USD 500"), effective_from="2023-02-01")]
     with pytest.raises(ResolvedFactError) as _ei:
         fact(TypedValue.money("-500", "USD", raw="a credit of USD 500"), ev, [step(S1, "set", "2023-02-01")],
              basis=BasisKind.LATER_EFFECTIVE)
+
+
+def test_UNSAFE_a_raw_without_its_currency_never_states_a_money_value():
+    with pytest.raises(ResolvedFactError, match="does not state its value"):
+        ctl(S1, TypedValue.money("-500", "USD", raw="minus 500"), effective_from="2023-02-01")
 
 
 def test_LEGIT_golden_facts_and_deletion_still_build():

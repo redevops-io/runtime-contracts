@@ -163,6 +163,11 @@ def _bound_wire(dw: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
+#: The members of a v2 context on the wire.
+CONTEXT_MEMBERS = frozenset({"schema", "snapshot_id", "as_of", "reader_scope", "passages", "line_annotations", "facts", "gaps",
+                             "analysis"})
+
+
 def present(wire: Any, *, verifier_version: Optional[str] = None, verifiers: Optional[Iterable[str]] = None) -> Presentation:
     """Decide, for every fact of a response, whether a consumer may present its figure as current (the granularity rule).
 
@@ -189,16 +194,24 @@ def present(wire: Any, *, verifier_version: Optional[str] = None, verifiers: Opt
     if verifier_version is None and verifiers is None:
         raise TypeError("present() needs the approved verifier: verifier_version= or verifiers=")
     approved = frozenset(verifiers or ()) | ({verifier_version} if verifier_version is not None else frozenset())
-    if not isinstance(wire, dict) or wire.get("schema") != RESPONSE_SCHEMA or \
-            set(wire) != {"schema", "contract_version", "context", "decisions"}:
+    if not isinstance(wire, dict) or wire.get("schema") != RESPONSE_SCHEMA:
         return Presentation("malformed", detail="not a resolution response")
-    if wire.get("contract_version") not in SUPPORTED_CONTRACT_VERSIONS:
+    if wire.get("contract_version") not in SUPPORTED_CONTRACT_VERSIONS:            # missing included
         return Presentation("unsupported_version", detail=f"contract version {wire.get('contract_version')!r}")
+    if set(wire) != {"schema", "contract_version", "context", "decisions"}:
+        return Presentation("malformed", detail="the response has other members than its four")
     ctx, decisions = wire.get("context"), wire.get("decisions")
     if not isinstance(ctx, dict) or not isinstance(decisions, list) or ctx.get("schema") != CONTEXT_SCHEMA_V2 or \
             not isinstance(ctx.get("facts"), list) or not isinstance(ctx.get("passages"), list) or \
             not isinstance(ctx.get("line_annotations"), list):
         return Presentation("malformed", detail="the context is not a v2 context with its analysis, passages and lines")
+    if set(ctx) != CONTEXT_MEMBERS:
+        # L2: a member the contract does not define (a "current_values" map, say) is never read, and makes the envelope malformed
+        return Presentation("malformed", detail="the context has members other than the contract's")
+    from .resolved import carries_figure
+    gaps = ctx.get("gaps")
+    if not isinstance(gaps, list) or not all(isinstance(g, str) and not carries_figure(g) for g in gaps):
+        return Presentation("malformed", detail="context.gaps is a list of free texts without figures")
     try:
         snapshot_id, as_of = ctx["snapshot_id"], ctx["as_of"]
         if not isinstance(snapshot_id, str) or not isinstance(as_of, str):
@@ -268,6 +281,11 @@ def _verdict(ref, fws, dws, snapshot_id, as_of, reader, doc_analysis, context_do
         return withheld("contradictory_status")
     except Exception:                                                   # noqa: BLE001 - any other malformed record: that fact
         return withheld("malformed")
+    from .decision import derived_reasons
+    own = derived_reasons(f)
+
+    def withheld(cls: str) -> FactVerdict:                              # noqa: F811 - from here on the fact's reasons are known
+        return FactVerdict(ref, False, reasons=(cls, *own))
     if f.analysis.verifier_version not in approved or \
             any(e.confirmation is not None and e.confirmation.verifier_version not in approved for e in f.evidence):
         return withheld("unsupported_version")

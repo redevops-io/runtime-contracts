@@ -19,10 +19,10 @@ from .models import (MAX_DEPTH_HARD_CAP, MAX_NODES_HARD_CAP, MAX_SEEDS, MAX_TIME
                      CoverageStatus, Direction, ExtractorKind, ScopeKind, TruncationReason)
 from .pack import PACK_SCHEMA
 from .analysis import AnalysisReason
-from .decision import DECISION_SCHEMA, ENTRY_KINDS, SUPPORTED_CONTRACT_VERSIONS
+from .decision import DECISION_SCHEMA, ENTRY_KINDS, ENTRY_LABELS, SUPPORTED_CONTRACT_VERSIONS
 from .resolved import (CONTEXT_SCHEMA, CONTEXT_SCHEMA_V2, FACT_SCHEMA, FACT_SCHEMA_V2,  # noqa: I001
                        BasisKind, ConditionState, EvidenceKind, EvidenceRole, FactStatus,
-                       Uncertainty, VerificationState)
+                       ROUNDING_EXACT, TRANSFORMATIONS, Uncertainty, VerificationState)
 from .typed_value import CANONICAL_DURATION_UNITS, RATE_PERIODS, ValueKind
 from .vocabulary import VOCABULARY_SCHEMA, Directionality
 from .x_contracts import CHANGE_OPS
@@ -170,9 +170,14 @@ def _fact_defs() -> Dict[str, Any]:
             "content_hash": HASH, "span": span, "extractor": _ref("Extractor"),
             "verification": {"enum": [v.value for v in VerificationState if v is not VerificationState.REFUTED]},
             "value": _ref("TypedValue"), "effective_from": DATE, "superseded_by": STR,
-            "confirmation": _ref("HumanConfirmation")},
+            "confirmation": _ref("HumanConfirmation"), "text": _ref("EvidenceText")},
             ["ref", "role", "status", "kind", "scope", "source_id", "source_version", "content_hash", "span",
              "extractor", "verification"]),
+        "EvidenceText": _obj({"start": {"type": "integer", "minimum": 0}, "end": {"type": "integer", "minimum": 1},
+                              "text": {"type": "string", "minLength": 1, "maxLength": 4000}}, ["start", "end", "text"]),
+        "Derivation": _obj({"transformation": {"enum": sorted(TRANSFORMATIONS)},
+                            "inputs": {"type": "array", "minItems": 1, "items": STR}, "result": _ref("TypedValue"),
+                            "rounding": {"const": ROUNDING_EXACT}}, ["transformation", "inputs", "result", "rounding"]),
         "ChainStep": _obj({
             "change": STR, "op": {"enum": list(CHANGE_OPS)},
             "verification": {"enum": [v.value for v in VerificationState if v is not VerificationState.REFUTED]},
@@ -190,7 +195,8 @@ def _fact_defs() -> Dict[str, Any]:
             "completeness": _ref("Completeness"), "snapshot_id": HASH, "reader_scope": _ref("ReaderScope"),
             "chain": arr(_ref("ChainStep")), "basis": arr(_ref("ResolutionBasis")),
             "alternatives": arr(_ref("Alternative")), "uncertainty": arr(enum(Uncertainty)),
-            "gaps": arr({"type": "string", "minLength": 1, "maxLength": 500}), "analysis": _ref("FactAnalysis")},
+            "gaps": arr({"type": "string", "minLength": 1, "maxLength": 500}), "analysis": _ref("FactAnalysis"),
+            "derivation": _ref("Derivation")},
             ["schema", "slot", "as_of", "status", "evidence", "completeness", "snapshot_id", "reader_scope", "chain",
              "basis", "alternatives", "uncertainty", "gaps"]),
         "Passage": _obj({"id": STR, "scope": _ref("ScopeRef"), "source_id": STR,
@@ -219,11 +225,12 @@ def _fact_defs() -> Dict[str, Any]:
                                   "verifier_version": STR, "confirmations": arr(STR)},
                                  ["documents", "extractor_version", "linker_version", "verifier_version", "confirmations"]),
         "DecisionEntry": _obj({"fact_ref": STR, "resolution_version": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-                               "kind": {"enum": list(ENTRY_KINDS)}, "ref": STR, "label": STR, "value": _ref("TypedValue")},
+                               "kind": {"enum": list(ENTRY_KINDS)}, "ref": STR, "label": {"enum": sorted(ENTRY_LABELS)},
+                               "value": _ref("TypedValue")},
                               ["fact_ref", "resolution_version", "kind", "ref", "label"]),
         "FactDecision": _obj({
             "schema": {"const": DECISION_SCHEMA}, "contract_version": {"enum": list(SUPPORTED_CONTRACT_VERSIONS)},
-            "fact_ref": STR, "as_of": DATE, "snapshot_id": STR,
+            "fact_ref": STR, "as_of": DATE, "snapshot_id": HASH,
             "resolution_version": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "inputs": _ref("ResolutionInputs"),
             "status": enum(FactStatus), "analysis_complete": {"type": "boolean"}, "presentable_current": {"type": "boolean"},
             "value": _ref("TypedValue"), "reasons": arr(STR), "citations": arr(_ref("DecisionEntry")),
@@ -241,8 +248,9 @@ def _fact_defs() -> Dict[str, Any]:
             "binding": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
             "verifier_version": {"type": "string", "minLength": 1, "maxLength": 100},
             "documents": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "maxLength": 200}},
-            "approval_ref": {"type": "string", "minLength": 1, "maxLength": 500}},
-            ["person", "at", "binding", "verifier_version", "documents", "approval_ref"]),
+            "approval_ref": {"type": "string", "minLength": 1, "maxLength": 500},
+            "signature_ref": {"type": "string", "minLength": 1, "maxLength": 500}},
+            ["person", "at", "binding", "verifier_version", "documents", "approval_ref", "signature_ref"]),
     })
     # what JSON Schema can express of the analysis and decision rules (the rest is enforced by the Python validator only)
     t = lambda name: {"const": True} if name else {"const": False}  # noqa: E731

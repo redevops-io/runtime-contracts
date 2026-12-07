@@ -40,6 +40,9 @@ CONTRACT_VERSION = "aos.resolution-contract/1"
 SUPPORTED_CONTRACT_VERSIONS: Tuple[str, ...] = (CONTRACT_VERSION,)
 ENTRY_KINDS = ("citation", "candidate", "history", "confirmation")
 NOT_CURRENT = "not_currently_applicable"
+#: The labels an entry renders with: a fact status (citations), ``candidate``, :data:`NOT_CURRENT` (history) and ``confirmed``.
+ENTRY_LABELS = frozenset({"in_force", "deleted", "superseded", "conditional", "conflicted", "unresolved", "not_stated",
+                          "incomplete", "candidate", NOT_CURRENT, "confirmed"})
 _HEX64 = re.compile(r"^[0-9a-f]{64}$", re.ASCII)
 
 
@@ -49,6 +52,18 @@ class DecisionError(GraphContractError):
 
 class UnsupportedContractVersion(DecisionError):
     """The decision names a resolution contract version this consumer does not implement: withhold."""
+
+
+class ContradictoryDecision(DecisionError):
+    """The decision does not follow from its fact (status, value, completeness, reasons, citations, candidates, history)."""
+
+
+class DecisionConfirmationMismatch(DecisionError):
+    """The decision's confirmation set, or a confirmation's documents, do not match its fact and inputs."""
+
+
+class IncompleteInputs(DecisionError):
+    """A document the decision was resolved from is covered by no analysis."""
 
 
 def _strs(v: Any, name: str) -> Tuple[str, ...]:
@@ -117,12 +132,15 @@ class DecisionEntry:
             raise DecisionError(f"entry.kind is one of {ENTRY_KINDS}")
         req_str(self.ref, "entry.ref")
         req_str(self.label, "entry.label", max_len=100)
+        if self.label not in ENTRY_LABELS:
+            # L2: an entry label is a word of the vocabulary, never free text that could carry a figure
+            raise DecisionError(f"entry.label is one of {sorted(ENTRY_LABELS)}")
         if self.value is not None and not isinstance(self.value, TypedValue):
             raise DecisionError("entry.value is a TypedValue")
         if self.kind in ("candidate",) and self.label != "candidate":
-            raise DecisionError("a candidate entry is labelled 'candidate'")
+            raise ContradictoryDecision("a candidate entry is labelled 'candidate'")
         if self.kind == "history" and self.label != NOT_CURRENT:
-            raise DecisionError(f"a history entry is labelled {NOT_CURRENT!r}")
+            raise ContradictoryDecision(f"a history entry is labelled {NOT_CURRENT!r}")
 
     def to_dict(self) -> Dict[str, Any]:
         d: Dict[str, Any] = {"fact_ref": self.fact_ref, "resolution_version": self.resolution_version, "kind": self.kind,
@@ -187,14 +205,16 @@ class FactDecision:
             keys = [canonical_json(e.to_dict()) for e in bound]
             if len(set(keys)) != len(keys):
                 raise DecisionError(f"decision.{name} repeats an entry")
+            if name == "confirmations" and len({e.ref for e in bound}) != len(bound):
+                raise DecisionConfirmationMismatch("a confirmation binding is listed twice (H3)")
             object.__setattr__(self, name, tuple(sorted(bound, key=lambda e: (e.ref, e.label))))
         object.__setattr__(self, "unbound_entries", unbound)
         if {e.ref for e in self.confirmations} != set(self.inputs.confirmations):
-            raise DecisionError("the decision's confirmations are not the confirmation set it was resolved from")
+            raise DecisionConfirmationMismatch("the decision's confirmations are not the confirmation set it was resolved from")
         if self.value is not None and not self.presentable_current:
-            raise DecisionError("a decision that is not presentable as current carries no value")
+            raise ContradictoryDecision("a decision that is not presentable as current carries no value")
         if self.presentable_current and self.value is None:
-            raise DecisionError("a presentable decision carries its value")
+            raise ContradictoryDecision("a presentable decision carries its value")
 
     @property
     def presentable_current(self) -> bool:
@@ -231,7 +251,7 @@ class FactDecision:
                   TypedValue.from_dict(d["value"]) if "value" in d else None, _strs(d["reasons"], "decision.reasons"),
                   _entries(d["citations"]), _entries(d["candidates"]), _entries(d["history"]), _entries(d["confirmations"]))
         if d["presentable_current"] is not obj.presentable_current:
-            raise DecisionError("decision.presentable_current is derived; the wire disagrees")
+            raise ContradictoryDecision("decision.presentable_current is derived; the wire disagrees")
         return obj
 
 
@@ -264,26 +284,18 @@ def decide(fact, inputs: ResolutionInputs, *, contract_version: str = CONTRACT_V
     first = {}
     for x in fact.evidence:
         first.setdefault(x.ref, x)
+    # citations carry refs and labels only; a figure (a candidate's or a history entry's value) comes from an admissible item
+    # only (resolved.admissible): an unverified, unbound or mislabelled item is cited without its value
+    admitted = getattr(fact, "admitted", ())
+    shown = lambda x: x.value if x in admitted else None  # noqa: E731
     citations = tuple(e("citation", x.ref, x.status.value) for x in first.values())
-    candidates = tuple({x.ref: e("candidate", x.ref, "candidate", x.value)
+    candidates = tuple({x.ref: e("candidate", x.ref, "candidate", shown(x))
                         for x in fact.evidence if x.role.value == "candidate"}.values())
-    history = tuple({x.ref: e("history", x.ref, NOT_CURRENT, x.value)
+    history = tuple({x.ref: e("history", x.ref, NOT_CURRENT, shown(x))
                      for x in fact.evidence if x.role.value == "superseded"}.values())
     confirmations = tuple(e("confirmation", b, "confirmed") for b in inputs.confirmations)
     return FactDecision(contract_version, fact.slot.ref, fact.as_of, fact.snapshot_id, rv, inputs, fact.status.value, complete,
                         fact.value if present else None, derived_reasons(fact), citations, candidates, history, confirmations)
-
-
-class ContradictoryDecision(DecisionError):
-    """The decision does not follow from its fact (status, value, completeness, reasons, citations, candidates, history)."""
-
-
-class DecisionConfirmationMismatch(DecisionError):
-    """The decision's confirmation set, or a confirmation's documents, do not match its fact and inputs."""
-
-
-class IncompleteInputs(DecisionError):
-    """A document the decision was resolved from is covered by no analysis."""
 
 
 def check_decision(decision: FactDecision, fact, *, context_documents: Optional[Iterable[str]] = None) -> None:
@@ -299,7 +311,7 @@ def check_decision(decision: FactDecision, fact, *, context_documents: Optional[
             raise ContradictoryDecision(f"the decision's {name} is not the one its fact gives")
     if json_key(want.value) != json_key(decision.value):
         raise ContradictoryDecision("the decision's value is not its fact's presentable value (compared in full, raw included)")
-    for name in ("citations", "candidates", "history"):
+    for name in ("citations", "candidates", "history", "confirmations"):
         got = [canonical_json(x.to_dict()) for x in getattr(decision, name)]
         if len(set(got)) != len(got) or sorted(got) != sorted(canonical_json(x.to_dict()) for x in getattr(want, name)):
             raise ContradictoryDecision(f"the decision's {name} are not exactly its fact's (missing, added, altered or repeated)")
@@ -328,21 +340,25 @@ def json_key(v: Optional[TypedValue]) -> str:
     return canonical_json(v.to_dict()) if v is not None else "null"
 
 
-def presentable_value(decision: Optional[FactDecision], fact=None) -> Optional[TypedValue]:
-    """The figure a consumer may present as current, or None (withhold). No decision: withhold. With its ``fact``, the
-    decision is checked against it and the fact's own validated value is returned."""
+def presentable_value(decision: Optional[FactDecision], fact, *, verifier_version: str,
+                      context_documents: Optional[Iterable[str]] = None) -> Optional[TypedValue]:
+    """The figure a consumer may present as current, or None (withhold). It needs the decision, its validated ``fact`` and the
+    consumer's approved ``verifier_version`` (H1: there is no decision-only path): the decision must be exactly the one its
+    fact gives, resolved under that verifier, and the fact's own validated value is returned."""
     if decision is None or not isinstance(decision, FactDecision) or not decision.presentable_current:
         return None
-    if fact is not None:
-        try:
-            check_decision(decision, fact)
-        except DecisionError:
-            return None
-        return fact.value
-    return decision.value
+    if fact is None or getattr(fact, "analysis", None) is None or not isinstance(verifier_version, str) or not verifier_version:
+        return None
+    if decision.inputs.verifier_version != verifier_version or fact.analysis.verifier_version != verifier_version:
+        return None
+    try:
+        check_decision(decision, fact, context_documents=context_documents)
+    except DecisionError:
+        return None
+    return fact.value
 
 
 __all__ = ["CONTRACT_VERSION", "ContradictoryDecision", "DECISION_SCHEMA", "DecisionConfirmationMismatch", "DecisionEntry",
-           "DecisionError", "IncompleteInputs", "ENTRY_KINDS", "FactDecision", "NOT_CURRENT",
+           "DecisionError", "IncompleteInputs", "ENTRY_KINDS", "ENTRY_LABELS", "FactDecision", "NOT_CURRENT",
            "ResolutionInputs", "SUPPORTED_CONTRACT_VERSIONS", "UnsupportedContractVersion", "check_decision", "decide",
            "presentable_value", "resolution_version"]

@@ -27,7 +27,8 @@ from .models import (EDGE_SCHEMA, MAX_DEPTH_HARD_CAP, MAX_EDGES_HARD_CAP, MAX_NO
                      DeletionSemantics, Direction, DropStatus, Edge, EffectiveBounds, EvidenceSpan, Explanation,
                      ExplainStep, Extractor, ExtractorKind, GraphHit, GraphScope, ImportResult, ItemStatus, Node,
                      Provenance, Retention, ScopeInfo, ScopeKind, ScopeRef, ScopeStats, TraversalRequest,
-                     TraversalResult, TruncationReason, compute_snapshot_id, estimate_node_tokens, quote_hash)
+                     TraversalResult, TruncationReason, compute_snapshot_id, estimate_node_tokens, quote_hash,
+                     traversable)
 from .pack import PACK_SCHEMA, GraphPack
 from .provider import (PORT_FORBIDDEN_PARAMETERS, PORT_METHODS, TRANSACTION_METHODS, GraphProvider,
                        GraphTransaction)
@@ -50,7 +51,7 @@ __all__ = [
     "Edge", "EffectiveBounds", "EvidenceSpan", "Explanation", "ExplainStep", "Extractor", "ExtractorKind",
     "GraphHit", "GraphScope", "ImportResult", "ItemStatus", "Node", "Provenance", "Retention", "ScopeInfo",
     "ScopeKind", "ScopeRef", "ScopeStats", "TraversalRequest", "TraversalResult", "TruncationReason",
-    "compute_snapshot_id", "estimate_node_tokens", "quote_hash", "PACK_SCHEMA", "GraphPack",
+    "compute_snapshot_id", "estimate_node_tokens", "quote_hash", "traversable", "PACK_SCHEMA", "GraphPack",
     "PORT_FORBIDDEN_PARAMETERS", "PORT_METHODS", "TRANSACTION_METHODS", "GraphProvider", "GraphTransaction",
     "NamedQuerySpec", "ParamSpec", "ParamType", "parameters_digest", "available_providers", "open_provider",
     "register_provider", "CORE_TYPES", "LEGACY_ALIASES", "VOCABULARY_SCHEMA", "Directionality",

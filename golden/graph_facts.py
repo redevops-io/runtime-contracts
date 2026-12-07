@@ -59,6 +59,22 @@ def item(ref: str, role: Any, status: Any, kind: Any, *, scope: ScopeRef = SCOPE
                         value, effective_from, superseded_by)
 
 
+def bind(f: ResolvedFact) -> ResolvedFact:
+    """``f`` with every evidence item bound to a synthetic controlling text (``EvidenceText``): the text states the item's
+    value raw form, and the span's quote hash digests it. A ``v2`` fact binds every item; the ``v1`` vectors stay as released."""
+    import dataclasses
+    from runtime_contracts.graph.resolved import EvidenceText
+    out = []
+    for e in f.evidence:
+        if e.text is not None:
+            out.append(e)
+            continue
+        text = f"[{e.span.locator}] " + (e.value.raw if e.value is not None else e.ref)
+        out.append(dataclasses.replace(e, span=EvidenceSpan.of_quote(e.span.locator, text),
+                                       text=EvidenceText(100, 100 + len(text), text)))
+    return dataclasses.replace(f, evidence=tuple(out))
+
+
 def complete() -> Completeness:
     return Completeness((CoverageRecord("registration-1", SHA_MSA, xc.CHANGES, CoverageStatus.COMPLETE),
                          CoverageRecord("registration-2", SHA_VAR, xc.CHANGES, CoverageStatus.COMPLETE)), True)

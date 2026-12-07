@@ -219,9 +219,19 @@
           ]
         },
         "label": {
-          "maxLength": 512,
-          "minLength": 1,
-          "type": "string"
+          "enum": [
+            "candidate",
+            "conditional",
+            "confirmed",
+            "conflicted",
+            "deleted",
+            "in_force",
+            "incomplete",
+            "not_currently_applicable",
+            "not_stated",
+            "superseded",
+            "unresolved"
+          ]
         },
         "ref": {
           "maxLength": 512,
@@ -242,6 +252,39 @@
         "kind",
         "ref",
         "label"
+      ],
+      "type": "object"
+    },
+    "Derivation": {
+      "additionalProperties": false,
+      "properties": {
+        "inputs": {
+          "items": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "result": {
+          "$ref": "#/$defs/TypedValue"
+        },
+        "rounding": {
+          "const": "exact"
+        },
+        "transformation": {
+          "enum": [
+            "relative/v1",
+            "setref/v1"
+          ]
+        }
+      },
+      "required": [
+        "transformation",
+        "inputs",
+        "result",
+        "rounding"
       ],
       "type": "object"
     },
@@ -500,6 +543,9 @@
           "minLength": 1,
           "type": "string"
         },
+        "text": {
+          "$ref": "#/$defs/EvidenceText"
+        },
         "value": {
           "$ref": "#/$defs/TypedValue"
         },
@@ -542,6 +588,30 @@
       "required": [
         "locator",
         "quote_hash"
+      ],
+      "type": "object"
+    },
+    "EvidenceText": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "start": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "text": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "text"
       ],
       "type": "object"
     },
@@ -768,8 +838,7 @@
           "const": "aos.fact-decision/v1"
         },
         "snapshot_id": {
-          "maxLength": 512,
-          "minLength": 1,
+          "pattern": "^rcv1:[0-9a-f]{64}$",
           "type": "string"
         },
         "status": {
@@ -870,6 +939,11 @@
           "minLength": 1,
           "type": "string"
         },
+        "signature_ref": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
         "verifier_version": {
           "maxLength": 100,
           "minLength": 1,
@@ -882,7 +956,8 @@
         "binding",
         "verifier_version",
         "documents",
-        "approval_ref"
+        "approval_ref",
+        "signature_ref"
       ],
       "type": "object"
     },
@@ -1482,6 +1557,9 @@
         "completeness": {
           "$ref": "#/$defs/Completeness"
         },
+        "derivation": {
+          "$ref": "#/$defs/Derivation"
+        },
         "evidence": {
           "items": {
             "$ref": "#/$defs/EvidenceItem"
@@ -1591,6 +1669,9 @@
         },
         "completeness": {
           "$ref": "#/$defs/Completeness"
+        },
+        "derivation": {
+          "$ref": "#/$defs/Derivation"
         },
         "evidence": {
           "items": {

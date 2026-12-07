@@ -16,6 +16,7 @@ from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Seque
 from ._util import format_ts, parse_ts, req_str
 from .errors import (ExplainError, GraphContractError, PackError, ProvenanceError, ScopeError,
                      ScopeNotFound, TransactionError, UnknownNamedQuery, UndeclaredRelationType)
+from .models import ExtractorKind, traversable
 from .models import (MAX_DEPTH_HARD_CAP, MAX_EDGES_HARD_CAP, MAX_NODES_HARD_CAP, MAX_TIMEOUT_MS_HARD_CAP,
                      ActivationResult, CommitResult, Completeness, CoverageRecord, CoverageStatus, DeletionResult,
                      DeletionSemantics, Direction, DropStatus, Edge, EffectiveBounds, Explanation, ExplainStep,
@@ -118,6 +119,9 @@ class _Transaction:
                 raise ScopeError("an edge's provenance names a different scope than the transaction")
             if e.imported_from and e.status is ItemStatus.ACTIVE:
                 raise GraphContractError("an imported claim cannot be written active; import it and review it")
+            if e.status is ItemStatus.ACTIVE and not traversable(e):
+                raise GraphContractError("a model-extracted edge is never active by itself: a person's confirmed "
+                                         "relationship is written as the confirming person's edge")
             staged.append(self._p._vocab.normalize_edge(e))
         self._edges.extend(staged)
 
@@ -317,6 +321,9 @@ class InMemoryGraphProvider:
                     if e.status is ItemStatus.ACTIVE:
                         already.append(i)
                         continue
+                    if e.provenance.extractor.kind is ExtractorKind.MODEL:
+                        raise GraphContractError("a model-extracted edge is never activated by review alone; a person's "
+                                                 "confirmed relationship is written as the confirming person's edge")
                     st.edges[i] = e.with_status(ItemStatus.ACTIVE)
                     for ref in (e.src, e.dst):
                         self._enable_node(st, ref)
@@ -396,7 +403,7 @@ class InMemoryGraphProvider:
             out: List[Tuple[Edge, str]] = []
             for eid in sorted(set(st.out_idx.get(ref, ())) | set(st.in_idx.get(ref, ()))):
                 e = st.edges[eid]
-                if (e.status is not ItemStatus.ACTIVE or e.relation_type not in types
+                if (not traversable(e) or e.relation_type not in types
                         or self._expired(st, e.provenance.recorded_at, now) or not valid_at(e)
                         or e.src not in live_nodes or e.dst not in live_nodes):
                     continue
@@ -453,7 +460,7 @@ class InMemoryGraphProvider:
         ordered = sorted(visited, key=lambda r: (visited[r][0], r))
 
         sources = {(e.provenance.source_id, e.provenance.source_version)
-                   for e in self._live_edges(st, now) if e.status is ItemStatus.ACTIVE}
+                   for e in self._live_edges(st, now) if traversable(e)}
         sources |= {(c.source_id, c.source_version) for c in st.coverage.values()}
         coverage = tuple(st.coverage.get((sid, ver, t)) or CoverageRecord(sid, ver, t, CoverageStatus.UNKNOWN)
                          for sid, ver in sorted(sources) for t in sorted(types))
@@ -481,7 +488,7 @@ class InMemoryGraphProvider:
             here, steps = hit.seed, []
             for eid in hit.path:
                 e = st.edges.get(eid)
-                if e is None or self._expired(st, e.provenance.recorded_at, now) or e.status is not ItemStatus.ACTIVE:
+                if e is None or self._expired(st, e.provenance.recorded_at, now) or not traversable(e):
                     raise ExplainError(f"edge {eid} is no longer in the graph")
                 if e.id != eid or e.src != here and e.dst != here:
                     raise ExplainError("the edge chain is not connected")
@@ -499,7 +506,7 @@ class InMemoryGraphProvider:
             now = self._clock()
             nodes = tuple(n for n in st.nodes.values()
                           if n.status is ItemStatus.ACTIVE and not self._expired(st, n.recorded_at, now))
-            edges = tuple(e for e in self._live_edges(st, now) if e.status is ItemStatus.ACTIVE)
+            edges = tuple(e for e in self._live_edges(st, now) if traversable(e))
             return GraphPack.build(scope.ref, nodes, edges, snapshot_id=self._snapshot(st))
 
     def import_pack(self, scope: GraphScope, pack: GraphPack) -> ImportResult:

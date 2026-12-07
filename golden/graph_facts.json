@@ -2990,7 +2990,7 @@
   "rendering": [
     {
       "label": "in force as of {as_of}: {value} (from {controlling}); the chain is listed",
-      "may_present_value_as_current": true,
+      "may_present_value_as_current": false,
       "may_show_lines": true,
       "shows": "value",
       "status": "in_force"
@@ -3025,7 +3025,7 @@
     },
     {
       "label": "deleted by {controlling} from {effective_from}; no value applies",
-      "may_present_value_as_current": true,
+      "may_present_value_as_current": false,
       "may_show_lines": true,
       "shows": "value",
       "status": "deleted"

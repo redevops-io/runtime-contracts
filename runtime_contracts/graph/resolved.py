@@ -41,7 +41,7 @@ from ..canonical import canonical_json, content_hash
 from ._util import only_keys, req_hash, req_str
 from .analysis import AnalysisError, DocumentAnalysis, FactAnalysis, HumanConfirmation, binding_of, parse_utc
 from .errors import GraphContractError
-from .models import Completeness, EvidenceSpan, Extractor, ExtractorKind, ScopeRef
+from .models import Completeness, EvidenceSpan, Extractor, ExtractorKind, ScopeRef, quote_hash
 from .typed_value import _EXACT, TypedValue, TypedValueError, ValueKind
 from .x_contracts import (CHANGE_OPS, ESTABLISHING_EVIDENCE, MembershipEvidence, ReaderScope, XContractsError,
                           normalize_key, parse_instrument_ref)
@@ -186,16 +186,145 @@ def computed_raw(v: TypedValue) -> str:
     return "computed"
 
 
+#: A figure in free text: a currency marker next to a number, a number with a percent or a period unit, or a number with
+#: grouping or decimals. Free-text fields (a slot's label and term, a basis detail, a gap) never carry one (L2): a consumer
+#: shows them as they are, and a figure there would be a figure no decision validated.
+_FIGURE_RE = re.compile(
+    r"(?:\b[A-Z]{3}\s?|US\$|[A-Z]{1,2}\$|[$€£₹₩¥])\s?-?[0-9]|[0-9]\s?(?:%|per\s?cent|percent)|"
+    r"\b[0-9]+(?:\.[0-9]+)?\s?(?:calendar\s|business\s|working\s)?(?:days?|weeks?|months?|years?|hours?)\b|"
+    r"[0-9],[0-9]{3}|[0-9]\.[0-9]", re.I)
+
+
+def carries_figure(text: str) -> bool:
+    """Whether free ``text`` states a figure (:data:`_FIGURE_RE`), or holds an invisible or control character."""
+    t = unicodedata.normalize("NFKC", text)
+    return bool(_FIGURE_RE.search(t)) or any(unicodedata.category(ch) in ("Cf", "Cc", "Co") and ch not in "\t\n" for ch in text)
+
+
+def free_text(value: Any, name: str, *, max_len: int) -> str:
+    v = req_str(value, name, max_len=max_len, allow_empty=True)
+    if carries_figure(v):
+        raise ResolvedFactError(f"{name} is free text and never states a figure (L2)")
+    return v
+
+
+_ALLOWED_NON_ASCII = set("€£₹₩\u00a0\u202f")
+
+
+def raw_is_plain(raw: str) -> bool:
+    """No format or invisible character (bidi controls, zero-width), no non-ASCII digit or look-alike letter: ASCII, plus
+    the currency symbols and no-break spaces."""
+    return isinstance(raw, str) and all(ord(ch) < 128 or ch in _ALLOWED_NON_ASCII for ch in raw) and \
+        not any(unicodedata.category(ch) in ("Cf", "Cc") for ch in raw)
+
+
+_MONTHS = {m: i for i, m in enumerate(("january", "february", "march", "april", "may", "june", "july", "august",
+                                        "september", "october", "november", "december"), 1)}
+_RATE_SUFFIX = re.compile(r"^(?P<head>.+?)\s*(?:per\s+(?P<per>hour|day|week|month|year|annum)|(?P<ly>hourly|daily|weekly|monthly|"
+                          r"yearly|annually))$", re.I | re.ASCII)
+_RATE_PER = {"hour": "hour", "hourly": "hour", "day": "day", "daily": "day", "week": "week", "weekly": "week",
+             "month": "month", "monthly": "month", "year": "year", "yearly": "year", "annum": "year", "annually": "year"}
+
+
+def _date_states(raw: str, iso: str) -> bool:
+    text = " ".join(raw.split())
+    if text == iso:
+        return True
+    m = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text, re.ASCII) or None
+    if m:
+        d, mon, y = m.group(1), m.group(2), m.group(3)
+    else:
+        m = re.fullmatch(r"([A-Za-z]+) (\d{1,2}), (\d{4})", text, re.ASCII)
+        if not m:
+            return False
+        mon, d, y = m.group(1), m.group(2), m.group(3)
+    month = _MONTHS.get(mon.lower())
+    return month is not None and f"{int(y):04d}-{month:02d}-{int(d):02d}" == iso
+
+
+#: Words that state the sign of a change or a signed value in front of its magnitude ("reduced by 10%", "a credit of USD 500").
+SIGN_WORDS: Mapping[str, int] = {
+    "reduced by": -1, "decreased by": -1, "lowered by": -1, "shortened by": -1, "less": -1, "minus": -1,
+    "a credit of": -1, "increased by": 1, "raised by": 1, "extended by": 1, "plus": 1}
+#: The raw forms of a stated absence (kind ``none``); ``deleted`` is the fixed form of a deletion.
+NONE_RAWS: FrozenSet[str] = frozenset({"none", "nil", "n/a", "not applicable", "no fee", "no fees", "no charge",
+                                       "free of charge", "waived", DELETED_RAW})
+_NUMBER_WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+                 "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty")
+_QUALIFIERS = frozenset({"not", "no", "except", "excluding", "unless", "superseded", "deleted", "void", "replaced", "until",
+                         "before", "after", "former", "previous", "old", "draft", "proposed"})
+_COUNT_RE = re.compile(r"(?:(?P<w>[a-z]+(?:-[a-z]+)?) \()?(?P<n>[0-9]+)\)?(?: (?P<noun>[a-z]+))?", re.ASCII)
+_SIGN_RE = re.compile(r"^(?P<pre>(?:[A-Z]{3}|US\$|[A-Z]{1,2}\$|[€£₹₩])?\s?)-(?=[0-9])")
+
+
+def _split_sign(text: str) -> Tuple[str, int, bool]:
+    """``text`` without the words or the minus sign that state its sign, the sign, and whether a sign was stated."""
+    low = text.lower()
+    for words, sign in sorted(SIGN_WORDS.items(), key=lambda kv: -len(kv[0])):
+        if low.startswith(words + " "):
+            return text[len(words) + 1:], sign, True
+    m = _SIGN_RE.match(text)
+    if m:
+        return m.group("pre") + text[m.end():], -1, True
+    return text, 1, False
+
+
+def _negated(v: TypedValue) -> Dict[str, Any]:
+    key = v.value_key()
+    if "amount" in key and isinstance(key["amount"], str):
+        key["amount"] = key["amount"][1:] if key["amount"].startswith("-") else "-" + key["amount"]
+    if "n" in key:
+        key["n"] = -key["n"]
+    return key
+
+
 def raw_states_value(v: TypedValue) -> bool:
-    """``v.raw``, read by the strict parser of its kind, gives exactly ``v`` (a faithful rendering, not free text)."""
+    """``v.raw`` is plain (:func:`raw_is_plain`) and, read by the strict parser of its kind, gives exactly ``v``: a faithful
+    rendering, with no qualifying text and no other grouping or decimal form (G10). A no-break space reads as a space.
+
+    The sign is stated by a minus sign or by one of :data:`SIGN_WORDS` in front of the magnitude ("reduced by 10%" is -10%);
+    a negative value needs a stated negative sign and a stated sign must agree with the value. A count may carry its number
+    word and one plain noun ("three (3) sites"); a date is ISO or "13 January 2023" / "January 13, 2023"; ``none`` is one of
+    :data:`NONE_RAWS`. A ``text`` value has no typed reading and states no figure."""
     from .typed_value import parse_duration, parse_money, parse_percent
+    if not isinstance(v, TypedValue) or not raw_is_plain(v.raw):
+        return False
+    text = " ".join(v.raw.replace("\u00a0", " ").replace("\u202f", " ").split())
+    if v.kind is ValueKind.TEXT:
+        return True
+    if v.kind is ValueKind.NONE:
+        return text.lower() in NONE_RAWS
+    if v.kind is ValueKind.DATE:
+        return _date_states(text, v.date)
+    body, sign, stated = _split_sign(text)
+    if v.kind is ValueKind.RATE:
+        m = _RATE_SUFFIX.match(body)
+        if not m or v.quantity is None or v.per is None or \
+                _RATE_PER[(m.group("per") or m.group("ly")).lower()] != v.per.value:
+            return False
+        head = ("-" if sign < 0 else "") + m.group("head") if stated else m.group("head")
+        try:
+            q = TypedValue.from_dict({**v.quantity.to_dict(), "raw": head})
+        except (TypedValueError, ValueError):
+            return False
+        return raw_states_value(q)
+    if v.kind is ValueKind.COUNT:
+        m = _COUNT_RE.fullmatch(body)
+        if not m or (m.group("noun") or "") in _QUALIFIERS:
+            return False
+        n = int(m.group("n"))
+        w = m.group("w")
+        if w is not None and (n >= len(_NUMBER_WORDS) or _NUMBER_WORDS[n] != w):
+            return False
+        return (sign * n) == v.n and (sign < 0) == (v.n < 0)
     parser = {ValueKind.MONEY: parse_money, ValueKind.DURATION: parse_duration, ValueKind.PERCENT: parse_percent}.get(v.kind)
     if parser is None:
-        return v.kind is ValueKind.COUNT and v.raw.strip() == str(v.n)
+        return False
     try:
-        return parser(v.raw).value_key() == v.value_key()
+        got = parser(body).value_key()
     except (TypedValueError, ValueError):
         return False
+    return got == (_negated(v) if sign < 0 else v.value_key()) and (sign < 0) == _is_negative(v)
 
 
 def _computed(v: Optional[TypedValue]) -> Optional[TypedValue]:
@@ -319,11 +448,17 @@ class SlotRef:
         req_str(self.family, "slot.family")
         if unicodedata.normalize("NFC", self.family) != self.family:
             raise ResolvedFactError("slot.family is not in Unicode NFC form")
+        for n in ("family", "key", "label", "term"):
+            v = getattr(self, n)
+            if isinstance(v, str) and any(unicodedata.category(ch) in ("Cf", "Cc", "Co", "Cn") for ch in v):
+                # L3: an invisible character (zero-width, bidi control) would make two keys of one slot look alike
+                raise ResolvedFactError(f"slot.{n} contains an invisible or control character")
         object.__setattr__(self, "key", normalize_key(req_str(self.key, "slot.key")))
         if unicodedata.normalize("NFC", self.key) != self.key:
             raise ResolvedFactError("slot.key is not in Unicode NFC form")
         req_str(self.label, "slot.label", max_len=500)
-        req_str(self.term, "slot.term", allow_empty=True)
+        free_text(self.label, "slot.label", max_len=500)
+        free_text(self.term, "slot.term", max_len=500)
         if not isinstance(self.signed, bool):
             raise ResolvedFactError("slot.signed is a boolean")
 
@@ -372,6 +507,46 @@ def _check_confirmation_state(verification: Any, confirmation: Any, ctx: str) ->
                                 "confirmation")
 
 
+#: Longest controlling text an evidence item carries.
+MAX_EVIDENCE_TEXT = 4000
+
+
+def _plain_compare(text: str) -> str:
+    return " ".join(text.replace("\u00a0", " ").replace("\u202f", " ").split())
+
+
+@dataclass(frozen=True)
+class EvidenceText:
+    """The controlling text of an evidence item: the verbatim characters ``[start, end)`` of the stored document the item
+    names (``source_version`` / ``content_hash``). The contract checks that the text is what the span's ``quote_hash``
+    digests and that a stated value's raw form is in it; it cannot read the document, so whether the text is really at
+    those offsets is checked by the producer's source verifier (Context Runtime's ``verify_response_against_sources``)."""
+
+    start: int
+    end: int
+    text: str
+
+    def __post_init__(self) -> None:
+        for n in ("start", "end"):
+            v = getattr(self, n)
+            if not isinstance(v, int) or isinstance(v, bool) or v < 0:
+                raise ResolvedFactError(f"evidence.text.{n} is a non-negative integer")
+        if not isinstance(self.text, str) or not self.text:
+            raise ResolvedFactError("evidence.text.text is the verbatim controlling text")
+        if len(self.text) > MAX_EVIDENCE_TEXT:
+            raise ResolvedFactError(f"evidence.text.text is longer than {MAX_EVIDENCE_TEXT} characters")
+        if self.end - self.start != len(self.text):
+            raise ResolvedFactError("evidence.text spans exactly its text (end - start = its length)")
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {"start": self.start, "end": self.end, "text": self.text}
+
+    @classmethod
+    def from_dict(cls, data: Any) -> "EvidenceText":
+        d = only_keys(data, required=("start", "end", "text"), ctx="evidence.text")
+        return cls(d["start"], d["end"], d["text"])
+
+
 @dataclass(frozen=True)
 class EvidenceItem:
     """One labelled piece of evidence: a graph item (``ref``) with its provenance, its role in the fact, the status
@@ -393,6 +568,7 @@ class EvidenceItem:
     effective_from: str = ""
     superseded_by: str = ""
     confirmation: Optional[HumanConfirmation] = None     # who accepted a model item, bound to what was shown
+    text: Optional[EvidenceText] = None                  # the controlling text, bound to the span (required in v2)
 
     def __post_init__(self) -> None:
         req_str(self.ref, "evidence.ref")
@@ -434,6 +610,17 @@ class EvidenceItem:
             raise ResolvedFactError("a scheduled item states the date it takes effect")
         if self.role is EvidenceRole.MEMBERSHIP and self.kind not in _MEMBERSHIP_KIND:
             raise ResolvedFactError(f"membership evidence is one of {sorted(k.value for k in _MEMBERSHIP_KIND)}")
+        if self.value is not None and not raw_states_value(self.value):
+            # G10: every value-bearing item's raw is a faithful rendering of its value, checked by the strict parser
+            raise ResolvedFactError(f"evidence {self.ref!r}: its raw form {self.value.raw!r} does not state its value")
+        if self.text is not None:
+            if not isinstance(self.text, EvidenceText):
+                raise ResolvedFactError("evidence.text must be an EvidenceText")
+            if quote_hash(self.text.text) != self.span.quote_hash:
+                raise ResolvedFactError(f"evidence {self.ref!r}: its controlling text is not what its span's quote_hash digests")
+            if self.value is not None and self.value.raw != DELETED_RAW and \
+                    _plain_compare(self.value.raw) not in _plain_compare(self.text.text):
+                raise ResolvedFactError(f"evidence {self.ref!r}: its value's raw form is not in its controlling text")
 
     @property
     def membership_kind(self) -> Optional[MembershipEvidence]:
@@ -453,18 +640,168 @@ class EvidenceItem:
             d["superseded_by"] = self.superseded_by
         if self.confirmation is not None:
             d["confirmation"] = self.confirmation.to_dict()
+        if self.text is not None:
+            d["text"] = self.text.to_dict()
         return d
 
     @classmethod
     def from_dict(cls, data: Any) -> "EvidenceItem":
         d = only_keys(data, required=("ref", "role", "status", "kind", "scope", "source_id", "source_version",
                                       "content_hash", "span", "extractor", "verification"),
-                      optional=("value", "effective_from", "superseded_by", "confirmation"), ctx="evidence")
+                      optional=("value", "effective_from", "superseded_by", "confirmation", "text"), ctx="evidence")
         return cls(d["ref"], d["role"], d["status"], d["kind"], ScopeRef.from_dict(d["scope"]), d["source_id"],
                    d["source_version"], d["content_hash"], EvidenceSpan.from_dict(d["span"]),
                    Extractor.from_dict(d["extractor"]), d["verification"], _value_from(d.get("value")),
                    d.get("effective_from", ""), d.get("superseded_by", ""),
-                   HumanConfirmation.from_dict(d["confirmation"]) if "confirmation" in d else None)
+                   HumanConfirmation.from_dict(d["confirmation"]) if "confirmation" in d else None,
+                   EvidenceText.from_dict(d["text"]) if "text" in d else None)
+
+
+def binding_of_item(slot_ref: str, item: EvidenceItem, *, verifier_version: str, documents: Iterable[str]) -> str:
+    """:func:`~.analysis.binding_of` for an evidence item of the fact of ``slot_ref``: its value (raw included), span,
+    controlling text offsets, document and extractor."""
+    t = item.text
+    return binding_of(slot_ref=slot_ref, value=item.value, locator=item.span.locator, quote_hash=item.span.quote_hash,
+                      text_start=t.start if t is not None else None, text_end=t.end if t is not None else None,
+                      content_hash=item.content_hash, extractor=item.extractor, verifier_version=verifier_version,
+                      documents=documents)
+
+
+def admissible(item: EvidenceItem, *, bound: bool) -> bool:
+    """Whether ``item`` may take part in computing anything of a fact (its value, its base, a reference, a status, an
+    alternative, a decision entry's value). True only for an item that is
+
+    * verified: ``verified_rule`` by a rule extractor (no confirmation), or ``verified_human`` with its person's record
+      (the record's binding is checked against the item by the fact before anything is computed);
+    * bound: its value's raw form states its value (strict parse), and, when ``bound`` (a ``v2`` fact), it carries its
+      controlling text (:class:`EvidenceText`, checked against its span when the item was built);
+    * consistent in role and status: superseded exactly when labelled superseded; never a scheduled item (listed, never applied).
+
+    Everything that computes reads :class:`Admitted` items only; inadmissible items are kept for labelling and audit."""
+    if item.verification is VerificationState.VERIFIED_RULE:
+        if item.extractor.kind is not ExtractorKind.RULE or item.confirmation is not None:
+            return False
+    elif item.verification is VerificationState.VERIFIED_HUMAN:
+        if item.confirmation is None:
+            return False
+    else:
+        return False
+    if (item.role is EvidenceRole.SUPERSEDED) != (item.status is FactStatus.SUPERSEDED):
+        return False
+    if item.role is EvidenceRole.SCHEDULED:
+        return False
+    if item.value is not None and not raw_states_value(item.value):
+        return False
+    if bound and item.text is None:
+        return False
+    return True
+
+
+class Admitted(tuple):
+    """The admissible items of one fact (:func:`admissible`), computed once. The functions that compute values take this
+    type and refuse a plain tuple of evidence items, so an inadmissible item cannot reach them."""
+
+    __slots__ = ()
+
+    @classmethod
+    def of(cls, evidence: Iterable[EvidenceItem], *, bound: bool) -> "Admitted":
+        return cls(e for e in evidence if admissible(e, bound=bound))
+
+    def ref(self, ref: str) -> Tuple[EvidenceItem, ...]:
+        return tuple(e for e in self if e.ref == ref)
+
+
+def _need_admitted(items: Any) -> "Admitted":
+    if not isinstance(items, Admitted):
+        raise TypeError("value computation reads only the admissible items of a fact (Admitted), never its raw evidence")
+    return items
+
+
+#: The registered transformations a derived value may come from. Each is exact: no rounding is applied, and a result that is
+#: not exactly representable (a sub-minor money amount) is no value at all.
+TRANSFORMATIONS: Mapping[str, str] = {
+    "relative/v1": "base + delta for the same kind and unit (percent: percentage points), or base x (100 + delta) / 100 for a "
+                   "percent delta of a money, duration or count; exact",
+    "setref/v1": "the referenced value x multiplier / 100 (the referenced value when there is no multiplier); exact",
+}
+ROUNDING_EXACT = "exact"
+
+
+@dataclass(frozen=True)
+class Derivation:
+    """How a derived (computed) value was obtained: the registered ``transformation``, its ``inputs`` (the evidence refs
+    read, in the order they were applied: the original statements, then each change of the chain), the ``rounding`` rule
+    (always ``exact``) and the ``result``. The validator recomputes it from the fact's admissible items."""
+
+    transformation: str
+    inputs: Tuple[str, ...]
+    result: TypedValue
+    rounding: str = ROUNDING_EXACT
+
+    def __post_init__(self) -> None:
+        if self.transformation not in TRANSFORMATIONS:
+            raise ResolvedFactError(f"derivation.transformation is one of {sorted(TRANSFORMATIONS)}")
+        inputs = (self.inputs,) if isinstance(self.inputs, str) else tuple(self.inputs)
+        if not inputs:
+            raise ResolvedFactError("a derivation names its inputs")
+        for r in inputs:
+            req_str(r, "derivation.inputs[]")
+        object.__setattr__(self, "inputs", inputs)
+        if not isinstance(self.result, TypedValue):
+            raise ResolvedFactError("derivation.result is a TypedValue")
+        if self.rounding != ROUNDING_EXACT:
+            raise ResolvedFactError(f"derivation.rounding is {ROUNDING_EXACT!r}")
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {"transformation": self.transformation, "inputs": list(self.inputs), "result": self.result.to_dict(),
+                "rounding": self.rounding}
+
+    @classmethod
+    def from_dict(cls, data: Any) -> "Derivation":
+        d = only_keys(data, required=("transformation", "inputs", "result", "rounding"), ctx="derivation")
+        if not isinstance(d["inputs"], list):
+            raise ResolvedFactError("derivation.inputs is a list")
+        return cls(d["transformation"], tuple(d["inputs"]), TypedValue.from_dict(d["result"]), d["rounding"])
+
+
+def derive(chain: Tuple["ChainStep", ...], index: int, items: Admitted, *,
+           signed: bool) -> Tuple[Optional[TypedValue], Tuple[str, ...], str]:
+    """The value in force right after chain step ``index`` (following the chain in its applied order), computed from the
+    admissible ``items`` only, with the refs it read and the transformation of the last computing step ("" when the step
+    sets a stated value). Before the first step it is the value every admissible original statement (superseded, not a
+    change of the chain) agrees on; statements that disagree, or none at all, give no value."""
+    items = _need_admitted(items)
+    if index < 0:
+        changes = {s.change for s in chain}
+        originals = [e for e in items if e.role is EvidenceRole.SUPERSEDED and e.ref not in changes and e.value is not None]
+        if not originals or any(e.value.value_key() != originals[0].value.value_key() for e in originals):
+            return None, (), ""
+        return originals[0].value, tuple(sorted({e.ref for e in originals})), ""
+    step = chain[index]
+    cited = items.ref(step.change)
+    if step.verification not in VERIFIED or not cited:
+        return None, (), ""
+    stated = next((e.value for e in cited if e.value is not None), None)
+    if step.op in ("set", "patch"):   # a patch with a stated value sets that value at its place in the chain
+        return stated, (step.change,) if stated is not None else (), ""
+    if step.op == "relative":
+        base, used, _t = derive(chain, index - 1, items, signed=signed)
+        result = apply_relative(base, stated) if base is not None and stated is not None else None
+        used, transformation = (*used, step.change), "relative/v1"
+    elif step.op == "setref":
+        refs = [e for e in items if e.role is EvidenceRole.REFERENCE and e.value is not None]
+        result = apply_setref(refs[0].value, stated) if len(refs) == 1 else None
+        used, transformation = (refs[0].ref, step.change) if len(refs) == 1 else (), "setref/v1"
+    else:
+        return None, (), ""
+    if result is None or (not signed and _is_negative(result)):
+        return None, (), ""
+    return result, used, transformation
+
+
+def value_after(chain: Tuple["ChainStep", ...], index: int, items: Admitted, *, signed: bool) -> Optional[TypedValue]:
+    """:func:`derive`'s value."""
+    return derive(chain, index, items, signed=signed)[0]
 
 
 @dataclass(frozen=True)
@@ -531,7 +868,7 @@ class ResolutionBasis:
     def __post_init__(self) -> None:
         object.__setattr__(self, "kind", _enum(BasisKind, self.kind, "basis.kind"))
         req_str(self.ref, "basis.ref", allow_empty=True)
-        req_str(self.detail, "basis.detail", max_len=500, allow_empty=True)
+        free_text(self.detail, "basis.detail", max_len=500)
         if self.kind is BasisKind.PRECEDENCE_CLAUSE and not self.ref:
             raise ResolvedFactError("a precedence basis names the precedence clause")
 
@@ -588,7 +925,8 @@ class Alternative:
 @dataclass(frozen=True)
 class RenderRule:
     """The normative rendering obligation of one status. ``label`` is the meaning a consumer must convey (its
-    wording may differ; its content may not)."""
+    wording may differ; its content may not). ``may_present_value_as_current`` is False for every status (H2): the table is
+    not a path to a current figure; only a validated decision is."""
 
     status: FactStatus
     may_show_lines: bool
@@ -603,9 +941,9 @@ class RenderRule:
 
 
 RENDERING: Mapping[FactStatus, RenderRule] = {r.status: r for r in (
-    RenderRule(FactStatus.IN_FORCE, True, True, "value",
+    RenderRule(FactStatus.IN_FORCE, True, False, "value",
                "in force as of {as_of}: {value} (from {controlling}); the chain is listed"),
-    RenderRule(FactStatus.DELETED, True, True, "value",
+    RenderRule(FactStatus.DELETED, True, False, "value",
                "deleted by {controlling} from {effective_from}; no value applies"),
     RenderRule(FactStatus.SUPERSEDED, True, False, "evidence",
                "replaced by {superseded_by} from {effective_from}; no current value is stated"),
@@ -656,6 +994,7 @@ class ResolvedFact:
     uncertainty: Tuple[Uncertainty, ...] = ()
     gaps: Tuple[str, ...] = ()
     analysis: Optional[FactAnalysis] = None      # how completely the documents behind the fact were analysed
+    derivation: Optional[Derivation] = None      # how a computed value was derived (required for one in v2)
 
     def __post_init__(self) -> None:
         if not isinstance(self.slot, SlotRef):
@@ -679,9 +1018,15 @@ class ResolvedFact:
         gaps = tuple(self.gaps)
         for g in gaps:
             req_str(g, "gap", max_len=500)
+            free_text(g, "gap", max_len=500)
         object.__setattr__(self, "gaps", gaps)
         if self.analysis is not None and not isinstance(self.analysis, FactAnalysis):
             raise ResolvedFactError("analysis must be a FactAnalysis")
+        if self.derivation is not None and not isinstance(self.derivation, Derivation):
+            raise ResolvedFactError("derivation must be a Derivation")
+        # the confirmations are checked first: a person-verified item is admissible only with a record bound to it
+        self._check_confirmations()
+        object.__setattr__(self, "admitted", Admitted.of(self.evidence, bound=self.analysis is not None))
         try:
             self._check_scope()
             self._check_status()
@@ -691,7 +1036,6 @@ class ResolvedFact:
         except ResolvedFactError as exc:
             # a well-formed fact whose statuses, labels, value, time or scope contradict each other
             raise ContradictoryFact(str(exc)) from None
-        self._check_confirmations()
 
     def _check_analysis(self) -> None:
         """The analysis covers every document of the evidence, lists no unrelated complete document, and a value is shown only
@@ -699,6 +1043,10 @@ class ResolvedFact:
         a = self.analysis
         if a is None:
             return
+        unbound = sorted(e.ref for e in self.evidence if e.text is None)
+        if unbound:
+            raise ResolvedFactError(f"{len(unbound)} evidence item(s) carry no controlling text; a v2 fact binds every item "
+                                    "to its text")
         keys = {x.key for x in a.documents}
         cited = {(e.source_id, e.source_version) for e in self.evidence}
         missing = sorted(cited - keys)
@@ -729,9 +1077,7 @@ class ResolvedFact:
             if stale:
                 raise StaleConfirmationError(f"the confirmation of {e.ref!r} names {len(stale)} document version(s) that are "
                                              "not current; it is void")
-            want = binding_of(slot_ref=self.slot.ref, value_key=e.value.value_key() if e.value is not None else None,
-                              locator=e.span.locator, quote_hash=e.span.quote_hash, content_hash=e.content_hash,
-                              extractor=e.extractor, verifier_version=c.verifier_version, documents=c.documents)
+            want = binding_of_item(self.slot.ref, e, verifier_version=c.verifier_version, documents=c.documents)
             if want != c.binding:
                 raise ConfirmationMismatchError(f"the confirmation of {e.ref!r} is bound to something else (slot, value, span, "
                                                 "extractor, verifier or documents)")
@@ -766,8 +1112,21 @@ class ResolvedFact:
             if step.change not in refs:
                 raise ResolvedFactError(f"chain step {step.change!r} is not among the evidence")
             cited = [e for e in self.evidence if e.ref == step.change]
+            # a wrapper's label is never trusted over the item it cites: the step's verification is its item's
+            if any(e.verification is not step.verification for e in cited):
+                raise ResolvedFactError(f"chain step {step.change!r} is labelled {step.verification.value}, but the item it "
+                                        "cites is not")
+            if step.verification is VerificationState.VERIFIED_HUMAN and \
+                    any(e.confirmation is None or e.confirmation != step.confirmation for e in cited):
+                raise ResolvedFactError(f"chain step {step.change!r} is person-verified without its item's bound record")
+            if any(e.extractor.kind is ExtractorKind.MODEL and e.confirmation is None for e in cited) and \
+                    self.status in VALUE_STATUSES:
+                raise ResolvedFactError(f"chain step {step.change!r} cites an unconfirmed model item")
             if any(e.role is EvidenceRole.SCHEDULED for e in cited):
                 raise ResolvedFactError(f"chain step {step.change!r} cites a scheduled item, which is never applied")
+            if self.status in VALUE_STATUSES and len(self.admitted.ref(step.change)) != len(cited):
+                raise ResolvedFactError(f"chain step {step.change!r} cites an item that is not admissible (unverified, "
+                                        "unbound or mislabelled); a fact with a value applies admissible changes only")
             if any(e.effective_from != step.effective_from for e in cited):
                 raise ResolvedFactError(f"chain step {step.change!r} is dated {step.effective_from or 'nothing'}, "
                                         "not the date of the item it cites")
@@ -784,15 +1143,35 @@ class ResolvedFact:
             missing = [r for r in a.refs if r not in refs]
             if missing:
                 raise ResolvedFactError(f"alternative cites {missing}, which are not among the evidence")
+            self._check_alternative(a)
         for b in self.basis:
             if b.ref and b.ref not in refs:
                 raise ResolvedFactError(f"basis {b.kind.value} names {b.ref!r}, which is not among the evidence")
             if b.kind is BasisKind.PRECEDENCE_CLAUSE and b.ref not in self._precedence_refs():
                 raise ResolvedFactError("a precedence basis needs the clause as verified precedence evidence")
 
+    def _check_alternative(self, a: "Alternative") -> None:
+        """An alternative is exactly a cited admissible item's value and date (CE3): its value, raw included, is the value an
+        admissible cited item states, every cited item that states a value agrees with it, and ``applies_from`` is that
+        item's effective date. A wrapper never carries a figure its items do not."""
+        cited = [e for e in self.evidence if e.ref in a.refs]
+        stated = [e for e in cited if e.value is not None]
+        if a.value is None:
+            if a.applies_from and not any(e.effective_from == a.applies_from for e in cited):
+                raise ResolvedFactError("an alternative's date is the date of an item it cites")
+            return
+        source = [e for e in self.admitted if e.ref in a.refs and e.value is not None and
+                  e.value.to_dict() == a.value.to_dict()]
+        if not source:
+            raise ResolvedFactError("an alternative's value is not, in full (raw included), what an admissible item it cites "
+                                    "states")
+        if any(e.value.value_key() != a.value.value_key() for e in stated):
+            raise ResolvedFactError("an alternative cites items that state other values")
+        if not any(e.effective_from == a.applies_from for e in source):
+            raise ResolvedFactError("an alternative's applies_from is not the effective date of the item it cites")
+
     def _precedence_refs(self) -> FrozenSet[str]:
-        return frozenset(e.ref for e in self.evidence
-                         if e.role is EvidenceRole.PRECEDENCE and e.verification in VERIFIED)
+        return frozenset(e.ref for e in self.admitted if e.role is EvidenceRole.PRECEDENCE)
 
     def _check_labels(self) -> None:
         """The label every evidence item renders with follows from the fact's status and the item's role. No item
@@ -867,7 +1246,7 @@ class ResolvedFact:
             if dates != sorted(dates):
                 raise ResolvedFactError("the chain lists changes in the order they apply (by effective date)")
             prec = {b.ref for b in self.basis if b.kind is BasisKind.PRECEDENCE_CLAUSE}
-            stated = {e.ref: e.value for e in self.evidence if e.value is not None}
+            stated = {e.ref: e.value for e in self.admitted if e.value is not None}
             for i, a in enumerate(self.chain):
                 for b in self.chain[i + 1:]:
                     unordered = not a.effective_from or not b.effective_from or a.effective_from == b.effective_from
@@ -884,8 +1263,9 @@ class ResolvedFact:
                                                 "no verified precedence clause orders them: the fact is conflicted")
 
     def _check_value(self, controlling: List[EvidenceItem]) -> None:
-        """The value of an in-force fact is what its controlling evidence states, or what a verified relative or
-        setref change computes from stated values. Nothing else switches this check off."""
+        """The value of an in-force fact is what its admissible controlling evidence states, or what a verified relative or
+        setref change computes from admissible stated values (:func:`derive`). Nothing else switches this check off."""
+        adm = self.admitted
         steps = {s.change: s for s in self.chain if s.verification in VERIFIED}
         for c in controlling:
             if c.kind not in CONTROLLING_KINDS:
@@ -893,12 +1273,16 @@ class ResolvedFact:
         if self.status is FactStatus.DELETED:
             if not all(c.kind is EvidenceKind.CHANGE for c in controlling):
                 raise ResolvedFactError("a deletion is controlled by the deleting change")
-            stated = {canonical_json(c.value.to_dict()) for c in controlling if c.value is not None}
-            if self.value.raw != DELETED_RAW and canonical_json(self.value.to_dict()) not in stated:
-                raise ResolvedFactError(f"a deleted fact's value is the deleting evidence's or the fixed form {DELETED_RAW!r}")
+            if self.value.raw != DELETED_RAW:
+                raise ResolvedFactError(f"a deleted fact's value is the fixed form {DELETED_RAW!r} (M2)")
+            if self.derivation is not None:
+                raise ResolvedFactError("a deletion is not derived")
             return
+        if self.value.kind is ValueKind.NONE:
+            raise ResolvedFactError("an in-force fact states a value; an absence or deletion is the status 'deleted' (G11)")
         if not self.slot.signed and _is_negative(self.value):
             raise ResolvedFactError("a negative value is in force only for a slot declared signed")
+        self._check_kind()
         computed = [c for c in controlling if c.ref in steps and steps[c.ref].op in ("relative", "setref")]
         if computed:
             if len(computed) != 1:
@@ -906,12 +1290,19 @@ class ResolvedFact:
             c = computed[0]
             if not self.chain or self.chain[-1].change != c.ref:
                 raise ResolvedFactError("the computing change is the last change applied")
-            result = self._value_after(len(self.chain) - 1)
+            result, used, transformation = derive(self.chain, len(self.chain) - 1, adm, signed=self.slot.signed)
             if result is None or result.value_key() != self.value.value_key():
                 raise ResolvedFactError("the in-force value is not what the verified computation gives")
             if self.value.raw != computed_raw(self.value) and not raw_states_value(self.value):
                 raise ResolvedFactError("a computed value's raw form is the fixed computed form, or text that the strict "
                                         "parser reads as exactly that value; never free text")
+            d = self.derivation
+            if d is None:
+                if self.analysis is not None:
+                    raise ResolvedFactError("a computed value carries its derivation (inputs, transformation, rounding)")
+            elif (d.transformation, d.inputs, d.result.to_dict()) != (transformation, used, self.value.to_dict()):
+                raise ResolvedFactError("the derivation is not the one the fact's admissible items give (transformation, "
+                                        "inputs or result)")
             for other in controlling:
                 if other is c:
                     continue
@@ -920,6 +1311,8 @@ class ResolvedFact:
                     raise ResolvedFactError("besides the computing change, controlling evidence only restates the "
                                             "computed value")
             return
+        if self.derivation is not None:
+            raise ResolvedFactError("a stated value is not derived; only a relative or setref change is")
         stated = [c.value for c in controlling if c.value is not None]
         if not stated:
             raise ResolvedFactError("controlling evidence states the in-force value")
@@ -929,47 +1322,30 @@ class ResolvedFact:
         if not any(v.to_dict() == self.value.to_dict() for v in stated):
             raise ResolvedFactError("the in-force value is not, in full (raw text included), what a controlling item states")
         if self.chain:
-            result = self._value_after(len(self.chain) - 1)
+            result = value_after(self.chain, len(self.chain) - 1, adm, signed=self.slot.signed)
             if result is None or result.value_key() != self.value.value_key():
                 raise ResolvedFactError("the in-force value is not what the chain gives: a statement that disagrees "
                                         "with the last change applied cannot control")
 
-    def _value_after(self, index: int) -> Optional[TypedValue]:
-        """The value in force right after chain step ``index``, following the chain in its applied order. Before the
-        first step it is the value every original statement (superseded, not a change of the chain) agrees on;
-        statements that disagree, or none at all, give no value."""
-        if index < 0:
-            changes = {s.change for s in self.chain}
-            originals = [e.value for e in self.evidence
-                         if e.role is EvidenceRole.SUPERSEDED and e.ref not in changes and e.value is not None]
-            if not originals or any(v.value_key() != originals[0].value_key() for v in originals):
-                return None
-            return originals[0]
-        step = self.chain[index]
-        if step.verification not in VERIFIED:
-            return None
-        stated = next((e.value for e in self.evidence if e.ref == step.change and e.value is not None), None)
-        if step.op in ("set", "patch"):   # a patch with a stated value sets that value at its place in the chain
-            return stated
-        if step.op == "relative":
-            base = self._value_after(index - 1)
-            result = apply_relative(base, stated) if base is not None and stated is not None else None
-        elif step.op == "setref":
-            refs = [e.value for e in self.evidence if e.role is EvidenceRole.REFERENCE and e.value is not None]
-            result = apply_setref(refs[0], stated) if len(refs) == 1 else None
-        else:
-            return None
-        if result is not None and not self.slot.signed and _is_negative(result):
-            return None
-        return result
+    def _check_kind(self) -> None:
+        """G12: the value keeps the slot's kind. Every admissible statement of the slot (a clause, definition or restatement,
+        and every change that sets a value) states the same kind as the in-force value; only a relative or setref change
+        (a delta, a multiplier) states another kind, and its result is computed in the base's kind."""
+        computing = {s.change for s in self.chain if s.op in ("relative", "setref")}
+        for e in self.admitted:
+            if e.value is None or e.ref in computing or e.role not in (EvidenceRole.CONTROLLING, EvidenceRole.SUPERSEDED,
+                                                                       EvidenceRole.REFERENCE):
+                continue
+            if e.value.kind is not self.value.kind:
+                raise ResolvedFactError(f"evidence {e.ref!r} states a {e.value.kind.value} for a slot whose value is a "
+                                        f"{self.value.kind.value}; a value never changes kind")
 
     def _check_membership(self, controlling: List[EvidenceItem]) -> None:
         """Every instrument that contributes a controlling item or a change of the chain is established as a member
-        of the family by verified evidence from that instrument itself (or a person). A register listing only
+        of the family by admissible evidence from that instrument itself (or a person). A register listing only
         corroborates, and one instrument's heading never covers another instrument."""
-        established = {(e.source_id, e.source_version) for e in self.evidence
-                       if e.role is EvidenceRole.MEMBERSHIP and e.membership_kind in ESTABLISHING_EVIDENCE
-                       and e.verification in VERIFIED}
+        established = {(e.source_id, e.source_version) for e in self.admitted
+                       if e.role is EvidenceRole.MEMBERSHIP and e.membership_kind in ESTABLISHING_EVIDENCE}
         by_ref = {e.ref: e for e in self.evidence}
         contributors = {(c.source_id, c.source_version) for c in controlling}
         contributors |= {(by_ref[s.change].source_id, by_ref[s.change].source_version) for s in self.chain}
@@ -978,6 +1354,21 @@ class ResolvedFact:
             raise ResolvedFactError(f"family membership is not established for {len(missing)} contributing "
                                     "instrument(s): each needs a verified recital, heading, contract id or a "
                                     "person's confirmation of its own; a register listing only corroborates")
+
+    def _check_conditions(self) -> None:
+        """M4: a fact with a value that cites a condition applies it only as met, on admissible satisfaction evidence: a chain
+        step with ``condition_state`` met, and an admissible ``satisfaction`` item. A step labelled met needs the same
+        evidence; a step labelled n/a never covers a cited condition."""
+        conditions = [e for e in self.evidence if e.role is EvidenceRole.CONDITION and e.kind is not EvidenceKind.SATISFACTION]
+        satisfied = [e for e in self.admitted if e.role is EvidenceRole.CONDITION and e.kind is EvidenceKind.SATISFACTION]
+        met = [s for s in self.chain if s.condition_state is ConditionState.MET]
+        if conditions and (not met or not satisfied):
+            raise ResolvedFactError("the fact cites a condition but no admissible evidence that it was met: the fact is "
+                                    "'conditional'")
+        if met and not satisfied:
+            raise ResolvedFactError("a change applied as its condition met needs admissible satisfaction evidence")
+        if any(s.condition_state is ConditionState.UNMET for s in self.chain):
+            raise ResolvedFactError("a change whose condition is unmet is not applied")
 
     def _check_status(self) -> None:
         st = self.status
@@ -993,6 +1384,10 @@ class ResolvedFact:
                 raise ResolvedFactError("a deleted fact's value is 'none'")
             if not controlling or any(e.status is not st for e in controlling):
                 raise ResolvedFactError(f"a {st.value} fact has controlling evidence with status {st.value}")
+            inadmissible = [c.ref for c in controlling if c not in self.admitted]
+            if inadmissible:
+                raise ResolvedFactError(f"controlling evidence {inadmissible} is not admissible (unverified, unbound or "
+                                        "mislabelled)")
             if unc:
                 raise ResolvedFactError(f"a {st.value} fact has no uncertainty; {sorted(u.value for u in unc)} "
                                         "means its value must be withheld")
@@ -1008,6 +1403,7 @@ class ResolvedFact:
                 raise ResolvedFactError("every change in the chain of a fact with a value is verified")
             if any(s.condition_state is ConditionState.UNKNOWN for s in self.chain):
                 raise ResolvedFactError("a change with an unknown condition state makes the fact 'conditional'")
+            self._check_conditions()
             self._check_membership(controlling)
             if st is FactStatus.DELETED and not basis & {BasisKind.DELETION, BasisKind.REVOCATION}:
                 raise ResolvedFactError("a deleted fact's basis is a deletion or a revocation")
@@ -1017,6 +1413,8 @@ class ResolvedFact:
         # every other status withholds the value
         if self.value is not None:
             raise ResolvedFactError(f"a {st.value} fact withholds its value; candidates go in alternatives")
+        if self.derivation is not None:
+            raise ResolvedFactError(f"a {st.value} fact has no derived value")
         if any(e.status in VALUE_STATUSES for e in self.evidence) or controlling:
             raise ResolvedFactError(f"a {st.value} fact has no evidence labelled as current")
         if st is FactStatus.SUPERSEDED:
@@ -1050,9 +1448,10 @@ class ResolvedFact:
 
     @property
     def presents_value_as_current(self) -> bool:
-        """Deprecated: a consumer presents a figure only through its ``FactDecision`` (``decision.presentable_value``). This
-        stays False for a fact without a complete analysis (every ``v1`` fact)."""
-        return self.status in VALUE_STATUSES and self.analysis is not None and self.analysis.complete
+        """Deprecated and always False (H2): there is no decision-free path to a current figure. A consumer presents a figure
+        only through its validated ``FactDecision`` (:func:`~.decision.presentable_value` with the fact and the approved
+        verifier, or :func:`~.validate_resolved.present`)."""
+        return False
 
     def status_of(self, ref: str) -> Optional[FactStatus]:
         """The status an evidence item renders with (the first role it appears in, by role order)."""
@@ -1074,6 +1473,8 @@ class ResolvedFact:
             d["value"] = self.value.to_dict()
         if self.analysis is not None:
             d["analysis"] = self.analysis.to_dict()
+        if self.derivation is not None:
+            d["derivation"] = self.derivation.to_dict()
         return d
 
     def canonical_form(self) -> Dict[str, Any]:
@@ -1087,7 +1488,7 @@ class ResolvedFact:
     def from_dict(cls, data: Any) -> "ResolvedFact":
         d = only_keys(data, required=("schema", "slot", "as_of", "status", "evidence", "completeness", "snapshot_id",
                                       "reader_scope", "chain", "basis", "alternatives", "uncertainty", "gaps"),
-                      optional=("value", "analysis"), ctx="resolved fact")
+                      optional=("value", "analysis", "derivation"), ctx="resolved fact")
         if d["schema"] == FACT_SCHEMA and "analysis" in d:
             raise ResolvedFactError(f"a {FACT_SCHEMA} fact carries no analysis; one with an analysis is {FACT_SCHEMA_V2}")
         if d["schema"] == FACT_SCHEMA_V2 and not isinstance(d.get("analysis"), dict):
@@ -1100,7 +1501,8 @@ class ResolvedFact:
                    tuple(ChainStep.from_dict(s) for s in d["chain"]),
                    tuple(ResolutionBasis.from_dict(b) for b in d["basis"]),
                    tuple(Alternative.from_dict(a) for a in d["alternatives"]), tuple(d["uncertainty"]),
-                   tuple(d["gaps"]), FactAnalysis.from_dict(d["analysis"]) if "analysis" in d else None)
+                   tuple(d["gaps"]), FactAnalysis.from_dict(d["analysis"]) if "analysis" in d else None,
+                   Derivation.from_dict(d["derivation"]) if "derivation" in d else None)
 
 
 # ---------------------------------------------------------------------------------------------- the context
@@ -1227,6 +1629,7 @@ class ResolvedContext:
         gaps = tuple(self.gaps)
         for g in gaps:
             req_str(g, "gap", max_len=500)
+            free_text(g, "gap", max_len=500)
         object.__setattr__(self, "gaps", gaps)
         if self.analysis is not None:
             try:
