@@ -81,6 +81,9 @@ def bind(f: ResolvedFact) -> ResolvedFact:
         if f.status.value == "deleted" and e.role.value == "controlling":
             text += " is deleted"
         ex = e.extractor
+        if e.kind.value == "precedence_clause" and not e.prevails:
+            # "the Supplemental Agreement prevails over any Change Order": the variation's instrument prevails
+            e = dataclasses.replace(e, prevails=VARIATION)
         out.append(dataclasses.replace(e, span=EvidenceSpan.of_quote(loc, text), text=EvidenceText(100, 100 + len(text), text),
                                        extractor=Extractor(ex.kind, ex.id if not free_text_problem(ex.id) else
                                                            "x-" + letters(ex.id), "v-" + letters(ex.version))))

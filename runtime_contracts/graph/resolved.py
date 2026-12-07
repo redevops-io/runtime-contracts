@@ -189,10 +189,58 @@ CONTROLLING_KINDS: FrozenSet[EvidenceKind] = frozenset({EvidenceKind.CLAUSE, Evi
 
 
 #: Wording that states a change of a value (an item whose text has it and states a value is a change, whatever its labels).
-CHANGE_WORDING = re.compile(r"\b(?:amend\w*|var(?:y|ied|ies|iation\w*)|chang\w*|modif\w*|replac\w*|revis\w*|substitut\w*|"
-                            r"increas\w*|decreas\w*|reduc\w*|rais(?:e|ed|es|ing)|lower\w*|extend\w*|shorten\w*|restat\w*|"
-                            r"supersed\w*|delet\w*|insert\w*|henceforth|hereafter|with\s+effect\s+from|from\s+the\s+date|"
-                            r"now\s+(?:is|are|reads?)|shall\s+(?:now|henceforth)|is\s+to\s+be|adjust\w*)\b", re.I)
+CHANGE_WORDING = re.compile(
+    r"\b(?:(?:is|are|shall\s+be|will\s+be|has\s+been|have\s+been|be)\s+(?:hereby\s+)?(?:amended|varied|changed|modified|"
+    r"replaced|revised|substituted|increased|decreased|reduced|raised|lowered|extended|shortened|deleted|restated|adjusted)\b|"
+    r"(?:increase[sd]?|decrease[sd]?|reduce[sd]?|raise[sd]?|lower(?:s|ed)?|extend(?:s|ed)?|shorten(?:s|ed)?)\s+(?:by|to)\b|"
+    r"\bin\s+place\s+of\b|\binstead\s+of\b|\breplac(?:e|es|ing)\b[^.;]{0,80}\bwith\b|\bnow\s+(?:reads?|is|are)\b|"
+    r"\bshall\s+(?:now|henceforth)\s+be\b)", re.I)
+#: Wording that makes a value depend on a condition (S6).
+CONDITION_WORDING = re.compile(r"\b(?:subject\s+to|provided\s+that|on\s+condition\s+that|conditional\s+(?:up)?on|contingent\s+(?:up)?on|"
+                               r"if\s+and\s+when|in\s+the\s+event\s+that|unless|upon\s+(?:the\s+)?(?:receipt|delivery|occurrence|"
+                               r"service|giving|completion|satisfaction|approval|written\s+notice|notice))\b", re.I)
+
+
+def applies_before(a: "EvidenceItem", b: "EvidenceItem") -> Optional[bool]:
+    """Whether change ``a`` applies before change ``b`` (``b`` prevails), decided only by bound fields, or None when they do
+    not decide it (the fact is then conflicted unless a verified precedence clause orders them). Owner decision S1: the
+    later-signed change prevails across different effective dates, retroactive effect included; on one effective date, or
+    when signing dates are equal or absent, the effective dates decide; one document's own changes apply in its text order;
+    two documents' changes on one day are never ordered by signing date (they need a precedence clause)."""
+    same_doc = a.source_version == b.source_version and a.text is not None and b.text is not None
+    if a.effective_from and a.effective_from == b.effective_from:
+        return (a.text.start < b.text.start) if same_doc and a.text.start != b.text.start else None
+    if a.signed and b.signed and a.signed != b.signed:
+        return a.signed < b.signed
+    if a.effective_from and b.effective_from:
+        return a.effective_from < b.effective_from
+    if same_doc and a.text.start != b.text.start:
+        return a.text.start < b.text.start
+    return None
+
+
+def voided_steps(chain: Tuple["ChainStep", ...], items: Dict[str, "EvidenceItem"]) -> FrozenSet[int]:
+    """The chain steps that set no value: revocations (with every step of the instruments they void; a revocation that is
+    itself voided by a later one does not act, so a revocation of a revocation reinstates), void patches (a patch with no
+    stated value, with the change it voids)."""
+    def inst(ref: str) -> str:
+        return ref.split("#", 1)[0]
+    removed, voided = set(), set()
+    for i in reversed(range(len(chain))):
+        st = chain[i]
+        if st.op == "revoke":
+            removed.add(i)
+            if inst(st.change) not in voided:
+                voided.add(st.target)
+    for i, st in enumerate(chain):
+        if inst(st.change) in voided:
+            removed.add(i)
+    for i, st in enumerate(chain):
+        it = items.get(st.change)
+        if st.op == "patch" and i not in removed and (it is None or it.value is None):
+            removed.add(i)
+            removed.update(j for j, x in enumerate(chain) if x.change == st.target)
+    return frozenset(removed)
 
 
 def states_change(item: "EvidenceItem") -> bool:
@@ -202,6 +250,9 @@ def states_change(item: "EvidenceItem") -> bool:
         return True
     return item.value is not None and item.text is not None and bool(CHANGE_WORDING.search(item.text.text))
 
+
+#: What a precedence clause may say prevails, besides a named instrument (``reg:`` ref).
+PREVAILS_RULES = ("later_signed", "earlier_signed")
 
 #: Wording that states a deletion or revocation (a deletion's controlling text carries it).
 DELETION_WORDING = re.compile(r"\b(?:delet\w*|remov\w*|struck|strike\w*|revok\w*|revocation|rescind\w*|cancel\w*|"
@@ -308,6 +359,38 @@ def strip_figures(text: str, *, replacement: str = "...") -> str:
     out = re.sub(r"\S+", lambda m: replacement if free_text_problem(m.group(0)) else m.group(0), t)
     out = _ROMAN_UNIT.sub(replacement, out)
     return out if not free_text_problem(out) else re.sub(r"\S+", replacement, out)
+
+
+_DIGIT_LETTERS = "abcdefghij"
+
+
+def digit_free(text: str) -> str:
+    """A lossless, digit-free spelling of an identifier (an extractor id or version, a linker version) for the wire, where
+    free text holds no digit (N4): "q" is written "qq" and each digit d "q" + "abcdefghij"[d], so versions "1" and "2" stay
+    distinct ("qb", "qc") and :func:`digit_spelled` reads the original back."""
+    out = []
+    for ch in text:
+        if ch == "q":
+            out.append("qq")
+        elif "0" <= ch <= "9":
+            out.append("q" + _DIGIT_LETTERS[ord(ch) - 48])
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def digit_spelled(text: str) -> str:
+    """The inverse of :func:`digit_free`."""
+    out, i = [], 0
+    while i < len(text):
+        if text[i] == "q" and i + 1 < len(text):
+            nxt = text[i + 1]
+            out.append("q" if nxt == "q" else str(_DIGIT_LETTERS.index(nxt)))
+            i += 2
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
 def free_text(value: Any, name: str, *, max_len: int) -> str:
@@ -730,6 +813,8 @@ class EvidenceItem:
     superseded_by: str = ""
     confirmation: Optional[HumanConfirmation] = None     # who accepted a model item, bound to what was shown
     text: Optional[EvidenceText] = None                  # the controlling text, bound to the span (required in v2)
+    signed: str = ""                                     # the date its instrument was signed (later-signed wins, owner S1)
+    prevails: str = ""                                   # a precedence clause: later_signed | earlier_signed | an instrument ref
 
     def __post_init__(self) -> None:
         req_str(self.ref, "evidence.ref")
@@ -771,6 +856,11 @@ class EvidenceItem:
             raise ResolvedFactError("a scheduled item states the date it takes effect")
         if self.role is EvidenceRole.MEMBERSHIP and self.kind not in _MEMBERSHIP_KIND:
             raise ResolvedFactError(f"membership evidence is one of {sorted(k.value for k in _MEMBERSHIP_KIND)}")
+        _req_date(self.signed, "evidence.signed", allow_empty=True)
+        req_str(self.prevails, "evidence.prevails", allow_empty=True)
+        if self.prevails and (self.kind is not EvidenceKind.PRECEDENCE_CLAUSE or not (
+                self.prevails in PREVAILS_RULES or self.prevails.startswith("reg:"))):
+            raise ResolvedFactError("evidence.prevails is a precedence clause's later_signed, earlier_signed or instrument ref")
         allowed = ROLES_OF_KIND[self.kind]
         if self.role not in allowed:
             # the role follows from the kind: a condition is never context, a change never a reference or an effect (S1-S6)
@@ -807,19 +897,24 @@ class EvidenceItem:
             d["confirmation"] = self.confirmation.to_dict()
         if self.text is not None:
             d["text"] = self.text.to_dict()
+        if self.signed:
+            d["signed"] = self.signed
+        if self.prevails:
+            d["prevails"] = self.prevails
         return d
 
     @classmethod
     def from_dict(cls, data: Any) -> "EvidenceItem":
         d = only_keys(data, required=("ref", "role", "status", "kind", "scope", "source_id", "source_version",
                                       "content_hash", "span", "extractor", "verification"),
-                      optional=("value", "effective_from", "superseded_by", "confirmation", "text"), ctx="evidence")
+                      optional=("value", "effective_from", "superseded_by", "confirmation", "text", "signed", "prevails"),
+                      ctx="evidence")
         return cls(d["ref"], d["role"], d["status"], d["kind"], ScopeRef.from_dict(d["scope"]), d["source_id"],
                    d["source_version"], d["content_hash"], EvidenceSpan.from_dict(d["span"]),
                    Extractor.from_dict(d["extractor"]), d["verification"], _value_from(d.get("value")),
                    d.get("effective_from", ""), d.get("superseded_by", ""),
                    HumanConfirmation.from_dict(d["confirmation"]) if "confirmation" in d else None,
-                   EvidenceText.from_dict(d["text"]) if "text" in d else None)
+                   EvidenceText.from_dict(d["text"]) if "text" in d else None, d.get("signed", ""), d.get("prevails", ""))
 
 
 #: Item fields resolution assigns (labels), which a confirmation does not cover; every other field is covered.
@@ -828,7 +923,7 @@ ITEM_LABEL_FIELDS = ("role", "status", "superseded_by", "verification", "confirm
 #: covered: a confirmed change applied under another precedence is another relationship (a1).
 STEP_LABEL_FIELDS = ("verification", "confirmation")
 #: The fields of a confirmed relationship (``HumanConfirmation.relation``): exactly a chain step's content.
-RELATION_FIELDS = ("change", "op", "spans", "effective_from", "condition_state", "precedence")
+RELATION_FIELDS = ("change", "op", "spans", "effective_from", "condition_state", "precedence", "target")
 
 
 def item_content(item: Any) -> Dict[str, Any]:
@@ -968,7 +1063,8 @@ def derive(chain: Tuple["ChainStep", ...], index: int, items: Admitted, *,
     items = _need_admitted(items)
     if index < 0:
         changes = {s.change for s in chain}
-        originals = [e for e in items if e.role is EvidenceRole.SUPERSEDED and e.ref not in changes and e.value is not None]
+        originals = [e for e in items if e.role is EvidenceRole.SUPERSEDED and e.ref not in changes and e.value is not None
+                     and e.kind is not EvidenceKind.CHANGE]
         if not originals or any(e.value.value_key() != originals[0].value.value_key() for e in originals):
             return None, (), ""
         return originals[0].value, tuple(sorted({e.ref for e in originals})), ""
@@ -976,6 +1072,21 @@ def derive(chain: Tuple["ChainStep", ...], index: int, items: Admitted, *,
     cited = items.ref(step.change)
     if step.verification not in VERIFIED or not cited:
         return None, (), ""
+    by_ref = {e.ref: e for e in items}
+    removed = voided_steps(chain[:index + 1], by_ref)
+    if removed:
+        # a revocation or a void patch: the value is the chain without what is voided (owner decision B)
+        kept = tuple(st for i, st in enumerate(chain[:index + 1]) if i not in removed)
+        voided = {st.change for i, st in enumerate(chain[:index + 1]) if i in removed}
+        rest = Admitted.of((e for e in items if e.ref not in voided), bound=False)
+        if kept:
+            return derive(kept, len(kept) - 1, rest, signed=signed)
+        # everything was voided: the original statements apply again, as they all state it
+        restored = [e for e in rest if e.kind is not EvidenceKind.CHANGE and e.value is not None and
+                    e.role in (EvidenceRole.SUPERSEDED, EvidenceRole.CONTROLLING)]
+        if not restored or any(e.value.value_key() != restored[0].value.value_key() for e in restored):
+            return None, (), ""
+        return restored[0].value, tuple(sorted({e.ref for e in restored})), ""
     stated = next((e.value for e in cited if e.value is not None), None)
     if step.op in ("set", "patch"):   # a patch with a stated value sets that value at its place in the chain
         return stated, (step.change,) if stated is not None else (), ""
@@ -1012,9 +1123,15 @@ class ChainStep:
     condition_state: ConditionState = ConditionState.NOT_APPLICABLE
     precedence: str = ""
     confirmation: Optional[HumanConfirmation] = None     # a person-verified relationship carries the record
+    target: str = ""                                     # revoke: the instrument ref it voids; patch: the change ref
 
     def __post_init__(self) -> None:
         req_str(self.change, "chain.change")
+        req_str(self.target, "chain.target", allow_empty=True)
+        if self.target and self.op not in ("revoke", "patch"):
+            raise ResolvedFactError("only a revocation or a patch names a target")
+        if self.op == "revoke" and not self.target.startswith("reg:"):
+            raise ResolvedFactError("a revocation names the instrument it voids (a reg: ref)")
         if self.op not in CHANGE_OPS:
             raise ResolvedFactError(f"chain.op must be one of {list(CHANGE_OPS)}, got {self.op!r}")
         object.__setattr__(self, "verification", _enum(VerificationState, self.verification, "chain.verification"))
@@ -1041,15 +1158,17 @@ class ChainStep:
             d["precedence"] = self.precedence
         if self.confirmation is not None:
             d["confirmation"] = self.confirmation.to_dict()
+        if self.target:
+            d["target"] = self.target
         return d
 
     @classmethod
     def from_dict(cls, data: Any) -> "ChainStep":
         d = only_keys(data, required=("change", "op", "verification", "spans", "condition_state"),
-                      optional=("effective_from", "precedence", "confirmation"), ctx="chain step")
+                      optional=("effective_from", "precedence", "confirmation", "target"), ctx="chain step")
         return cls(d["change"], d["op"], d["verification"], tuple(ScopeRef.from_dict(s) for s in d["spans"]),
                    d.get("effective_from", ""), d["condition_state"], d.get("precedence", ""),
-                   HumanConfirmation.from_dict(d["confirmation"]) if "confirmation" in d else None)
+                   HumanConfirmation.from_dict(d["confirmation"]) if "confirmation" in d else None, d.get("target", ""))
 
 
 @dataclass(frozen=True)
@@ -1460,16 +1579,7 @@ class ResolvedFact:
                                             "not_stated; only controlling evidence is labelled current")
                 if e.role is EvidenceRole.SCHEDULED and not e.effective_from > self.as_of:
                     raise ResolvedFactError(f"scheduled evidence {e.ref!r} takes effect after as_of, or it is applied")
-                setref = any(st.op == "setref" for st in self.chain)
-                if e.role is EvidenceRole.REFERENCE and not setref:
-                    raise ResolvedFactError(f"evidence {e.ref!r} is a reference, and no setref change reads it")
-                if (e.value is not None and not e.effective_from > self.as_of
-                        and not (e.role is EvidenceRole.REFERENCE and setref)
-                        and not (self.value is not None and e.value.value_key() == self.value.value_key())):
-                    # CE6: a value of the slot that applies by as_of and is neither controlling nor replaced disagrees with the
-                    # in-force value, whatever its role or kind: the fact is conflicted or unresolved, never in force
-                    raise ResolvedFactError(f"evidence {e.ref!r} states another value that applies by as_of: it either controls "
-                                            "(the same value), is superseded, is the setref reference, or is scheduled after as_of")
+                self._check_stray_value(e)
             else:
                 if e.role is EvidenceRole.CANDIDATE and st not in (FactStatus.CONDITIONAL, FactStatus.CONFLICTED,
                                                                    FactStatus.UNRESOLVED):
@@ -1478,6 +1588,18 @@ class ResolvedFact:
                 if e.status not in allowed:
                     raise ResolvedFactError(f"evidence {e.ref!r} of a {st.value} fact cannot be labelled "
                                             f"{e.status.value}")
+
+    def _check_stray_value(self, e: "EvidenceItem") -> None:
+        """CE6: in a fact with a value, a value of the slot that applies by as_of and is neither controlling, replaced, nor the
+        setref reference disagrees with the in-force value, whatever its role or kind: the fact is conflicted or unresolved."""
+        setref = any(st.op == "setref" for st in self.chain)
+        if e.role is EvidenceRole.REFERENCE and not setref:
+            raise ResolvedFactError(f"evidence {e.ref!r} is a reference, and no setref change reads it")
+        if (e.value is not None and not e.effective_from > self.as_of
+                and not (e.role is EvidenceRole.REFERENCE and setref)
+                and not (self.value is not None and e.value.value_key() == self.value.value_key())):
+            raise ResolvedFactError(f"evidence {e.ref!r} states another value that applies by as_of: it either controls "
+                                    "(the same value), is superseded, is the setref reference, or is scheduled after as_of")
 
     def _check_time(self) -> None:
         """Nothing that takes effect after ``as_of`` decides a value."""
@@ -1510,23 +1632,21 @@ class ResolvedFact:
             if b.kind is BasisKind.LATER_EFFECTIVE and not self.chain:
                 raise ResolvedFactError("a later-effective basis needs the change in the chain")
         if self.status in VALUE_STATUSES:
-            dates = [s.effective_from for s in self.chain if s.effective_from]
-            if dates != sorted(dates):
-                raise ResolvedFactError("the chain lists changes in the order they apply (by effective date)")
             prec = {b.ref for b in self.basis if b.kind is BasisKind.PRECEDENCE_CLAUSE}
             stated = {e.ref: e.value for e in self.admitted if e.value is not None}
-            by_ref_items = {e.ref: e for e in self.admitted}
+            by_ref_items = {e.ref: e for e in self.evidence}
             for i, a in enumerate(self.chain):
                 for b in self.chain[i + 1:]:
-                    unordered = not a.effective_from or not b.effective_from or a.effective_from == b.effective_from
                     ia, ib = by_ref_items.get(a.change), by_ref_items.get(b.change)
-                    if unordered and ia is not None and ib is not None and ia.source_version == ib.source_version and \
-                            a.effective_from == b.effective_from and ia.text is not None and ib.text is not None and \
-                            ia.text.start < ib.text.start:
-                        continue                 # one document's own changes on one day apply in its own (text) order
-                    if not unordered or (a.precedence and a.precedence in prec) or \
-                            (b.precedence and b.precedence in prec):
+                    order = applies_before(ia, ib) if ia is not None and ib is not None else None
+                    if order is False:
+                        raise ResolvedFactError("the chain lists changes in the order they apply (later-signed last; by "
+                                                "effective date when signing does not decide)")
+                    if order is True or (a.precedence and a.precedence in prec) or (b.precedence and b.precedence in prec):
                         continue
+                    if a.op == "revoke" or b.op == "revoke" or (a.op == "patch" and a.target == b.change) or \
+                            (b.op == "patch" and b.target == a.change):
+                        continue                 # a revocation or a patch names what it acts on
                     va, vb = stated.get(a.change), stated.get(b.change)
                     commutes = (a.op == b.op and a.op in ("set", "delete") and
                                 (va.value_key() if va else None) == (vb.value_key() if vb else None))
@@ -1652,6 +1772,25 @@ class ResolvedFact:
                 if c.text is not None and c.value is not None and \
                         any(f"{w} {_plain_compare(c.value.raw).lower()}" in _plain_compare(c.text.text).lower() for w in SIGN_WORDS):
                     raise ResolvedFactError(f"controlling text of {c.ref!r} states a change of the value, not the value (b1)")
+        for e in self.evidence:
+            if e.kind in (EvidenceKind.CLAUSE, EvidenceKind.DEFINITION, EvidenceKind.RESTATEMENT) and e.value is None and \
+                    e.text is not None and free_text_problem(e.text.text) and e.role is not EvidenceRole.SCHEDULED and \
+                    not (e.effective_from and e.effective_from > self.as_of):
+                # N2: a statement of the slot that states a figure no rule read: the value is unparsed, never in force
+                raise ResolvedFactError(f"statement {e.ref!r} states a figure with no parsed value: the fact is unresolved")
+            if e.kind in (EvidenceKind.EFFECT, EvidenceKind.CONDITION, EvidenceKind.SATISFACTION, EvidenceKind.PASSAGE,
+                          EvidenceKind.PRECEDENCE_CLAUSE) and e.text is not None and carries_figure(e.text.text) and \
+                    not (e.effective_from and e.effective_from > self.as_of):
+                # a value-like figure in an item whose kind states none (a relabelled change, N3): unparsed, never in force
+                raise ResolvedFactError(f"{e.kind.value} {e.ref!r} states a figure: the fact is unresolved")
+        conditions_known = any(e.kind is EvidenceKind.CONDITION for e in self.evidence) and \
+            all(st.condition_state is ConditionState.MET for st in self.chain if st.condition_state is not ConditionState.NOT_APPLICABLE) \
+            and any(st.condition_state is ConditionState.MET for st in self.chain)
+        for c in controlling:
+            if c.text is not None and CONDITION_WORDING.search(c.text.text) and not conditions_known:
+                # S6: a value that its text makes depend on a condition is in force only with the condition, known to be met
+                raise ResolvedFactError(f"controlling text of {c.ref!r} states a condition and the fact has no condition known "
+                                        "to be met: the fact is unresolved")
         applied = {st.change for st in self.chain} | {c.ref for c in controlling}
         chain_refs = {st.change for st in self.chain}
         for e in self.evidence:
@@ -1663,20 +1802,20 @@ class ResolvedFact:
                                         "change or a restatement of the contract replaces a statement")
             if x.ref not in applied:
                 raise ResolvedFactError(f"evidence {e.ref!r} is superseded by {x.ref!r}, which is not applied")
-            if e.effective_from and (not x.effective_from or e.effective_from > x.effective_from):
-                raise ResolvedFactError(f"evidence {e.ref!r} is superseded by {x.ref!r}, which takes effect before it: "
-                                        "supersession runs forward only")
+            order = applies_before(e, x) if states_change(e) else (
+                None if not e.effective_from or not x.effective_from or e.effective_from == x.effective_from
+                else e.effective_from < x.effective_from)
+            if order is False and not (x.ref in chain_refs and self._revokes(x.ref, e)):
+                raise ResolvedFactError(f"evidence {e.ref!r} is superseded by {x.ref!r}, which applies before it: supersession "
+                                        "runs forward only (the later-signed change, or the later-effective one)")
             agree = (e.value is None and x.value is None) or (e.value is not None and x.value is not None
                                                              and e.value.value_key() == x.value.value_key())
-            same_document = e.source_version == x.source_version and e.text is not None and x.text is not None and \
-                e.text.start < x.text.start                                   # a document's own changes apply in its order
-            if states_change(e) and e.effective_from and e.effective_from == x.effective_from and not agree and \
-                    not same_document:
-                # a same-day change that disagrees prevails only by a verified precedence clause, named on its step
+            if order is None and states_change(e) and not agree and not self._revokes(x.ref, e):
+                # a change on the same day, or undated (N1), prevails only by a verified precedence clause on its step
                 steps = [st for st in self.chain if st.change == x.ref]
                 if not steps or not all(st.precedence and st.precedence in self._precedence_refs() for st in steps):
-                    raise ResolvedFactError(f"{x.ref!r} supersedes the same-day change {e.ref!r} with no verified precedence "
-                                            "clause on its step: the fact is conflicted")
+                    raise ResolvedFactError(f"{x.ref!r} supersedes {e.ref!r}, and neither their dates nor a verified precedence "
+                                            "clause on its step decide which prevails: the fact is conflicted")
         for e in self.admitted:
             if not states_change(e) or e.role is EvidenceRole.SCHEDULED or e.ref in chain_refs:
                 continue
@@ -1684,25 +1823,58 @@ class ResolvedFact:
                 continue                         # the referenced slot's value, read by the setref step (another slot's change)
             if e.effective_from and e.effective_from > self.as_of:
                 continue
-            if e.role is EvidenceRole.CONTROLLING and e.kind is not EvidenceKind.CHANGE and e.value is not None and \
+            if e.kind is not EvidenceKind.CHANGE and e.value is not None and \
                     self.value is not None and e.value.value_key() == self.value.value_key():
-                continue                         # a statement that restates the in-force value ("as amended, is ...")
+                continue                         # a statement that restates the in-force value ("henceforth be ...") (N5)
             x = by_ref.get(e.superseded_by)
-            if x is None or x.ref not in chain_refs or (e.effective_from and e.effective_from > x.effective_from):
+            if x is None or x.ref not in chain_refs or applies_before(e, x) is False:
                 raise ResolvedFactError(f"change {e.ref!r} takes effect by as_of and is not in the chain: the chain is "
                                         "incomplete, and an older value is never in force")
-        used = {st.precedence for st in self.chain if st.precedence}
-        unused = sorted(r for r in self._precedence_refs() if r not in used) + \
-            sorted(e.ref for e in self.evidence if e.role is EvidenceRole.PRECEDENCE and e.ref not in self._precedence_refs())
-        if unused:
-            raise ResolvedFactError("a precedence clause in a fact with a value orders a step of its chain; an unused one is "
-                                    "refused")
+        self._check_prevails(by_ref)
         changes = [c for c in controlling if c.kind is EvidenceKind.CHANGE]
-        if self.chain:
-            if any(c.ref != self.chain[-1].change for c in changes):
-                raise ResolvedFactError("the controlling change is the last change of the chain")
+        removed = voided_steps(self.chain, by_ref)
+        effective = [st for i, st in enumerate(self.chain) if i not in removed]
+        if effective:
+            if any(c.ref != effective[-1].change for c in changes):
+                raise ResolvedFactError("the controlling change is the last change applied (after what is voided)")
         elif changes:
             raise ResolvedFactError("a change controls a fact only as a step of its chain")
+
+    def _revokes(self, x_ref: str, e: "EvidenceItem") -> bool:
+        """Whether step ``x_ref`` voids ``e`` (a revocation of e's instrument, or a void patch of e)."""
+        return any(st.change == x_ref and ((st.op == "revoke" and e.ref.split("#", 1)[0] == st.target) or
+                                           (st.op == "patch" and st.target == e.ref)) for st in self.chain)
+
+    def _check_prevails(self, by_ref: Dict[str, "EvidenceItem"]) -> None:
+        """a1: a step ordered by a precedence clause is the one the clause's bound ``prevails`` names: an instrument (the
+        step's change comes from it), or the later- or earlier-signed of the same-day changes it is ordered against. In a v2
+        fact the clause states it. A clause cited by no step is ignored (N5)."""
+        for st in self.chain:
+            if not st.precedence:
+                continue
+            clause = by_ref.get(st.precedence)
+            if clause is None:
+                continue
+            rule = clause.prevails
+            if not rule:
+                if self.analysis is not None:
+                    raise ResolvedFactError("a precedence clause of a v2 fact states what it makes prevail (prevails)")
+                continue
+            mine = by_ref.get(st.change)
+            if mine is None:
+                continue
+            if rule.startswith("reg:"):
+                if mine.ref.split("#", 1)[0] != rule:
+                    raise ResolvedFactError("the precedence clause makes another instrument prevail than the step's (a1)")
+                continue
+            rivals = [by_ref[o.change] for o in self.chain if o.change != st.change and o.change in by_ref and
+                      o.effective_from == st.effective_from] + \
+                     [e for e in self.evidence if e.superseded_by == st.change and states_change(e)]
+            for r in rivals:
+                if not mine.signed or not r.signed or mine.signed == r.signed:
+                    raise ResolvedFactError("a signing-order precedence clause needs the signing dates of both changes")
+                if (mine.signed > r.signed) != (rule == "later_signed"):
+                    raise ResolvedFactError("the precedence clause makes the other change prevail (a1)")
 
     def _check_conditions(self) -> None:
         """M4: a fact with a value that cites a condition applies it only as met, on admissible satisfaction evidence: a chain
@@ -2028,6 +2200,9 @@ class ResolvedContext:
         missing = sorted(need - set(by_key))
         if missing:
             raise ResolvedFactError(f"the context's analysis does not cover {len(missing)} document(s) it cites")
+        readable = {sc.subject for sc in self.reader_scope.scopes}
+        if any(x.source_id not in readable for x in self.analysis):
+            raise ResolvedFactError("the context's analysis names a document outside the reader scope")
         fields = [("context.gap", g) for g in self.gaps] + [("passage.span.locator", p.span.locator) for p in self.passages]
         for x in self.analysis:
             fields += [("context.analysis.detail", x.detail), ("context.analysis.path", x.path)]

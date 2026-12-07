@@ -33,7 +33,7 @@ def analysed(f, *reasons):
 
 
 def inputs_of(f, confirmations=()):
-    return ResolutionInputs(tuple(sorted({e.source_version for e in f.evidence})), "rules-1", "linker-1", VER, confirmations)
+    return ResolutionInputs(tuple(sorted({e.source_version for e in f.evidence})), "rules-qb", "linker-qb", VER, confirmations)
 
 
 def context():
@@ -102,12 +102,12 @@ def test_the_resolution_version_covers_every_input():
     f = analysed(gf.facts()["in_force_later_effective"])
     base = decide(f, inputs_of(f)).resolution_version
     variants = [dataclasses.replace(inputs_of(f), documents=(*inputs_of(f).documents, "f" * 64)),
-                dataclasses.replace(inputs_of(f), extractor_version="rules-2"),
-                dataclasses.replace(inputs_of(f), linker_version="linker-2"),
+                dataclasses.replace(inputs_of(f), extractor_version="rules-qc"),
+                dataclasses.replace(inputs_of(f), linker_version="linker-qc"),
                 dataclasses.replace(inputs_of(f), verifier_version="verifier-3")]
     assert len({base, *(decide(f, i).resolution_version for i in variants)}) == 5
     w = decide(f, inputs_of(f)).to_dict()
-    w["inputs"]["linker_version"] = "linker-9"
+    w["inputs"]["linker_version"] = "linker-qj"
     with pytest.raises(DecisionError, match="does not follow"):
         FactDecision.from_dict(w)
 
@@ -327,7 +327,7 @@ def test_N2_every_input_document_is_covered_by_an_analysis():
     w = copy.deepcopy(wire())
     w["decisions"] = [decide(f, inp).to_dict() if d["fact_ref"] == F_REF else d for d in w["decisions"]]
     assert _shown(w).reasons[0] == "contradictory_status"
-    w["context"]["analysis"].append({"source_id": "registration-9", "source_version": "e" * 64, "reasons": [], "complete": True})
+    w["context"]["analysis"].append({"source_id": "registration-2", "source_version": "e" * 64, "reasons": [], "complete": True})
     w["context"]["analysis"].sort(key=lambda x: (x["source_id"], x["source_version"]))
     assert _shown(w).presentable                                           # covered by the context: fine
     w["context"]["analysis"][[x["source_version"] for x in w["context"]["analysis"]].index("e" * 64)].update(

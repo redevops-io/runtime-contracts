@@ -92,6 +92,11 @@ class ResolutionInputs:
             raise DecisionError("a resolution names the documents it was resolved from")
         for n in ("extractor_version", "linker_version", "verifier_version"):
             req_str(getattr(self, n), f"inputs.{n}", max_len=200)
+        from .resolved import free_text_problem
+        for n in ("extractor_version", "linker_version"):
+            if free_text_problem(getattr(self, n)):
+                # N4: shown like free text; a producer spells a version with digits by resolved.digit_free (lossless)
+                raise DecisionError(f"inputs.{n} is free text (spell digits with resolved.digit_free)")
         object.__setattr__(self, "confirmations", _strs(self.confirmations, "inputs.confirmations"))
 
     def to_dict(self) -> Dict[str, Any]:

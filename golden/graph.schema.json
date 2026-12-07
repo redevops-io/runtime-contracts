@@ -95,6 +95,11 @@
           "minItems": 1,
           "type": "array"
         },
+        "target": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
         "verification": {
           "enum": [
             "verified_rule",
@@ -490,6 +495,11 @@
             "passage"
           ]
         },
+        "prevails": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
         "ref": {
           "maxLength": 512,
           "minLength": 1,
@@ -512,6 +522,10 @@
         },
         "scope": {
           "$ref": "#/$defs/ScopeRef"
+        },
+        "signed": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
         },
         "source_id": {
           "maxLength": 512,

@@ -249,6 +249,10 @@ def present(wire: Any, *, verifier_version: Optional[str] = None, verifiers: Opt
             raise ResolvedValidationError("duplicate passage ids")
     except Exception as exc:                                            # noqa: BLE001 - the envelope itself is unreadable
         return Presentation("malformed", detail=f"context: {exc}"[:300])
+    readable = {sc.subject for sc in reader.scopes}
+    if any(x.source_id not in readable for x in doc_analysis.values()):
+        # a document of a folder the reader cannot read: naming it already discloses it, so nothing of the answer is shown
+        return Presentation("malformed", detail="the context's analysis names a document outside the reader scope")
     free = [(x.detail, x.path) for x in doc_analysis.values()] + [(p.span.locator, "") for p in passages.values()]
     if any(free_text_problem(t) for pair in free for t in pair if t):
         # N6d: a document's detail and path, and a passage's locator, are free text a consumer shows as they are
