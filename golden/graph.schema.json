@@ -595,10 +595,12 @@
       "additionalProperties": false,
       "properties": {
         "end": {
+          "maximum": 2147483648,
           "minimum": 1,
           "type": "integer"
         },
         "start": {
+          "maximum": 2147483648,
           "minimum": 0,
           "type": "integer"
         },
@@ -938,6 +940,9 @@
           "maxLength": 200,
           "minLength": 1,
           "type": "string"
+        },
+        "relation": {
+          "type": "object"
         },
         "signature_ref": {
           "maxLength": 500,

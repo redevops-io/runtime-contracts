@@ -197,9 +197,10 @@ CREDIT = SlotRef(gf.FAMILY, "Service Credit Balance", "Service Credit Balance", 
 
 
 def test_LEGIT_signed_credit_slot_negative_set():
+    # a set states the value with its minus sign; sign words ("a credit of") state a relative delta only (N5x)
     ev = [sup(f"{gf.MSA}#7.9#a1", usd("USD 0"), by=S1),
-          ctl(S1, TypedValue.money("-500", "USD", raw="a credit of USD 500"), effective_from="2023-02-01")]
-    fact(TypedValue.money("-500", "USD", raw="a credit of USD 500"), ev, [step(S1, "set", "2023-02-01")],
+          ctl(S1, TypedValue.money("-500", "USD", raw="USD -500"), effective_from="2023-02-01")]
+    fact(TypedValue.money("-500", "USD", raw="USD -500"), ev, [step(S1, "set", "2023-02-01")],
          basis=BasisKind.LATER_EFFECTIVE, slot=CREDIT)
 
 

@@ -168,6 +168,10 @@ CONTROLLING_KINDS: FrozenSet[EvidenceKind] = frozenset({EvidenceKind.CLAUSE, Evi
                                                         EvidenceKind.RESTATEMENT, EvidenceKind.CHANGE})
 
 
+#: Wording that states a deletion or revocation (a deletion's controlling text carries it).
+DELETION_WORDING = re.compile(r"\b(?:delet\w*|remov\w*|struck|strike\w*|revok\w*|revocation|rescind\w*|cancel\w*|"
+                              r"terminat\w*|no\s+longer\s+appl\w*|cease\w*\s+to\s+(?:apply|have\s+effect)|void)\b", re.I)
+
 #: The raw form of a deleted fact's value (its evidence states no text a consumer could check, so the form is fixed).
 DELETED_RAW = "deleted"
 
@@ -195,10 +199,80 @@ _FIGURE_RE = re.compile(
     r"[0-9],[0-9]{3}|[0-9]\.[0-9]", re.I)
 
 
+#: The public name of the figure pattern, for producers that replace figures in free text before they build a fact.
+FIGURE_RE = _FIGURE_RE
+
+
 def carries_figure(text: str) -> bool:
     """Whether free ``text`` states a figure (:data:`_FIGURE_RE`), or holds an invisible or control character."""
     t = unicodedata.normalize("NFKC", text)
     return bool(_FIGURE_RE.search(t)) or any(unicodedata.category(ch) in ("Cf", "Cc", "Co") and ch not in "\t\n" for ch in text)
+
+
+#: Number words, cardinal and ordinal (and fractions a figure is written with).
+NUMBER_WORDS: FrozenSet[str] = frozenset("""
+zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen
+nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million billion trillion lakh crore dozen
+first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth
+seventeenth eighteenth nineteenth twentieth thirtieth fortieth fiftieth sixtieth seventieth eightieth ninetieth hundredth
+thousandth millionth half halves quarter quarters third thirds once twice thrice double triple quadruple k m bn mn
+""".split())
+#: Currency names (a figure's unit).
+CURRENCY_NAMES: FrozenSet[str] = frozenset("""
+dollar dollars usd euro euros eur pound pounds sterling gbp yen jpy yuan renminbi rmb cny rupee rupees inr won krw franc
+francs chf cent cents pence penny pennies peso pesos krona kronor krone kroner real reais rand dirham dirhams riyal riyals
+ruble rubles rouble roubles lira lire shekel shekels baht ringgit rupiah dinar dinars dong zloty forint koruna bucks quid
+""".split())
+#: ISO 4217 codes in use.
+CURRENCY_CODES: FrozenSet[str] = frozenset("""
+AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF CLP CNY COP
+CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR
+ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN
+MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD
+SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV WST XAF XCD XOF XPF YER ZAR ZMW ZWL
+XAU XAG
+""".split())
+_ROMAN_UNIT = re.compile(r"\b[IVXLCDM]+\b\s*-?\s*(?:%|per\s?cent|percent|days?|weeks?|months?|years?|hours?|mos?|yrs?)\b", re.I)
+_WORD = re.compile(r"[^\W\d_]+", re.UNICODE)
+
+
+def free_text_problem(text: str) -> str:
+    """Why ``text`` is not free text a consumer may show as it is, or "" (the strict rule, L2/N6): no digit or other number
+    character (Unicode Nd, No, Nl), no number word (cardinal, ordinal, fraction), no roman numeral next to a unit, no currency
+    symbol (Sc), ISO 4217 code or currency name, and no invisible or control character."""
+    if not isinstance(text, str):
+        return "not a string"
+    for ch in text:
+        cat = unicodedata.category(ch)
+        if cat in ("Nd", "No", "Nl"):
+            return "a number character"
+        if cat == "Sc":
+            return "a currency symbol"
+        if cat in ("Cf", "Cc", "Co", "Cs", "Cn") and ch not in "\t\n":
+            return "an invisible or control character"
+    t = unicodedata.normalize("NFKC", text)
+    for w in _WORD.findall(t):
+        low = w.lower()
+        if low in NUMBER_WORDS or low.split("-")[0] in NUMBER_WORDS:
+            return "a number word"
+        if low in CURRENCY_NAMES or w in CURRENCY_CODES:
+            return "a currency"
+    for part in re.split(r"[-\s]+", t.lower()):
+        if part in NUMBER_WORDS:
+            return "a number word"
+    if _ROMAN_UNIT.search(t):
+        return "a roman numeral with a unit"
+    return ""
+
+
+def strip_figures(text: str, *, replacement: str = "...") -> str:
+    """``text`` with every word that :func:`free_text_problem` refuses replaced (for producers that build free text from
+    document text: a gap quoting a sentence, a path)."""
+    t = "".join(ch for ch in unicodedata.normalize("NFKC", text) if unicodedata.category(ch) not in ("Cf", "Cc", "Co", "Cs", "Cn")
+                or ch in "\t\n")
+    out = re.sub(r"\S+", lambda m: replacement if free_text_problem(m.group(0)) else m.group(0), t)
+    out = _ROMAN_UNIT.sub(replacement, out)
+    return out if not free_text_problem(out) else re.sub(r"\S+", replacement, out)
 
 
 def free_text(value: Any, name: str, *, max_len: int) -> str:
@@ -253,8 +327,17 @@ _NUMBER_WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven", 
                  "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty")
 _QUALIFIERS = frozenset({"not", "no", "except", "excluding", "unless", "superseded", "deleted", "void", "replaced", "until",
                          "before", "after", "former", "previous", "old", "draft", "proposed"})
+#: Nouns that make a number a duration, a percent or a rate, never a count.
+_UNIT_NOUNS = frozenset({"day", "days", "week", "weeks", "month", "months", "year", "years", "hour", "hours", "percent",
+                         "per", "cent", "pct", "mo", "mos", "yr", "yrs", "minute", "minutes", "second", "seconds"})
 _COUNT_RE = re.compile(r"(?:(?P<w>[a-z]+(?:-[a-z]+)?) \()?(?P<n>[0-9]+)\)?(?: (?P<noun>[a-z]+))?", re.ASCII)
 _SIGN_RE = re.compile(r"^(?P<pre>(?:[A-Z]{3}|US\$|[A-Z]{1,2}\$|[€£₹₩])?\s?)-(?=[0-9])")
+
+
+def sign_word(raw: str) -> str:
+    """The sign words a raw form starts with (:data:`SIGN_WORDS`), or ""."""
+    low = " ".join(raw.replace("\u00a0", " ").split()).lower()
+    return next((w for w in sorted(SIGN_WORDS, key=len, reverse=True) if low.startswith(w + " ")), "")
 
 
 def _split_sign(text: str) -> Tuple[str, int, bool]:
@@ -291,7 +374,8 @@ def raw_states_value(v: TypedValue) -> bool:
         return False
     text = " ".join(v.raw.replace("\u00a0", " ").replace("\u202f", " ").split())
     if v.kind is ValueKind.TEXT:
-        return True
+        # N2: a text value is its raw form, and states no figure
+        return _plain_compare(v.raw) == _plain_compare(v.text) and not free_text_problem(v.raw)
     if v.kind is ValueKind.NONE:
         return text.lower() in NONE_RAWS
     if v.kind is ValueKind.DATE:
@@ -310,7 +394,8 @@ def raw_states_value(v: TypedValue) -> bool:
         return raw_states_value(q)
     if v.kind is ValueKind.COUNT:
         m = _COUNT_RE.fullmatch(body)
-        if not m or (m.group("noun") or "") in _QUALIFIERS:
+        noun = (m.group("noun") or "") if m else ""
+        if not m or noun in _QUALIFIERS or noun in CURRENCY_NAMES or noun.upper() in CURRENCY_CODES or noun in _UNIT_NOUNS:
             return False
         n = int(m.group("n"))
         w = m.group("w")
@@ -509,10 +594,46 @@ def _check_confirmation_state(verification: Any, confirmation: Any, ctx: str) ->
 
 #: Longest controlling text an evidence item carries.
 MAX_EVIDENCE_TEXT = 4000
+#: Largest character offset a controlling text may start or end at.
+MAX_DOCUMENT_OFFSET = 1 << 31
 
 
 def _plain_compare(text: str) -> str:
     return " ".join(text.replace("\u00a0", " ").replace("\u202f", " ").split())
+
+
+_NEGATION_BEFORE = re.compile(r"\b(?:not|no|never|except|excluding|other\s+than|instead\s+of|rather\s+than|formerly|previously|"
+                              r"was|were|replacing)\s*$", re.I)
+
+
+_NEGATION_AFTER = re.compile(r"\W*(?:(?:is|are|shall\s+be|has\s+been|have\s+been|be|was|were)\s+(?:hereby\s+)?(?:deleted|removed|"
+                             r"struck|void|revoked|cancelled|canceled|replaced|superseded|withdrawn)\b|(?:no\s+longer|shall\s+not|"
+                             r"does\s+not|will\s+not|is\s+not|are\s+not)\b)", re.I)
+
+
+def raw_in_text(raw: str, text: str) -> bool:
+    """``raw`` occurs in ``text`` as whole tokens (never inside a longer figure: "36 months" is not in "136 months", nor after a
+    currency: "USD 36 months"), at least once without a negation or a former-value word right before it ("not 36 months", "was
+    36 months") and without a deletion or negation right after it ("36 months is deleted")."""
+    r, t = _plain_compare(raw), _plain_compare(text)
+    if not r:
+        return False
+    at = t.find(r)
+    while at >= 0:
+        end = at + len(r)
+        b1 = t[at - 1] if at > 0 else " "
+        b2 = t[at - 2] if at > 1 else " "
+        a1 = t[end] if end < len(t) else " "
+        a2 = t[end + 1] if end + 1 < len(t) else " "
+        bounded = not b1.isalnum() and not (b1 in ".,-" and b2.isdigit()) and \
+            not a1.isalnum() and not (a1 in ".,-" and a2.isdigit())
+        prev = re.search(r"(\S+)\s*$", t[:at])
+        if prev and (prev.group(1).upper() in CURRENCY_CODES or unicodedata.category(prev.group(1)[-1]) == "Sc"):
+            bounded = False                  # "USD 36 months": the figure is read with another unit than the raw states
+        if bounded and not _NEGATION_BEFORE.search(t[max(0, at - 30):at]) and not _NEGATION_AFTER.match(t[end:end + 60]):
+            return True
+        at = t.find(r, at + 1)
+    return False
 
 
 @dataclass(frozen=True)
@@ -529,10 +650,15 @@ class EvidenceText:
     def __post_init__(self) -> None:
         for n in ("start", "end"):
             v = getattr(self, n)
-            if not isinstance(v, int) or isinstance(v, bool) or v < 0:
-                raise ResolvedFactError(f"evidence.text.{n} is a non-negative integer")
+            if not isinstance(v, int) or isinstance(v, bool) or not 0 <= v <= MAX_DOCUMENT_OFFSET:
+                raise ResolvedFactError(f"evidence.text.{n} is an integer from 0 to {MAX_DOCUMENT_OFFSET}")
         if not isinstance(self.text, str) or not self.text:
             raise ResolvedFactError("evidence.text.text is the verbatim controlling text")
+        if unicodedata.normalize("NFC", self.text) != self.text:
+            raise ResolvedFactError("evidence.text.text is in Unicode NFC form, and its offsets are measured in NFC")
+        if any(unicodedata.category(ch) in ("Cf", "Co", "Cs", "Cn") or (unicodedata.category(ch) == "Cc" and ch not in "\t\n\r")
+               for ch in self.text):
+            raise ResolvedFactError("evidence.text.text holds an invisible, bidi or control character")
         if len(self.text) > MAX_EVIDENCE_TEXT:
             raise ResolvedFactError(f"evidence.text.text is longer than {MAX_EVIDENCE_TEXT} characters")
         if self.end - self.start != len(self.text):
@@ -618,9 +744,9 @@ class EvidenceItem:
                 raise ResolvedFactError("evidence.text must be an EvidenceText")
             if quote_hash(self.text.text) != self.span.quote_hash:
                 raise ResolvedFactError(f"evidence {self.ref!r}: its controlling text is not what its span's quote_hash digests")
-            if self.value is not None and self.value.raw != DELETED_RAW and \
-                    _plain_compare(self.value.raw) not in _plain_compare(self.text.text):
-                raise ResolvedFactError(f"evidence {self.ref!r}: its value's raw form is not in its controlling text")
+            if self.value is not None and self.value.raw != DELETED_RAW and not raw_in_text(self.value.raw, self.text.text):
+                raise ResolvedFactError(f"evidence {self.ref!r}: its value's raw form is not in its controlling text (as whole "
+                                        "tokens, unnegated)")
 
     @property
     def membership_kind(self) -> Optional[MembershipEvidence]:
@@ -657,13 +783,30 @@ class EvidenceItem:
                    EvidenceText.from_dict(d["text"]) if "text" in d else None)
 
 
-def binding_of_item(slot_ref: str, item: EvidenceItem, *, verifier_version: str, documents: Iterable[str]) -> str:
-    """:func:`~.analysis.binding_of` for an evidence item of the fact of ``slot_ref``: its value (raw included), span,
-    controlling text offsets, document and extractor."""
-    t = item.text
-    return binding_of(slot_ref=slot_ref, value=item.value, locator=item.span.locator, quote_hash=item.span.quote_hash,
-                      text_start=t.start if t is not None else None, text_end=t.end if t is not None else None,
-                      content_hash=item.content_hash, extractor=item.extractor, verifier_version=verifier_version,
+#: Item fields resolution assigns (labels), which a confirmation does not cover; every other field is covered.
+ITEM_LABEL_FIELDS = ("role", "status", "superseded_by", "verification", "confirmation")
+#: Chain step fields a confirmation does not cover: its label, the precedence clause that orders it, the record itself.
+STEP_LABEL_FIELDS = ("verification", "precedence", "confirmation")
+
+
+def item_content(item: Any) -> Dict[str, Any]:
+    """What a person confirms of an evidence item: its whole wire form except :data:`ITEM_LABEL_FIELDS`. ``item`` is an
+    :class:`EvidenceItem` or its wire dict (a producer builds the same dict before the item exists)."""
+    d = item.to_dict() if hasattr(item, "to_dict") else dict(item)
+    return {k: v for k, v in d.items() if k not in ITEM_LABEL_FIELDS}
+
+
+def step_content(step: Any) -> Dict[str, Any]:
+    """What a person confirms of a relationship: a chain step's whole wire form except :data:`STEP_LABEL_FIELDS`."""
+    d = step.to_dict() if hasattr(step, "to_dict") else dict(step)
+    return {k: v for k, v in d.items() if k not in STEP_LABEL_FIELDS}
+
+
+def binding_of_item(slot: "SlotRef", item: Any, *, relation: Optional[Dict[str, Any]], verifier_version: str,
+                    documents: Iterable[str]) -> str:
+    """:func:`~.analysis.binding_of` (v3) for an evidence item of the fact of ``slot``: the slot's wire form, the item's content
+    (:func:`item_content`) and the confirmed relationship (:func:`step_content` of the step that applies it, or None)."""
+    return binding_of(slot=slot.to_dict(), item=item_content(item), relation=relation, verifier_version=verifier_version,
                       documents=documents)
 
 
@@ -697,15 +840,24 @@ def admissible(item: EvidenceItem, *, bound: bool) -> bool:
     return True
 
 
+_ADMITTED_TOKEN = object()
+
+
 class Admitted(tuple):
     """The admissible items of one fact (:func:`admissible`), computed once. The functions that compute values take this
-    type and refuse a plain tuple of evidence items, so an inadmissible item cannot reach them."""
+    type and refuse a plain tuple of evidence items, so an inadmissible item cannot reach them. It can only be built by
+    :meth:`of`, which filters through :func:`admissible` (N8): a direct construction raises."""
 
     __slots__ = ()
 
+    def __new__(cls, items: Iterable[EvidenceItem] = (), seal: Any = None) -> "Admitted":
+        if seal is not _ADMITTED_TOKEN:
+            raise TypeError("Admitted is built only by Admitted.of, which admits through resolved.admissible")
+        return super().__new__(cls, items)
+
     @classmethod
     def of(cls, evidence: Iterable[EvidenceItem], *, bound: bool) -> "Admitted":
-        return cls(e for e in evidence if admissible(e, bound=bound))
+        return cls(tuple(e for e in evidence if admissible(e, bound=bound)), _ADMITTED_TOKEN)
 
     def ref(self, ref: str) -> Tuple[EvidenceItem, ...]:
         return tuple(e for e in self if e.ref == ref)
@@ -1047,6 +1199,11 @@ class ResolvedFact:
         if unbound:
             raise ResolvedFactError(f"{len(unbound)} evidence item(s) carry no controlling text; a v2 fact binds every item "
                                     "to its text")
+        self._check_free_text()
+        if self.status is FactStatus.DELETED:
+            for c in self.evidence:
+                if c.role is EvidenceRole.CONTROLLING and not DELETION_WORDING.search(c.text.text):
+                    raise ResolvedFactError("a deletion's controlling text states a deletion (N11)")
         keys = {x.key for x in a.documents}
         cited = {(e.source_id, e.source_version) for e in self.evidence}
         missing = sorted(cited - keys)
@@ -1077,10 +1234,15 @@ class ResolvedFact:
             if stale:
                 raise StaleConfirmationError(f"the confirmation of {e.ref!r} names {len(stale)} document version(s) that are "
                                              "not current; it is void")
-            want = binding_of_item(self.slot.ref, e, verifier_version=c.verifier_version, documents=c.documents)
+            want = binding_of_item(self.slot, e, relation=c.relation, verifier_version=c.verifier_version,
+                                   documents=c.documents)
             if want != c.binding:
-                raise ConfirmationMismatchError(f"the confirmation of {e.ref!r} is bound to something else (slot, value, span, "
-                                                "extractor, verifier or documents)")
+                raise ConfirmationMismatchError(f"the confirmation of {e.ref!r} is bound to something else (the slot, the item "
+                                                "or its relationship, the verifier or the documents)")
+            for st in self.chain:
+                if st.change == e.ref and (c.relation is None or step_content(st) != c.relation):
+                    raise ConfirmationMismatchError(f"chain step {st.change!r} applies the confirmed item in another relationship "
+                                                    "than the one confirmed (operation, date, condition or scopes)")
             if self.analysis is not None:
                 if c.verifier_version != self.analysis.verifier_version:
                     raise StaleConfirmationError(f"the confirmation of {e.ref!r} was given under another verifier version")
@@ -1144,11 +1306,48 @@ class ResolvedFact:
             if missing:
                 raise ResolvedFactError(f"alternative cites {missing}, which are not among the evidence")
             self._check_alternative(a)
+        self._check_sign_words()
         for b in self.basis:
             if b.ref and b.ref not in refs:
                 raise ResolvedFactError(f"basis {b.kind.value} names {b.ref!r}, which is not among the evidence")
             if b.kind is BasisKind.PRECEDENCE_CLAUSE and b.ref not in self._precedence_refs():
                 raise ResolvedFactError("a precedence basis needs the clause as verified precedence evidence")
+
+    def _check_sign_words(self) -> None:
+        """N5x: sign words ("extended by", "less", "a credit of", ...) state a relative delta only: an item whose raw form starts
+        with them is a change, never applied by a set or patch step; "a credit of" only on a signed slot; and a fact's value
+        never starts with them (a stated in-force value is a value, not a delta)."""
+        if self.value is not None and sign_word(self.value.raw):
+            raise ResolvedFactError("a fact's value states a value, never a change of one (sign words)")
+        ops = {}
+        for st in self.chain:
+            ops.setdefault(st.change, set()).add(st.op)
+        for e in self.evidence:
+            w = sign_word(e.value.raw) if e.value is not None else ""
+            if not w:
+                continue
+            if e.kind is not EvidenceKind.CHANGE or ops.get(e.ref, set()) & {"set", "patch"}:
+                raise ResolvedFactError(f"evidence {e.ref!r} states a change ({w!r}): only a relative change does")
+            if w == "a credit of" and not self.slot.signed:
+                raise ResolvedFactError("a credit is a value of a signed slot only")
+
+    def _check_free_text(self) -> None:
+        """N6: in a v2 fact every free-text field follows the strict rule (:func:`free_text_problem`)."""
+        fields = [("slot.label", self.slot.label), ("slot.term", self.slot.term)]
+        fields += [("basis.detail", b.detail) for b in self.basis] + [("gap", g) for g in self.gaps]
+        for e in self.evidence:
+            fields.append(("evidence.span.locator", e.span.locator))
+            if not e.ref.startswith("reg:"):
+                fields.append(("evidence.ref", e.ref))
+            if e.confirmation is not None:
+                fields += [("confirmation.person", e.confirmation.person),
+                           ("confirmation.approval_ref", e.confirmation.approval_ref)]
+        for x in self.analysis.documents:
+            fields += [("analysis.detail", x.detail), ("analysis.path", x.path)]
+        for name, text in fields:
+            why = free_text_problem(text or "")
+            if why:
+                raise ResolvedFactError(f"{name} is free text and holds {why} (the strict free-text rule)")
 
     def _check_alternative(self, a: "Alternative") -> None:
         """An alternative is exactly a cited admissible item's value and date (CE3): its value, raw included, is the value an
@@ -1157,8 +1356,8 @@ class ResolvedFact:
         cited = [e for e in self.evidence if e.ref in a.refs]
         stated = [e for e in cited if e.value is not None]
         if a.value is None:
-            if a.applies_from and not any(e.effective_from == a.applies_from for e in cited):
-                raise ResolvedFactError("an alternative's date is the date of an item it cites")
+            if a.applies_from and not any(e.effective_from == a.applies_from for e in self.admitted if e.ref in a.refs):
+                raise ResolvedFactError("an alternative's date is the date of an admissible item it cites")
             return
         source = [e for e in self.admitted if e.ref in a.refs and e.value is not None and
                   e.value.to_dict() == a.value.to_dict()]
@@ -1330,12 +1529,15 @@ class ResolvedFact:
     def _check_kind(self) -> None:
         """G12: the value keeps the slot's kind. Every admissible statement of the slot (a clause, definition or restatement,
         and every change that sets a value) states the same kind as the in-force value; only a relative or setref change
-        (a delta, a multiplier) states another kind, and its result is computed in the base's kind."""
+        (a delta, a multiplier) states another kind, and its result is computed in the base's kind; an earlier relative
+        change that a later change replaced keeps its percent delta."""
         computing = {s.change for s in self.chain if s.op in ("relative", "setref")}
         for e in self.admitted:
             if e.value is None or e.ref in computing or e.role not in (EvidenceRole.CONTROLLING, EvidenceRole.SUPERSEDED,
                                                                        EvidenceRole.REFERENCE):
                 continue
+            if e.role is EvidenceRole.SUPERSEDED and e.kind is EvidenceKind.CHANGE and e.value.kind is ValueKind.PERCENT:
+                continue        # an earlier relative change (its delta) that a later change replaced
             if e.value.kind is not self.value.kind:
                 raise ResolvedFactError(f"evidence {e.ref!r} states a {e.value.kind.value} for a slot whose value is a "
                                         f"{self.value.kind.value}; a value never changes kind")
@@ -1678,6 +1880,13 @@ class ResolvedContext:
         missing = sorted(need - set(by_key))
         if missing:
             raise ResolvedFactError(f"the context's analysis does not cover {len(missing)} document(s) it cites")
+        fields = [("context.gap", g) for g in self.gaps] + [("passage.span.locator", p.span.locator) for p in self.passages]
+        for x in self.analysis:
+            fields += [("context.analysis.detail", x.detail), ("context.analysis.path", x.path)]
+        for name, text in fields:
+            why = free_text_problem(text or "")
+            if why:
+                raise ResolvedFactError(f"{name} is free text and holds {why} (the strict free-text rule)")
 
     def withheld_lines(self) -> Tuple[Tuple[str, str], ...]:
         """``(passage_id, line_id)`` of every line a consumer must not show: every annotated line of a slot whose

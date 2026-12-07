@@ -33,6 +33,11 @@ W0 = FX["in_force_later_effective"]
 REFUSED = (GraphContractError, ValueError, TypeError)
 
 
+def TRUST(confirmation, binding):
+    """A consumer's confirmation check that accepts every record (the tests of what the contract itself refuses)."""
+    return confirmation.binding == binding
+
+
 def via(f, inputs=None):
     """Present ``f`` inside the golden context (replacing its slot's fact) and return its verdict."""
     ctx = T.context()
@@ -42,7 +47,7 @@ def via(f, inputs=None):
     w = T.wire()
     w["context"]["facts"] = [x.to_dict() for x in facts]
     w["decisions"] = [decide(x, inputs if (inputs and x.slot.ref == f.slot.ref) else T.inputs_of(x)).to_dict() for x in facts]
-    return present(w, verifier_version=T.VER).facts[f.slot.ref]
+    return present(w, verifier_version=T.VER, confirmation_verifier=TRUST).facts[f.slot.ref]
 
 
 def refused_or_withheld(build):
@@ -262,12 +267,12 @@ def test_H3_X3_a_confirmation_entry_is_exactly_its_derived_form():
         bad = copy.deepcopy(w)
         d = next(x for x in bad["decisions"] if x["fact_ref"] == a.slot.ref)
         tamper(d["confirmations"][0])
-        v = present(bad, verifier_version=T.VER).facts[a.slot.ref]
+        v = present(bad, verifier_version=T.VER, confirmation_verifier=TRUST).facts[a.slot.ref]
         assert not v.presentable and v.value is None
     dup = copy.deepcopy(w)
     d = next(x for x in dup["decisions"] if x["fact_ref"] == a.slot.ref)
     d["confirmations"].append({**d["confirmations"][0], "label": "candidate"})
-    assert not present(dup, verifier_version=T.VER).facts[a.slot.ref].presentable
+    assert not present(dup, verifier_version=T.VER, confirmation_verifier=TRUST).facts[a.slot.ref].presentable
 
 
 # ============================================================================================== L2, L3, L6

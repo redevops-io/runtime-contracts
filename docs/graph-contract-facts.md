@@ -337,16 +337,28 @@ and approvals layer, and `signature_ref`, that layer's signature over the bindin
 binding and verifies the signature when the fact is used; this contract checks the shape and the binding only. `binding_of` is
 public, so a producer can recompute a binding for altered evidence: only the signature makes a record authentic.
 
-The binding recipe (normative, `analysis.binding_of`, `resolved.binding_of_item` for an evidence item): sha256 hex of the
-canonical JSON of `{"recipe": "aos.confirmation-binding/v2", "slot": <slot ref>, "value": <the full TypedValue wire form, raw
-included, or null>, "span": {"locator", "quote_hash"}, "text": {"start", "end"} or null, "content_hash": <the evidence
-document's content hash>, "extractor": {"kind", "id", "version"}, "verifier_version", "documents": <sorted family document
-hashes>}`. The span's `quote_hash` digests the controlling text, so the binding covers the text, its offsets, the value and its
-raw form: changing any of them voids the confirmation. A fact checks every record against itself: the binding
+The binding recipe (normative, `analysis.binding_of`, `resolved.binding_of_item`): sha256 hex of the canonical JSON of
+`{"recipe": "aos.confirmation-binding/v3", "slot": <the slot's wire form>, "item": <the confirmed item's content>,
+"relation": <the confirmed relationship or null>, "verifier_version", "documents": <sorted family document hashes>}`. The
+item's content (`resolved.item_content`) is its whole wire form except the labels resolution assigns (`role`, `status`,
+`superseded_by`, `verification`, the record: `resolved.ITEM_LABEL_FIELDS`); the relationship (`resolved.step_content`) is
+the whole wire form of the chain step that applies the item except its verification, precedence and record
+(`STEP_LABEL_FIELDS`), and the record carries it (`HumanConfirmation.relation`). So the value and its raw form, the
+controlling text and its offsets, the span, the document, the extractor, the ref, the kind, the dates, the operation, the
+condition, the scopes and the slot (label, term, signed) are all covered, and so is any field added to those records later.
+Every chain step that applies a confirmed item equals the record's relationship, so a confirmed "set" cannot be applied as a
+relative change. A fact checks every record against itself: the binding
 recomputed from its own slot, value, span, text, document and extractor; every document hash in the record among the fact's current
 documents (evidence and analysis), else the record is void; the verifier version equal to the analysis's; the time no later than
 `analysed_at`; a chain step's record identical to its evidence item's. A confirmation establishes the item only: time,
 condition, conflict, membership and scope rules apply to the fact exactly as for any other item.
+
+**Verifying the record (fail closed).** `present(wire, verifier_version=..., confirmation_verifier=...)` and
+`presentable_value(..., confirmation_verifier=...)` take the consumer's check of a person's record:
+`confirmation_verifier(confirmation, binding) -> bool`. agentic-os supplies it: the approvals signature over the binding,
+the approval record exists, is not revoked and is for this binding, the person was authorised for the tenant and family at
+`at`, and the record is not a replay. A fact that applies a record is withheld (`confirmation_mismatch`) when no verifier is
+given, or when it says no or fails.
 
 **Validation.** The JSON schema states structure only. These rules live in the Python models; `validate_resolved` applies them
 to a wire object, refuses one that does not round-trip unchanged (a tampered flag, an edited record), and, given
@@ -377,6 +389,13 @@ by a relative or reference change takes the fixed computed form (`resolved.compu
 setref change states another (a delta, a multiplier). Slot families, keys, labels and terms are in Unicode NFC and hold no
 invisible or control character (zero-width, bidi controls).
 
+**Sign words.** A raw form that starts with sign words ("extended by", "reduced by", "less", "plus", "a credit of") states a
+relative delta: only a change item does, a set or patch step never applies one, "a credit of" appears only on a signed slot,
+and a fact's value never starts with them. A set states a negative value with its minus sign ("USD -500").
+
+**Text and counts.** A `text` value is its raw form and states no figure (the free-text rule). A count's noun is never a unit
+or a currency ("36 months" is a duration, "500 dollars" money).
+
 **Strict raw forms (`resolved.raw_states_value`).** Every value-bearing item (controlling, superseded, candidate, reference) and
 every fact value states its value faithfully: the raw form is ASCII plus the currency symbols and no-break spaces (no format
 or invisible character, no non-ASCII digit, no look-alike letter), and the strict parser of its kind reads it as exactly the
@@ -388,7 +407,10 @@ space reads as a space. The sign is stated by a minus sign or a sign word in fro
 **Evidence binding (`resolved.EvidenceText`).** Every evidence item of a `v2` fact carries its controlling text: the verbatim
 characters `[start, end)` of the stored document it names (`source_version`, `content_hash`). The contract checks what it can
 without the document: the text spans exactly `end - start` characters, the span's `quote_hash` digests it, and a stated value's
-raw form is in it. It cannot check that the text is really at those offsets of that document, or that the value is the right
+raw form is in it as whole tokens (not inside a longer figure, not after a currency code or symbol) at least once without a
+negation or former-value word right before it or a deletion right after it (`resolved.raw_in_text`). The text is in NFC
+(offsets measured in NFC) and holds no invisible, bidi or control character other than tab and line breaks; offsets are at
+most 2^31. A deletion's controlling text carries deletion wording (`resolved.DELETION_WORDING`). It cannot check that the text is really at those offsets of that document, or that the value is the right
 reading of it: the producer verifies each binding against the stored document, re-deriving the whole value (amount, currency,
 unit, precision, kind) from the span, before it emits a decision (Context Runtime's source verifier). A valid binding proves
 where the evidence is; it does not prove that the evidence supports the reading.
@@ -398,7 +420,8 @@ anything: an item is admissible only if it is `verified_rule` by a rule extracto
 (checked before anything is computed); its raw form states its value; it carries its controlling text (`v2`); and it is
 labelled superseded exactly when its role is superseded, and is not scheduled. A fact computes its admissible set once
 (`ResolvedFact.admitted`). The value computation (`resolved.derive`, `resolved.value_after`) takes an `Admitted` set and refuses
-anything else, so an inadmissible item cannot reach it; the value, base, reference, membership, precedence, condition, kind and
+anything else; an `Admitted` set is built only by `Admitted.of`, which admits through `admissible` (a direct construction
+raises), so an inadmissible item cannot reach it; the value, base, reference, membership, precedence, condition, kind and
 alternative checks and the decision's candidate and history values read only that set. Inadmissible items stay in the fact,
 labelled, for audit. In a fact with a value, every item a chain step cites is admissible, and every wrapper agrees with the item
 it cites: a chain step's verification, date and record; an alternative's value (in full) and date (`applies_from`); a
@@ -412,9 +435,13 @@ an admissible `satisfaction` item. A step labelled `n/a` never covers a cited co
 rule (`exact`; a result that is not exactly representable is no value) and the result. The validator recomputes it from the
 admissible items and refuses any other transformation, input list or result. A stated value carries no derivation.
 
-**Free text (L2).** A slot's label and term, a basis detail and a gap are free text that never states a figure: the contract
-refuses a currency marker next to a number, a number with a percent or a period unit, and a number with grouping or decimals
-(`resolved.carries_figure`). Decision entry labels are a fixed vocabulary (`decision.ENTRY_LABELS`). `present` refuses a context
+**Free text (strict rule, `resolved.free_text_problem`).** In a `v2` fact and context every free-text field holds no
+character of Unicode category Nd, No or Nl, no number word (cardinal, ordinal, fraction), no roman numeral next to a unit,
+no currency symbol, ISO 4217 code or currency name, and no invisible or control character. The fields are: the slot's label
+and term, basis details, gaps (fact and context), every evidence span locator and passage locator, evidence refs that are not
+registration refs, a confirmation's person and approval reference, and every analysed document's detail and path.
+`resolved.strip_figures` replaces refused words for a producer that builds free text from document text. A `v1` object keeps
+the earlier figure check. Decision entry labels are a fixed vocabulary (`decision.ENTRY_LABELS`). `present` refuses a context
 with members the contract does not define.
 
 `check_decision(decision, fact, context_documents=...)` checks that the decision is exactly the one `decide` derives from its

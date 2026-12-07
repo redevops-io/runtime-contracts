@@ -16,7 +16,7 @@ approval record's signature, are checked by the agentic-os identity and approval
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterable, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, Optional, Tuple
 
 from ..canonical import canonical_json
 from .analysis import HumanConfirmation
@@ -168,11 +168,37 @@ CONTEXT_MEMBERS = frozenset({"schema", "snapshot_id", "as_of", "reader_scope", "
                              "analysis"})
 
 
-def present(wire: Any, *, verifier_version: Optional[str] = None, verifiers: Optional[Iterable[str]] = None) -> Presentation:
+#: ``confirmation_verifier(confirmation, binding) -> bool``: the consumer's check of a person's record (agentic-os: the approvals
+#: signature over the binding, the approval record exists, is not revoked and is for this binding, the person was authorised
+#: for the tenant and family at ``at``, and the record is not a replay).
+ConfirmationVerifier = Callable[[Any, str], bool]
+
+
+def confirmations_hold(fact: Any, confirmation_verifier: Optional[ConfirmationVerifier]) -> bool:
+    """Every person's record a fact applies passes the consumer's ``confirmation_verifier``; with a record and no verifier,
+    nothing passes (N9: fail closed)."""
+    records = [e.confirmation for e in fact.evidence if e.confirmation is not None]
+    if not records:
+        return True
+    if confirmation_verifier is None:
+        return False
+    for c in records:
+        try:
+            if confirmation_verifier(c, c.binding) is not True:
+                return False
+        except Exception:                                               # noqa: BLE001 - a verifier that fails refuses
+            return False
+    return True
+
+
+def present(wire: Any, *, verifier_version: Optional[str] = None, verifiers: Optional[Iterable[str]] = None,
+            confirmation_verifier: Optional[ConfirmationVerifier] = None) -> Presentation:
     """Decide, for every fact of a response, whether a consumer may present its figure as current (the granularity rule).
 
     ``verifier_version`` (one) or ``verifiers`` (several) is the consumer's approved verifier version (one of the two is
     required): a fact analysed, or a confirmation given, under any other verifier is withheld (``unsupported_version``).
+    ``confirmation_verifier(confirmation, binding)`` checks every person's record a fact applies; a fact with a record is
+    withheld (``confirmation_mismatch``) when it is missing or says no.
 
     * an envelope failure (wrong or missing schema, unsupported or missing contract version, a malformed top level, context
       identity, passages or document analysis, a document listed twice) withholds the whole response;
@@ -208,9 +234,9 @@ def present(wire: Any, *, verifier_version: Optional[str] = None, verifiers: Opt
     if set(ctx) != CONTEXT_MEMBERS:
         # L2: a member the contract does not define (a "current_values" map, say) is never read, and makes the envelope malformed
         return Presentation("malformed", detail="the context has members other than the contract's")
-    from .resolved import carries_figure
+    from .resolved import free_text_problem
     gaps = ctx.get("gaps")
-    if not isinstance(gaps, list) or not all(isinstance(g, str) and not carries_figure(g) for g in gaps):
+    if not isinstance(gaps, list) or not all(isinstance(g, str) and not free_text_problem(g) for g in gaps):
         return Presentation("malformed", detail="context.gaps is a list of free texts without figures")
     try:
         snapshot_id, as_of = ctx["snapshot_id"], ctx["as_of"]
@@ -223,6 +249,10 @@ def present(wire: Any, *, verifier_version: Optional[str] = None, verifiers: Opt
             raise ResolvedValidationError("duplicate passage ids")
     except Exception as exc:                                            # noqa: BLE001 - the envelope itself is unreadable
         return Presentation("malformed", detail=f"context: {exc}"[:300])
+    free = [(x.detail, x.path) for x in doc_analysis.values()] + [(p.span.locator, "") for p in passages.values()]
+    if any(free_text_problem(t) for pair in free for t in pair if t):
+        # N6d: a document's detail and path, and a passage's locator, are free text a consumer shows as they are
+        return Presentation("malformed", detail="the context's free text (an analysis detail or path, a locator) states a figure")
     annotations: Dict[str, list] = {}
     for aw in ctx["line_annotations"]:
         try:
@@ -248,11 +278,12 @@ def present(wire: Any, *, verifier_version: Optional[str] = None, verifiers: Opt
     context_docs = {k[1] for k in doc_analysis}
     for ref, fws in facts.items():
         out[ref] = _verdict(ref, fws, by_ref.get(ref, []), snapshot_id, as_of, reader, doc_analysis, context_docs, passages,
-                            annotations.get(ref, []), approved)
+                            annotations.get(ref, []), approved, confirmation_verifier)
     return Presentation(None, out)
 
 
-def _verdict(ref, fws, dws, snapshot_id, as_of, reader, doc_analysis, context_docs, passages, anns, approved) -> FactVerdict:
+def _verdict(ref, fws, dws, snapshot_id, as_of, reader, doc_analysis, context_docs, passages, anns, approved,
+             confirmation_verifier=None) -> FactVerdict:
     from .decision import (DecisionConfirmationMismatch, FactDecision, UnsupportedContractVersion, check_decision)
     from .resolved import (ConfirmationMismatchError, StaleConfirmationError, check_annotation, check_fact_in_context)
 
@@ -313,6 +344,8 @@ def _verdict(ref, fws, dws, snapshot_id, as_of, reader, doc_analysis, context_do
         x = next((v for key, v in doc_analysis.items() if key[1] == k), None)
         if f.analysis.complete and (x is None or not x.complete) and k not in {y.source_version for y in f.analysis.documents}:
             return withheld("contradictory_status")
+    if not confirmations_hold(f, confirmation_verifier):
+        return withheld("confirmation_mismatch")
     classes = ["conflict"] if f.status.value == "conflicted" else []
     ok = d.presentable_current and not classes
     return FactVerdict(ref, ok, f.value if ok else None, tuple(classes) + tuple(d.reasons), d)

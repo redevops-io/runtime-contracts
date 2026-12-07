@@ -173,7 +173,8 @@ def _fact_defs() -> Dict[str, Any]:
             "confirmation": _ref("HumanConfirmation"), "text": _ref("EvidenceText")},
             ["ref", "role", "status", "kind", "scope", "source_id", "source_version", "content_hash", "span",
              "extractor", "verification"]),
-        "EvidenceText": _obj({"start": {"type": "integer", "minimum": 0}, "end": {"type": "integer", "minimum": 1},
+        "EvidenceText": _obj({"start": {"type": "integer", "minimum": 0, "maximum": 2147483648},
+                              "end": {"type": "integer", "minimum": 1, "maximum": 2147483648},
                               "text": {"type": "string", "minLength": 1, "maxLength": 4000}}, ["start", "end", "text"]),
         "Derivation": _obj({"transformation": {"enum": sorted(TRANSFORMATIONS)},
                             "inputs": {"type": "array", "minItems": 1, "items": STR}, "result": _ref("TypedValue"),
@@ -249,7 +250,7 @@ def _fact_defs() -> Dict[str, Any]:
             "verifier_version": {"type": "string", "minLength": 1, "maxLength": 100},
             "documents": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "maxLength": 200}},
             "approval_ref": {"type": "string", "minLength": 1, "maxLength": 500},
-            "signature_ref": {"type": "string", "minLength": 1, "maxLength": 500}},
+            "signature_ref": {"type": "string", "minLength": 1, "maxLength": 500}, "relation": {"type": "object"}},
             ["person", "at", "binding", "verifier_version", "documents", "approval_ref", "signature_ref"]),
     })
     # what JSON Schema can express of the analysis and decision rules (the rest is enforced by the Python validator only)

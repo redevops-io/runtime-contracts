@@ -27,7 +27,7 @@ import hashlib
 import re
 import unicodedata
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterable, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, Optional, Tuple
 
 from ..canonical import canonical_json
 from ._util import only_keys, req_str
@@ -286,7 +286,7 @@ def decide(fact, inputs: ResolutionInputs, *, contract_version: str = CONTRACT_V
         first.setdefault(x.ref, x)
     # citations carry refs and labels only; a figure (a candidate's or a history entry's value) comes from an admissible item
     # only (resolved.admissible): an unverified, unbound or mislabelled item is cited without its value
-    admitted = getattr(fact, "admitted", ())
+    admitted = getattr(fact, "admitted", ()) if fact.analysis is not None else ()   # a v1 fact shows no figure at all
     shown = lambda x: x.value if x in admitted else None  # noqa: E731
     citations = tuple(e("citation", x.ref, x.status.value) for x in first.values())
     candidates = tuple({x.ref: e("candidate", x.ref, "candidate", shown(x))
@@ -341,7 +341,8 @@ def json_key(v: Optional[TypedValue]) -> str:
 
 
 def presentable_value(decision: Optional[FactDecision], fact, *, verifier_version: str,
-                      context_documents: Optional[Iterable[str]] = None) -> Optional[TypedValue]:
+                      context_documents: Optional[Iterable[str]] = None,
+                      confirmation_verifier: Optional[Callable[[Any, str], bool]] = None) -> Optional[TypedValue]:
     """The figure a consumer may present as current, or None (withhold). It needs the decision, its validated ``fact`` and the
     consumer's approved ``verifier_version`` (H1: there is no decision-only path): the decision must be exactly the one its
     fact gives, resolved under that verifier, and the fact's own validated value is returned."""
@@ -355,6 +356,9 @@ def presentable_value(decision: Optional[FactDecision], fact, *, verifier_versio
         check_decision(decision, fact, context_documents=context_documents)
     except DecisionError:
         return None
+    from .validate_resolved import confirmations_hold
+    if not confirmations_hold(fact, confirmation_verifier):
+        return None                       # N9: a person's record counts only once the consumer verified it
     return fact.value
 
 

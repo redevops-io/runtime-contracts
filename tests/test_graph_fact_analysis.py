@@ -15,7 +15,7 @@ from runtime_contracts.graph.analysis import (DISCLOSABLE_REASONS, AnalysisError
 from runtime_contracts.graph.errors import GraphContractError
 from runtime_contracts.graph.resolved import (CONTEXT_SCHEMA_V2, FACT_SCHEMA, FACT_SCHEMA_V2, RENDERING, VALUE_STATUSES,
                                               ConditionState, FactStatus, ResolvedContext, ResolvedFact, ResolvedFactError,
-                                              VerificationState, binding_of_item)
+                                              VerificationState, binding_of_item, step_content)
 from runtime_contracts.graph.schema_export import DEFAULT_PATH
 from runtime_contracts.graph.validate_resolved import (ResolvedValidationError, require_analysis, validate_context,
                                                        validate_fact)
@@ -31,7 +31,7 @@ AT = "2026-12-06T22:00:00Z"
 SEED = 55
 
 
-def doc(*reasons, cand=0, pending=0, src="registration-2", sha=gf.SHA_VAR, path="variation-second.txt"):
+def doc(*reasons, cand=0, pending=0, src="registration-2", sha=gf.SHA_VAR, path="variation-amendment.txt"):
     if cand and R.UNREAD_CANDIDATES not in reasons:
         reasons = (*reasons, R.UNREAD_CANDIDATES)
     if pending and R.UNCONFIRMED not in reasons:
@@ -52,16 +52,18 @@ def analysed(f, *, reasons=(), docs=None, **kw):
 
 
 def confirm(f, ref, *, person="Dana Reviewer", at="2026-12-06T21:00:00Z", verifier=VER, documents=None, extractor=MODEL,
-            binding=None, approval="approvals:rec-1", analysis_docs=None):
+            binding=None, approval="approvals:rec-alpha", analysis_docs=None, relation=None):
     """``f`` with evidence ``ref`` model-extracted and person-verified under a correctly bound confirmation (unless
-    ``binding`` overrides it), and its chain step carrying the same record."""
+    ``binding`` overrides it), and its chain step carrying the same record. The record confirms the item and the relationship
+    its chain step applies (binding v3)."""
     f = gf.bind(f)
     e = next(x for x in f.evidence if x.ref == ref)
     docs = tuple(documents) if documents is not None else tuple(sorted({x.source_version for x in f.evidence}))
-    b = binding or binding_of(slot_ref=f.slot.ref, value=e.value, locator=e.span.locator, quote_hash=e.span.quote_hash,
-                              text_start=e.text.start, text_end=e.text.end, content_hash=e.content_hash,
-                              extractor=extractor, verifier_version=verifier, documents=docs)
-    c = HumanConfirmation(person, at, b, verifier, docs, approval, "approvals:sig-1")
+    step = next((s for s in f.chain if s.change == ref), None)
+    rel = relation if relation is not None else (step_content(step) if step is not None else None)
+    b = binding or binding_of_item(f.slot, {**e.to_dict(), "extractor": extractor.to_dict()}, relation=rel,
+                                   verifier_version=verifier, documents=docs)
+    c = HumanConfirmation(person, at, b, verifier, docs, approval, "approvals:sig-alpha", rel)
     ev = tuple(dataclasses.replace(x, extractor=extractor, verification=V.VERIFIED_HUMAN, confirmation=c) if x.ref == ref else x
                for x in f.evidence)
     chain = tuple(dataclasses.replace(s, verification=V.VERIFIED_HUMAN, confirmation=c) if s.change == ref else s for s in f.chain)
@@ -327,7 +329,7 @@ def test_property_wire_tampering_is_refused():
 def test_a_confirmation_does_not_bypass_conditions_or_conflicts(case):
     a, c = confirm(analysed(F), gf.VAR_36)
     if case == "condition":
-        with pytest.raises(ResolvedFactError, match="conditional"):
+        with pytest.raises(ResolvedFactError, match="conditional|another relationship"):
             dataclasses.replace(a, chain=(dataclasses.replace(a.chain[0], condition_state=ConditionState.UNKNOWN),))
     else:
         conflicted = FACTS["conflicted"]

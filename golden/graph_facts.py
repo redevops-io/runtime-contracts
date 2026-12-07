@@ -59,20 +59,29 @@ def item(ref: str, role: Any, status: Any, kind: Any, *, scope: ScopeRef = SCOPE
                         value, effective_from, superseded_by)
 
 
+def letters(text: str) -> str:
+    """A digit-free name for ``text`` (a locator or reference a v2 object shows as free text): its hash in the letters a-p."""
+    return "".join("abcdefghijklmnop"[int(c, 16)] for c in hashlib.sha256(text.encode("utf-8")).hexdigest()[:16])
+
+
 def bind(f: ResolvedFact) -> ResolvedFact:
     """``f`` with every evidence item bound to a synthetic controlling text (``EvidenceText``): the text states the item's
-    value raw form, and the span's quote hash digests it. A ``v2`` fact binds every item; the ``v1`` vectors stay as released."""
+    value raw form, and the span's quote hash digests it. Locators get digit-free names and gaps lose their figures (the strict
+    free-text rule of v2). A ``v2`` fact binds every item; the ``v1`` vectors stay as released."""
     import dataclasses
-    from runtime_contracts.graph.resolved import EvidenceText
+    from runtime_contracts.graph.resolved import EvidenceText, strip_figures
     out = []
     for e in f.evidence:
         if e.text is not None:
             out.append(e)
             continue
+        loc = "lines-" + letters(e.span.locator)
         text = f"[{e.span.locator}] " + (e.value.raw if e.value is not None else e.ref)
-        out.append(dataclasses.replace(e, span=EvidenceSpan.of_quote(e.span.locator, text),
+        if f.status.value == "deleted" and e.role.value == "controlling":
+            text += " is deleted"
+        out.append(dataclasses.replace(e, span=EvidenceSpan.of_quote(loc, text),
                                        text=EvidenceText(100, 100 + len(text), text)))
-    return dataclasses.replace(f, evidence=tuple(out))
+    return dataclasses.replace(f, evidence=tuple(out), gaps=tuple(strip_figures(g) for g in f.gaps))
 
 
 def complete() -> Completeness:

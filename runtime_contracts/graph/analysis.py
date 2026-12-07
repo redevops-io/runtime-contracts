@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import enum
 import hashlib
+import json
 import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -48,7 +49,7 @@ from ._util import only_keys, req_str
 from .errors import GraphContractError
 
 #: The binding recipe's version (part of every binding).
-BINDING_RECIPE = "aos.confirmation-binding/v2"
+BINDING_RECIPE = "aos.confirmation-binding/v3"
 
 
 class AnalysisError(GraphContractError):
@@ -241,6 +242,10 @@ class HumanConfirmation:
     documents: Tuple[str, ...]            # content hashes of every document of the family the decision depended on
     approval_ref: str                     # the approval record issued by the identity and approvals layer
     signature_ref: str                    # that layer's signature over ``binding`` (verified by the consumer when used)
+    relation: Optional[Dict[str, Any]] = None   # the confirmed relationship: the chain step's content (``step_content``)
+
+    def __hash__(self) -> int:
+        return hash((self.binding, self.person, self.at))
 
     def __post_init__(self) -> None:
         req_str(self.person, "confirmation.person", max_len=200)
@@ -250,6 +255,10 @@ class HumanConfirmation:
         req_str(self.verifier_version, "confirmation.verifier_version", max_len=100)
         req_str(self.approval_ref, "confirmation.approval_ref", max_len=500)
         req_str(self.signature_ref, "confirmation.signature_ref", max_len=500)
+        if self.relation is not None:
+            if not isinstance(self.relation, dict):
+                raise AnalysisError("confirmation.relation is an object (a chain step's content)")
+            object.__setattr__(self, "relation", json.loads(canonical_json(self.relation)))
         docs = self.documents
         if not isinstance(docs, (list, tuple)) or not docs:
             raise AnalysisError("a confirmation names the documents it depended on")
@@ -261,39 +270,35 @@ class HumanConfirmation:
 
     def to_dict(self) -> Dict[str, Any]:
         return {"person": self.person, "at": self.at, "binding": self.binding, "verifier_version": self.verifier_version,
-                "documents": list(self.documents), "approval_ref": self.approval_ref, "signature_ref": self.signature_ref}
+                "documents": list(self.documents), "approval_ref": self.approval_ref, "signature_ref": self.signature_ref,
+                **({"relation": self.relation} if self.relation is not None else {})}
 
     @classmethod
     def from_dict(cls, data: Any) -> "HumanConfirmation":
         d = only_keys(data, required=("person", "at", "binding", "verifier_version", "documents", "approval_ref",
-                                      "signature_ref"), ctx="confirmation")
+                                      "signature_ref"), optional=("relation",), ctx="confirmation")
         if not isinstance(d["documents"], list):
             raise AnalysisError("confirmation.documents is a list")
         return cls(d["person"], d["at"], d["binding"], d["verifier_version"], tuple(d["documents"]), d["approval_ref"],
-                   d["signature_ref"])
+                   d["signature_ref"], d.get("relation"))
 
 
-def binding_of(*, slot_ref: str, value: Any, locator: str, quote_hash: str, text_start: Optional[int],
-               text_end: Optional[int], content_hash: str, extractor: Any, verifier_version: str,
+def binding_of(*, slot: Dict[str, Any], item: Dict[str, Any], relation: Optional[Dict[str, Any]], verifier_version: str,
                documents: Iterable[str]) -> str:
-    """The normative binding of a confirmation: sha256 (hex) of the canonical JSON of
+    """The normative binding of a confirmation (v3): sha256 (hex) of the canonical JSON of
 
-    ``{"recipe": BINDING_RECIPE, "slot": <slot ref>, "value": <the full TypedValue wire form, raw included, or null>,
-    "span": {"locator", "quote_hash"}, "text": {"start", "end"} or null, "content_hash": <the evidence document's content
-    hash>, "extractor": {"kind", "id", "version"}, "verifier_version": <str>, "documents": <sorted content hashes of every
-    family document>}``.
+    ``{"recipe": BINDING_RECIPE, "slot": <the slot's wire form>, "item": <the confirmed item's content>, "relation": <the
+    confirmed relationship (a chain step's content) or null>, "verifier_version": <str>, "documents": <sorted content hashes
+    of every family document>}``.
 
-    ``quote_hash`` digests the controlling text, so the binding covers that text, where it is in the document, the value and
-    its raw form (CE4). Anything that changes the slot, the value or its raw form, the controlling text or its offsets, the
-    document, the extractor (a relabelled item included), the verifier or any family document gives another binding.
-    ``binding_of`` is public: a producer can recompute it. What makes a confirmation authentic is the approvals layer's
-    signature (``HumanConfirmation.signature_ref``) over the binding, which the consumer verifies when it uses the fact."""
-    ex = extractor.to_dict() if hasattr(extractor, "to_dict") else dict(extractor)
-    if value is not None and hasattr(value, "to_dict"):
-        value = value.to_dict()
-    text = None if text_start is None else {"start": text_start, "end": text_end}
-    body = {"recipe": BINDING_RECIPE, "slot": slot_ref, "value": value, "span": {"locator": locator, "quote_hash": quote_hash},
-            "text": text, "content_hash": content_hash, "extractor": ex, "verifier_version": verifier_version,
+    The item's content is its whole wire form except what resolution assigns rather than what was confirmed (role, status,
+    superseded_by, verification and the record itself: ``resolved.item_content``); the relationship is a chain step's whole
+    wire form except its verification, precedence and record (``resolved.step_content``). So everything the person was shown
+    and everything added to those records later is covered: the value and its raw form, the controlling text and its offsets,
+    the span, the document, the extractor, the ref, the kind, the dates, the operation, the slot (label, term, signed). The
+    binding is public, so a producer can recompute it for altered evidence: what makes a record authentic is the approvals
+    layer's signature (``HumanConfirmation.signature_ref``), which the consumer verifies when it uses the fact."""
+    body = {"recipe": BINDING_RECIPE, "slot": slot, "item": item, "relation": relation, "verifier_version": verifier_version,
             "documents": sorted(set(documents))}
     return hashlib.sha256(canonical_json(body).encode("utf-8")).hexdigest()
 
