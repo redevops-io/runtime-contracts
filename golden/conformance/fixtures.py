@@ -368,6 +368,21 @@ def _(r):
     return withheld(base_expected(r), W, "duplicate_slot")
 
 
+@case("duplicate_slot", "dup.casefold_sharp_s",
+      "two facts whose slot keys differ only by German sharp s (Stra\u00dfe / strasse): case folding makes them one slot")
+def _(r):
+    a = copy.deepcopy(fact(r, W))
+    a["slot"].update(key="Stra\u00dfe Warranty", label="Stra\u00dfe Warranty")
+    bb = copy.deepcopy(a)
+    bb["slot"].update(key="strasse warranty", label="strasse warranty")
+    r["context"]["facts"].extend([a, bb])
+    ref = f"{a['slot']['family']}#slot:strasse warranty"
+    exp = base_expected(r)
+    exp["facts"].pop(f"{a['slot']['family']}#slot:stra\u00dfe warranty", None)
+    exp["facts"][ref] = {"presentable_current": False, "value": None, "reasons_include": ["duplicate_slot"]}
+    return exp
+
+
 # ---- confirmation attached to the wrong fact
 @case("confirmation_wrong_fact", "conf.binding_of_other_slot",
       "a confirmation bound to the monthly fee slot attached to the warranty change")
@@ -696,6 +711,21 @@ def _(r):
 @case("history_not_current", "history.superseded_fact", "a superseded fact presents no current value")
 def _(r):
     return base_expected(r)
+
+
+@case("history_not_current", "history.controlling_item_claims_superseded",
+      "the controlling amendment also says it was superseded by the base clause it replaced (a current item labelled "
+      "replaced): a contradictory label, the figure is withheld")
+def _(r):
+    for e in fact(r, W)["evidence"]:
+        if e["ref"] == gf.VAR_36:
+            e["superseded_by"] = gf.BASE_24
+    from runtime_contracts.graph.resolved import ResolvedFact
+    try:
+        rederive(r, W, ResolvedFact.from_dict(fact(r, W)))
+    except Exception:  # noqa: BLE001 - the contract refuses the fact itself
+        pass
+    return withheld(base_expected(r), W, "contradictory_status")
 
 
 @case("history_not_current", "history.citation_labelled_current",

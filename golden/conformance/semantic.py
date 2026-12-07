@@ -47,11 +47,12 @@ INVARIANTS = {
     "deletion": "a deletion is distinct from a zero value",
     "wrapper_label": "a wrapper's verification, label and kind agree with the item it cites",
     "binding_exclusion": "a label a confirmation does not cover, changed after the confirmation, never changes a presented figure",
+    "consistent_relabel": "labels rewritten together with chain, basis, value and decision never present another figure",
 }
 CATEGORIES = ("amount", "currency", "unit", "sign", "precision", "date", "duration", "percentage", "condition",
               "negation_exception_deletion", "substitution_slot", "substitution_document", "fabricated_location",
               "stale_hash", "derived_inputs", "derived_transformation", "confirmation_altered", "unicode",
-              "formatting", "display_value_status", "wrapper_label", "binding_exclusion")
+              "formatting", "display_value_status", "wrapper_label", "binding_exclusion", "consistent_relabel")
 
 
 @dataclass(frozen=True)
@@ -71,7 +72,30 @@ class Mutant:
 # ---------------------------------------------------------------------------------------------- bases
 def _bases() -> Dict[str, Resp]:
     return {"base": b.base_response(), "confirmed": fx._confirmed_response(), "derived": derived_response(),
-            "confirmed_fee": confirmed_fee_response()}
+            "confirmed_fee": confirmed_fee_response(), "derived_plus": derived_plus_response()}
+
+
+def derived_plus_response() -> Resp:
+    """The eight statuses plus a same-kind derived figure: a support period of 24 months extended by a verified relative
+    change of 12 months (36 months)."""
+    from runtime_contracts.graph.resolved import (BasisKind, ChainStep, Derivation, EvidenceKind, EvidenceRole, FactStatus,
+                                                  ResolutionBasis, SlotRef, VerificationState, apply_relative)
+    from runtime_contracts.graph.typed_value import parse_duration
+    slot = SlotRef(gf.FAMILY, "Support Period", "Support Period")
+    base_ref, change_ref = f"{gf.MSA}#6.1#a1", f"{gf.VARIATION}#9#c1"
+    base_v, delta = parse_duration("24 months"), parse_duration("12 months")
+    value = apply_relative(base_v, delta)
+    f = gf._fact(slot, FactStatus.IN_FORCE, [
+        gf.item(base_ref, EvidenceRole.SUPERSEDED, FactStatus.SUPERSEDED, EvidenceKind.CLAUSE, value=base_v,
+                superseded_by=change_ref),
+        gf.item(change_ref, EvidenceRole.CONTROLLING, FactStatus.IN_FORCE, EvidenceKind.CHANGE, scope=gf.SCOPE_B,
+                value=delta, effective_from="2023-02-01"),
+        *gf.membership()],
+        value=value, chain=(ChainStep(change_ref, "relative", VerificationState.VERIFIED_RULE, (gf.SCOPE_A, gf.SCOPE_B),
+                                      "2023-02-01"),),
+        basis=(ResolutionBasis(BasisKind.RELATIVE_CHANGE),), derivation=Derivation("relative/v1", (base_ref, change_ref), value))
+    fs = b.base_facts()
+    return b.response(b.context([*(fs[n] for n in b.BASE), b.analysed(f)]))
 
 
 def confirmed_fee_response() -> Resp:
@@ -604,6 +628,8 @@ def mutants() -> List[Mutant]:
             out.append(Mutant(f"{mid}.{level}", "binding_exclusion", "binding_exclusion", target, level, True, False, "wire",
                               lambda fn=_exclusion(target, where, fname, value), level=level: fn(bases, level),
                               "confirmed" if target == W else "confirmed_fee"))
+    from . import relabel
+    out.extend(relabel.mutants(bases, Mutant))
     for mid, fn in WRAPPERS:
         target = FEE if "chain_step" in mid else W
         for level in ("L1", "L4"):
