@@ -51,7 +51,7 @@ def analysed(f, *, reasons=(), docs=None, **kw):
 
 
 def confirm(f, ref, *, person="Dana Reviewer", at="2026-12-06T21:00:00Z", verifier=VER, documents=None, extractor=MODEL,
-            binding=None, approval="approvals:rec-1"):
+            binding=None, approval="approvals:rec-1", analysis_docs=None):
     """``f`` with evidence ``ref`` model-extracted and person-verified under a correctly bound confirmation (unless
     ``binding`` overrides it), and its chain step carrying the same record."""
     e = next(x for x in f.evidence if x.ref == ref)
@@ -63,6 +63,8 @@ def confirm(f, ref, *, person="Dana Reviewer", at="2026-12-06T21:00:00Z", verifi
     ev = tuple(dataclasses.replace(x, extractor=extractor, verification=V.VERIFIED_HUMAN, confirmation=c) if x.ref == ref else x
                for x in f.evidence)
     chain = tuple(dataclasses.replace(s, verification=V.VERIFIED_HUMAN, confirmation=c) if s.change == ref else s for s in f.chain)
+    if analysis_docs is not None:
+        return dataclasses.replace(f, evidence=ev, chain=chain, analysis=FactAnalysis(analysis_docs, (), VER, AT)), c
     return dataclasses.replace(f, evidence=ev, chain=chain), c
 
 
@@ -231,6 +233,15 @@ def test_probe_P9_nulls_and_identity():
 def test_probe_P10_rendering_has_no_disclosable_exception():
     assert RENDERING[FactStatus.INCOMPLETE].may_present_value_as_current is False
     assert all(not r.may_present_value_as_current for s, r in RENDERING.items() if s not in VALUE_STATUSES)
+
+
+def test_a_confirmed_fact_may_list_the_family_documents_its_confirmation_depended_on():
+    fam = DocumentAnalysis("registration-1", "f" * 64)
+    with pytest.raises(ResolvedFactError, match="not evidence"):
+        analysed(F, docs=(*evidence_docs(F), fam))
+    docs = tuple(sorted({e.source_version for e in F.evidence} | {fam.source_version}))
+    a, c = confirm(F, gf.VAR_36, documents=docs, analysis_docs=(*evidence_docs(F), fam))
+    assert fam.source_version in c.documents and a.analysis.complete and validate_fact(a.to_dict()) == a
 
 
 def test_probe_p2_stale_family_document_and_late_confirmation():

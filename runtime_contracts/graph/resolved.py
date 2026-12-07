@@ -646,8 +646,11 @@ class ResolvedFact:
         missing = sorted(cited - keys)
         if missing:
             raise ResolvedFactError(f"the analysis does not cover {len(missing)} document(s) of the evidence")
+        confirmed = {d for e in self.evidence if e.confirmation is not None for d in e.confirmation.documents}
         for x in a.documents:
-            if x.key not in cited and x.complete:
+            # a document that is not evidence is related only if something in it is unresolved, or a confirmation of the
+            # fact depended on it (its family documents); any other listing is unrelated
+            if x.key not in cited and x.complete and x.source_version not in confirmed:
                 raise ResolvedFactError("the analysis lists a complete document that is not evidence of the fact")
         if self.status in VALUE_STATUSES and not a.complete:
             raise ResolvedFactError(f"a {self.status.value} fact needs a complete analysis; "
