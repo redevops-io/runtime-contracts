@@ -555,9 +555,13 @@ _DIRECTION_NEG = re.compile(r"\b(?:reduced|decreased|lowered|shortened|cut|dimin
 _DIRECTION_POS = re.compile(r"\b(?:increased|extended|raised|lengthened|augmented)\s+by\b|\b(?:longer|more|higher|greater)\b|"
                             r"\badjustment\s*\((?:increased|raised)\)|\bextension\b|\bincrease\b", re.I)
 _OPTION = re.compile(r"\bor\b[^.;]*\boption\b|\boption\b[^.;]*\bor\b|\bat\s+(?:the|its|their)\s+[\w' ]{0,40}\boption\b", re.I)
+#: An amended and restated agreement's marker sentence ("This Agreement amends, restates and supersedes the Master Services
+#: Agreement made on 2022-05-06."): a change the producer applies as a restate step.
+RESTATEMENT_TEMPLATE = re.compile(rf"this (?:agreement|instrument|contract) (?:hereby )?amends, restates and supersedes (?:the )?"
+                                  rf"{_TTITLE}(?:,? (?:made on|dated) {_TDATE})?\.", re.I)
 _DELETION_ONLY = re.compile(r"(?:delet\w*)(?: delet\w*)*")
 _EFFECT_FROM = re.compile(rf"\bwith effect (?:on and )?from (?P<d>{_TDATE})|\bas (?:of|from) (?P<d2>{_TDATE})|"
-                          rf"\b(?P<imm>with immediate effect|immediately|forthwith)\b", re.I)
+                          rf"\b(?P<imm>with immediate effect|forthwith)\b", re.I)
 
 
 def _stated_effect(text: str) -> str:
@@ -2431,7 +2435,7 @@ class ResolvedFact:
         signs = [r.signed for r in revs]
         if v2 and revs and (not all(signs) or len(set(signs)) != len(signs)):
             raise _SigningOrderError("signing_order_incomplete: the revocations are not ordered by distinct signing dates (H4)")
-        accounted = {st.change for st in chain if st.op in ("revoke", "delete") or _is_void_patch(st, by_ref)}
+        accounted = {st.change for st in chain if st.op in ("revoke", "delete", "restate") or _is_void_patch(st, by_ref)}
         chain_refs = {st.change for st in chain}
         applied_insts = {_inst(r) for r in chain_refs} | {_inst(c.ref) for c in controlling}
         titles = {q: t for q, (t, _d) in heads.items()}
@@ -2460,7 +2464,12 @@ class ResolvedFact:
                                             f"{e.effective_from or 'none'}")
             if e.ref in accounted:
                 continue                 # an applied revocation, expiry, withdrawal or deletion: read with its template above
-            lw = bool(LIFECYCLE_WORDS.search(_latin(t)) or REVOCATION_WORDING.search(t) or VOID_WORDING.search(t))
+            # the slot's own name is not wording about an instrument ("Termination Notice" names the slot, not an ending)
+            t_wo = t
+            for name in {self.slot.label, self.slot.term, self.slot.key} - {""}:
+                t_wo = re.sub(re.escape(name), " ", t_wo, flags=re.I)
+            lw_words = {m.group(0).lower() for m in LIFECYCLE_WORDS.finditer(_latin(t_wo))}
+            lw = bool(lw_words or REVOCATION_WORDING.search(t_wo) or VOID_WORDING.search(t_wo))
             own = _inst(e.ref)
             if e.kind is EvidenceKind.HEADING:
                 mine = _folded_words(titles.get(own, ""))
@@ -2478,6 +2487,14 @@ class ResolvedFact:
                     raise ResolvedFactError(f"{e.kind.value} {e.ref!r} states a lifecycle event: lifecycle_wording_unparsed, the "
                                             "fact is unresolved")
                 continue
+            if e.role is EvidenceRole.SUPERSEDED and e.superseded_by in chain_refs and \
+                    (match_lifecycle(t) or ("", {}))[0] == "void":
+                continue                 # a withdrawal (template) of a paragraph that a later applied change replaced
+            if e.kind is EvidenceKind.CHANGE and RESTATEMENT_TEMPLATE.fullmatch(lifecycle_sentence(t)):
+                continue                 # an amended and restated agreement's marker (its restate step is held by chain completeness)
+            if e.kind in (EvidenceKind.CONDITION, EvidenceKind.SATISFACTION) and \
+                    any(st.condition_state is ConditionState.MET for st in chain):
+                continue                 # the condition and its satisfaction a met step applies (_check_conditions holds them)
             if e.kind is EvidenceKind.PRECEDENCE_CLAUSE and e.ref in precedence_used:
                 continue                 # the clause a step is ordered by (its wording is re-read by the source verifier)
             refers = refers_to_instrument(t, titles.values(), base=own in bases)
@@ -2495,6 +2512,10 @@ class ResolvedFact:
                 continue
             if not (refers or lw):
                 continue
+            if not refers and lw_words and all(w.startswith("delet") for w in lw_words) and \
+                    any(n and n.lower() in t.lower() for n in (self.slot.label, self.slot.term)):
+                continue                 # a deletion of this slot itself ("The Warranty Period is deleted"): a change of the slot,
+                #                          held to the chain-completeness rules like any other change
             if e.role is EvidenceRole.SUPERSEDED and e.superseded_by in chain_refs and not refers and \
                     _DELETION_ONLY.fullmatch(" ".join(sorted({m.group(0).lower() for m in LIFECYCLE_WORDS.finditer(_latin(t))}))):
                 continue                 # a deletion a later applied change replaced (it names no instrument)
