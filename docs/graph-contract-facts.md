@@ -284,17 +284,28 @@ line that states a slot (base clause, order form, schedule, recital) carries tha
 it is written. `withheld_lines()` lists every annotated line of a slot whose fact is `incomplete`, decided by the
 fact's status rather than the line's label; a consumer must not show them.
 
-### Analysis completeness and person confirmation (`analysis`, additive)
+### Analysis completeness and person confirmation (`aos.resolved-fact/v2`, `aos.resolved-context/v2`)
 
-A resolver states how completely it analysed the documents behind a fact, so that no limit can pass for a complete
-answer. Both fields are optional and omitted when absent; a fact or context without them keeps its wire form and id.
+A resolver states how completely it analysed the documents behind a fact, so that no limit can pass for a complete answer.
 
-* `ResolvedFact.analysis` is a `FactAnalysis`: fact-level `reasons` plus one `DocumentAnalysis` per document of the
-  fact's family, analysed for this fact. `complete` is derived: no reason anywhere.
-* `DocumentAnalysis` names the document (`source_id`, `source_version`, `path`), its `reasons`, and how many sentences
-  that could change the fact are unresolved (`unresolved_candidates`) or wait for a person (`pending_confirmations`).
-  A count above zero needs a reason; a pending confirmation needs `unconfirmed`.
-* `ResolvedContext.analysis` lists every document of the reader scope as analysed.
+**Profiles.** A fact with an `analysis` is written `aos.resolved-fact/v2`; a context whose facts carry it is
+`aos.resolved-context/v2` and carries its own document analysis. A `v1` object (no analysis) stays readable under its own
+id, and every existing id is unchanged. The required-analysis profile is the schema id: a consumer that needs the analysis
+accepts `v2` only, through the shared validator (`runtime_contracts.graph.validate_resolved.validate_fact` /
+`validate_context`, `require_analysis=True` by default). A `v2` wire without its analysis, or with `null`, is refused, so a
+missing analysis never reads as complete. A schema id was chosen over a consumer-side flag alone because the id travels with
+the object: a consumer, a cache or an agent that forwards it cannot drop the requirement silently.
+
+* `FactAnalysis`: `documents` (one `DocumentAnalysis` per document behind the fact), fact-level `reasons`, the
+  `verifier_version` the analysis ran with and `analysed_at` (UTC). `complete` is derived: at least one document, and no
+  reason anywhere. The documents cover every `(source_id, source_version)` of the fact's evidence; a document that is not
+  evidence is listed only with a reason (a family document analysed in part), never as an unrelated complete one.
+* `DocumentAnalysis`: a document is identified by `(source_id, source_version)` (registration and content hash); `path` is
+  shown, not part of its identity. `unresolved_candidates` above zero needs the reason `unread_candidates`;
+  `pending_confirmations` above zero needs `unconfirmed`. Reasons are a list without duplicates, `complete` a boolean.
+* `ResolvedContext.analysis` lists every document of the context's passages and facts with its **document-wide** reasons (those
+  that apply to every fact the document could affect). A fact cannot be complete over a document the context lists as
+  analysed in part.
 
 | reason | meaning |
 |---|---|
@@ -303,19 +314,35 @@ answer. Both fields are optional and omitted when absent; a fact or context with
 | `not_processed` | a document or registration was not analysed, or its analysis is not available |
 | `unread_candidates` | sentences that could change the fact were read by no rule and are not resolved |
 | `model_negative` | only a model's "no change" answer says a sentence leaves the fact alone |
-| `unconfirmed` | a model-proposed change of the fact waits for a person |
-| `model_unavailable` | model-assisted reading was configured and gave no answer; the rules' reading stands |
-| `model_not_used` | model-assisted reading is not configured; the rules' reading stands |
+| `unconfirmed` | a model-proposed reading waits for a person |
+| `model_unavailable` | model-assisted reading was configured and gave no answer |
+| `model_not_used` | model-assisted reading is not configured |
 
-**Rule (normative; the constructor enforces it).** A fact that presents a value (`in_force`, `deleted`) with an
-analysis may carry only `model_unavailable` and `model_not_used`, and then states that limit in `gaps`. Any other reason
-withholds the value. A model's "no change" answer never establishes, on its own, that a document leaves a fact alone.
+**Rule (normative; owner decision 2026-12-06).** Every reason withholds the value: a fact that presents a value (`in_force`,
+`deleted`) needs a complete analysis. `DISCLOSABLE_REASONS` is empty. A resolver withholds only the facts an unread sentence
+could change (`incomplete`, with the reasons); a fact whose documents have nothing unread is shown. The rendering table is
+unchanged: `incomplete` shows nothing and conveys "withheld: {reason}", where the reason is the analysis.
 
-**Person confirmation.** `EvidenceItem.confirmation` is a `HumanConfirmation`: the person, the UTC time, the binding
-digest of exactly what was shown, the verifier version and the content hash of every document the decision depended on.
-An item extracted by a model and marked `verified_human` must carry it, and its own document version must be among the
-confirmed documents; a confirmation marks the item `verified_human` and nothing else. A confirmation establishes the item
-only: time, condition, conflict, membership and scope rules apply to the fact exactly as for any other item.
+**Person confirmation.** `verified_human` is decided by a record, not by the extractor: an evidence item or a chain step that
+is `verified_human` carries a `HumanConfirmation`, and a record makes it `verified_human` and nothing else. A model item
+relabelled with a `human` or `import` extractor therefore still needs a record, and the record's binding covers the
+extractor, so it does not match. The record holds the person, the UTC time, the binding, the verifier version, the content hash
+of every family document the decision depended on, and `approval_ref`, the approval record issued by the agentic-os identity
+and approvals layer. That layer authorises the person, signs the record and verifies it when the fact is used; this contract
+checks the shape and the binding only.
+
+The binding recipe (normative, `analysis.binding_of`): sha256 hex of the canonical JSON of `{"recipe":
+"aos.confirmation-binding/v1", "slot": <slot ref>, "value": <TypedValue.value_key() or null>, "span": {"locator",
+"quote_hash"}, "content_hash": <the evidence document's content hash>, "extractor": {"kind", "id", "version"},
+"verifier_version", "documents": <sorted family document hashes>}`. A fact checks every record against itself: the binding
+recomputed from its own slot, value, span, document and extractor; every document hash in the record among the fact's current
+documents (evidence and analysis), else the record is void; the verifier version equal to the analysis's; the time no later than
+`analysed_at`; a chain step's record identical to its evidence item's. A confirmation establishes the item only: time,
+condition, conflict, membership and scope rules apply to the fact exactly as for any other item.
+
+**Validation.** The JSON schema states structure only. These rules live in the Python models; `validate_resolved` applies them
+to a wire object, refuses one that does not round-trip unchanged (a tampered flag, an edited record), and, given
+`verifier_version`, refuses an analysis or a confirmation made under another verifier. Every consumer, the UI included, calls it.
 
 ## What is not claimed
 

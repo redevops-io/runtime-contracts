@@ -65,6 +65,9 @@
             "n/a"
           ]
         },
+        "confirmation": {
+          "$ref": "#/$defs/HumanConfirmation"
+        },
         "effective_from": {
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
           "type": "string"
@@ -455,6 +458,10 @@
     "FactAnalysis": {
       "additionalProperties": false,
       "properties": {
+        "analysed_at": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+          "type": "string"
+        },
         "complete": {
           "type": "boolean"
         },
@@ -478,11 +485,18 @@
             ]
           },
           "type": "array"
+        },
+        "verifier_version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
         }
       },
       "required": [
         "documents",
         "reasons",
+        "verifier_version",
+        "analysed_at",
         "complete"
       ],
       "type": "object"
@@ -523,6 +537,11 @@
     "HumanConfirmation": {
       "additionalProperties": false,
       "properties": {
+        "approval_ref": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
         "at": {
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
           "type": "string"
@@ -556,7 +575,8 @@
         "at",
         "binding",
         "verifier_version",
-        "documents"
+        "documents",
+        "approval_ref"
       ],
       "type": "object"
     },
@@ -965,7 +985,10 @@
           "$ref": "#/$defs/ReaderScope"
         },
         "schema": {
-          "const": "aos.resolved-context/v1"
+          "enum": [
+            "aos.resolved-context/v1",
+            "aos.resolved-context/v2"
+          ]
         },
         "snapshot_id": {
           "pattern": "^rcv1:[0-9a-f]{64}$",
@@ -1033,7 +1056,10 @@
           "$ref": "#/$defs/ReaderScope"
         },
         "schema": {
-          "const": "aos.resolved-fact/v1"
+          "enum": [
+            "aos.resolved-fact/v1",
+            "aos.resolved-fact/v2"
+          ]
         },
         "slot": {
           "$ref": "#/$defs/SlotRef"

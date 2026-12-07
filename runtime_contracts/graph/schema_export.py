@@ -19,7 +19,8 @@ from .models import (MAX_DEPTH_HARD_CAP, MAX_NODES_HARD_CAP, MAX_SEEDS, MAX_TIME
                      CoverageStatus, Direction, ExtractorKind, ScopeKind, TruncationReason)
 from .pack import PACK_SCHEMA
 from .analysis import AnalysisReason
-from .resolved import (CONTEXT_SCHEMA, FACT_SCHEMA, BasisKind, ConditionState, EvidenceKind, EvidenceRole, FactStatus,
+from .resolved import (CONTEXT_SCHEMA, CONTEXT_SCHEMA_V2, FACT_SCHEMA, FACT_SCHEMA_V2,  # noqa: I001
+                       BasisKind, ConditionState, EvidenceKind, EvidenceRole, FactStatus,
                        Uncertainty, VerificationState)
 from .typed_value import CANONICAL_DURATION_UNITS, RATE_PERIODS, ValueKind
 from .vocabulary import VOCABULARY_SCHEMA, Directionality
@@ -175,14 +176,15 @@ def _fact_defs() -> Dict[str, Any]:
             "change": STR, "op": {"enum": list(CHANGE_OPS)},
             "verification": {"enum": [v.value for v in VerificationState if v is not VerificationState.REFUTED]},
             "spans": {"type": "array", "minItems": 1, "items": _ref("ScopeRef")},
-            "condition_state": enum(ConditionState), "effective_from": DATE, "precedence": STR},
+            "condition_state": enum(ConditionState), "effective_from": DATE, "precedence": STR,
+            "confirmation": _ref("HumanConfirmation")},
             ["change", "op", "verification", "spans", "condition_state"]),
         "ResolutionBasis": _obj({"kind": enum(BasisKind), "ref": STR,
                                  "detail": {"type": "string", "minLength": 1, "maxLength": 500}}, ["kind"]),
         "Alternative": _obj({"refs": {"type": "array", "minItems": 1, "items": STR}, "basis": enum(BasisKind),
                              "value": _ref("TypedValue"), "applies_from": DATE}, ["refs", "basis"]),
         "ResolvedFact": _obj({
-            "schema": {"const": FACT_SCHEMA}, "slot": _ref("SlotRef"), "as_of": DATE, "status": enum(FactStatus),
+            "schema": {"enum": [FACT_SCHEMA, FACT_SCHEMA_V2]}, "slot": _ref("SlotRef"), "as_of": DATE, "status": enum(FactStatus),
             "value": _ref("TypedValue"), "evidence": arr(_ref("EvidenceItem")),
             "completeness": _ref("Completeness"), "snapshot_id": HASH, "reader_scope": _ref("ReaderScope"),
             "chain": arr(_ref("ChainStep")), "basis": arr(_ref("ResolutionBasis")),
@@ -196,7 +198,7 @@ def _fact_defs() -> Dict[str, Any]:
         "LineAnnotation": _obj({"line_id": STR, "passage_id": STR, "slot": STR, "ref": STR,
                                 "status": enum(FactStatus)}, ["line_id", "passage_id", "slot", "ref", "status"]),
         "ResolvedContext": _obj({
-            "schema": {"const": CONTEXT_SCHEMA}, "snapshot_id": HASH, "as_of": DATE,
+            "schema": {"enum": [CONTEXT_SCHEMA, CONTEXT_SCHEMA_V2]}, "snapshot_id": HASH, "as_of": DATE,
             "reader_scope": _ref("ReaderScope"), "passages": arr(_ref("Passage")),
             "line_annotations": arr(_ref("LineAnnotation")), "facts": arr(_ref("ResolvedFact")),
             "gaps": arr({"type": "string", "minLength": 1, "maxLength": 500}), "analysis": arr(_ref("DocumentAnalysis"))},
@@ -208,14 +210,18 @@ def _fact_defs() -> Dict[str, Any]:
             "detail": {"type": "string", "maxLength": 500}},
             ["source_id", "source_version", "reasons", "complete"]),
         "FactAnalysis": _obj({"documents": arr(_ref("DocumentAnalysis")), "reasons": arr(enum(AnalysisReason)),
-                              "complete": {"type": "boolean"}}, ["documents", "reasons", "complete"]),
+                              "verifier_version": {"type": "string", "minLength": 1, "maxLength": 100},
+                              "analysed_at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
+                              "complete": {"type": "boolean"}},
+                             ["documents", "reasons", "verifier_version", "analysed_at", "complete"]),
         "HumanConfirmation": _obj({
             "person": {"type": "string", "minLength": 1, "maxLength": 200},
             "at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
             "binding": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
             "verifier_version": {"type": "string", "minLength": 1, "maxLength": 100},
-            "documents": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "maxLength": 200}}},
-            ["person", "at", "binding", "verifier_version", "documents"]),
+            "documents": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "maxLength": 200}},
+            "approval_ref": {"type": "string", "minLength": 1, "maxLength": 500}},
+            ["person", "at", "binding", "verifier_version", "documents", "approval_ref"]),
     })
     return defs
 

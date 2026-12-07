@@ -38,7 +38,7 @@ from typing import Any, Dict, FrozenSet, Iterable, List, Mapping, Optional, Tupl
 
 from ..canonical import content_hash
 from ._util import only_keys, req_hash, req_str
-from .analysis import DocumentAnalysis, FactAnalysis, HumanConfirmation
+from .analysis import AnalysisError, DocumentAnalysis, FactAnalysis, HumanConfirmation, binding_of, parse_utc
 from .errors import GraphContractError
 from .models import Completeness, EvidenceSpan, Extractor, ExtractorKind, ScopeRef
 from .typed_value import _EXACT, TypedValue, TypedValueError, ValueKind
@@ -47,6 +47,11 @@ from .x_contracts import (CHANGE_OPS, ESTABLISHING_EVIDENCE, MembershipEvidence,
 
 FACT_SCHEMA = "aos.resolved-fact/v1"
 CONTEXT_SCHEMA = "aos.resolved-context/v1"
+#: The required-analysis profile: a v2 fact carries its ``analysis`` and a v2 context its document analysis and v2 facts only.
+#: A v1 object (no analysis) stays readable under its own id; a consumer that needs the analysis refuses v1
+#: (:mod:`.validate_resolved`).
+FACT_SCHEMA_V2 = "aos.resolved-fact/v2"
+CONTEXT_SCHEMA_V2 = "aos.resolved-context/v2"
 
 
 class ResolvedFactError(GraphContractError):
@@ -301,6 +306,20 @@ class SlotRef:
         return cls(d["family"], d["key"], d["label"], d.get("term", ""), d.get("signed", False))
 
 
+def _check_confirmation_state(verification: Any, confirmation: Any, ctx: str) -> None:
+    """``verified_human`` is decided by the record, never by the extractor: a person-verified item or relationship carries a
+    :class:`~.analysis.HumanConfirmation`, and a record makes it ``verified_human`` and nothing else. So an item relabelled
+    (a model item given a ``human`` or ``import`` extractor) cannot escape: it needs a record, and the record's binding covers
+    the extractor."""
+    if confirmation is not None and not isinstance(confirmation, HumanConfirmation):
+        raise ResolvedFactError(f"{ctx}.confirmation must be a HumanConfirmation")
+    if confirmation is not None and verification is not VerificationState.VERIFIED_HUMAN:
+        raise ResolvedFactError(f"a person's confirmation makes the {ctx} verified_human")
+    if verification is VerificationState.VERIFIED_HUMAN and confirmation is None:
+        raise ResolvedFactError(f"{'an' if ctx[0] in 'aeiou' else 'a'} {ctx} verified by a person carries the recorded "
+                                "confirmation")
+
+
 @dataclass(frozen=True)
 class EvidenceItem:
     """One labelled piece of evidence: a graph item (``ref``) with its provenance, its role in the fact, the status
@@ -343,16 +362,9 @@ class EvidenceItem:
             raise ResolvedFactError("a refuted item is kept for audit and is never part of a fact")
         if self.verification is VerificationState.VERIFIED_RULE and self.extractor.kind is not ExtractorKind.RULE:
             raise ResolvedFactError("verified_rule needs a rule extractor; a model item is verified by a person")
-        if self.confirmation is not None:
-            if not isinstance(self.confirmation, HumanConfirmation):
-                raise ResolvedFactError("evidence.confirmation must be a HumanConfirmation")
-            if self.verification is not VerificationState.VERIFIED_HUMAN:
-                raise ResolvedFactError("a person's confirmation makes the item verified_human")
-            if self.source_version not in self.confirmation.documents:
-                raise ResolvedFactError("the confirmation does not cover this version of the evidence's document")
-        if (self.verification is VerificationState.VERIFIED_HUMAN and self.extractor.kind is ExtractorKind.MODEL
-                and self.confirmation is None):
-            raise ResolvedFactError("a model item verified by a person carries the recorded confirmation")
+        _check_confirmation_state(self.verification, self.confirmation, "evidence item")
+        if self.confirmation is not None and self.source_version not in self.confirmation.documents:
+            raise ResolvedFactError("the confirmation does not cover this version of the evidence's document")
         if self.role is EvidenceRole.CONTROLLING and self.verification not in VERIFIED:
             raise ResolvedFactError("a proposed item never controls a fact")
         if self.status is FactStatus.SUPERSEDED and not self.superseded_by:
@@ -415,6 +427,7 @@ class ChainStep:
     effective_from: str = ""
     condition_state: ConditionState = ConditionState.NOT_APPLICABLE
     precedence: str = ""
+    confirmation: Optional[HumanConfirmation] = None     # a person-verified relationship carries the record
 
     def __post_init__(self) -> None:
         req_str(self.change, "chain.change")
@@ -432,6 +445,7 @@ class ChainStep:
         object.__setattr__(self, "spans", tuple(uniq[k] for k in sorted(uniq)))
         _req_date(self.effective_from, "chain.effective_from", allow_empty=True)
         req_str(self.precedence, "chain.precedence", allow_empty=True)
+        _check_confirmation_state(self.verification, self.confirmation, "chain step")
 
     def to_dict(self) -> Dict[str, Any]:
         d: Dict[str, Any] = {"change": self.change, "op": self.op, "verification": self.verification.value,
@@ -441,14 +455,17 @@ class ChainStep:
             d["effective_from"] = self.effective_from
         if self.precedence:
             d["precedence"] = self.precedence
+        if self.confirmation is not None:
+            d["confirmation"] = self.confirmation.to_dict()
         return d
 
     @classmethod
     def from_dict(cls, data: Any) -> "ChainStep":
         d = only_keys(data, required=("change", "op", "verification", "spans", "condition_state"),
-                      optional=("effective_from", "precedence"), ctx="chain step")
+                      optional=("effective_from", "precedence", "confirmation"), ctx="chain step")
         return cls(d["change"], d["op"], d["verification"], tuple(ScopeRef.from_dict(s) for s in d["spans"]),
-                   d.get("effective_from", ""), d["condition_state"], d.get("precedence", ""))
+                   d.get("effective_from", ""), d["condition_state"], d.get("precedence", ""),
+                   HumanConfirmation.from_dict(d["confirmation"]) if "confirmation" in d else None)
 
 
 @dataclass(frozen=True)
@@ -616,17 +633,58 @@ class ResolvedFact:
         self._check_scope()
         self._check_status()
         self._check_analysis()
+        self._check_confirmations()
 
     def _check_analysis(self) -> None:
-        """A value is presented only on a complete analysis, or one partial for a disclosable reason with the limit stated."""
+        """The analysis covers every document of the evidence, lists no unrelated complete document, and a value is shown only
+        on a complete analysis (every reason withholds: owner decision 2026-12-06)."""
         a = self.analysis
-        if a is None or self.status not in VALUE_STATUSES or a.complete:
+        if a is None:
             return
-        if not a.disclosable:
+        keys = {x.key for x in a.documents}
+        cited = {(e.source_id, e.source_version) for e in self.evidence}
+        missing = sorted(cited - keys)
+        if missing:
+            raise ResolvedFactError(f"the analysis does not cover {len(missing)} document(s) of the evidence")
+        for x in a.documents:
+            if x.key not in cited and x.complete:
+                raise ResolvedFactError("the analysis lists a complete document that is not evidence of the fact")
+        if self.status in VALUE_STATUSES and not a.complete:
             raise ResolvedFactError(f"a {self.status.value} fact needs a complete analysis; "
-                                    f"{sorted(r.value for r in a.all_reasons)} withholds its value")
-        if not self.gaps:
-            raise ResolvedFactError("a value shown on a partially analysed contract states the limit in its gaps")
+                                    f"{sorted(r.value for r in a.all_reasons) or ['no document analysed']} withholds its value")
+
+    def _check_confirmations(self) -> None:
+        """Every confirmation is bound to this fact's slot, the item's value, span, document and extractor, and to the
+        current documents and verifier (:func:`~.analysis.binding_of`); a chain step's record is its evidence item's."""
+        current = {e.source_version for e in self.evidence}
+        if self.analysis is not None:
+            current |= {x.source_version for x in self.analysis.documents}
+        by_ref: Dict[str, HumanConfirmation] = {}
+        for e in self.evidence:
+            c = e.confirmation
+            if c is None:
+                continue
+            stale = sorted(set(c.documents) - current)
+            if stale:
+                raise ResolvedFactError(f"the confirmation of {e.ref!r} names {len(stale)} document version(s) that are not "
+                                        "current; it is void")
+            want = binding_of(slot_ref=self.slot.ref, value_key=e.value.value_key() if e.value is not None else None,
+                              locator=e.span.locator, quote_hash=e.span.quote_hash, content_hash=e.content_hash,
+                              extractor=e.extractor, verifier_version=c.verifier_version, documents=c.documents)
+            if want != c.binding:
+                raise ResolvedFactError(f"the confirmation of {e.ref!r} is bound to something else (slot, value, span, "
+                                        "extractor, verifier or documents)")
+            if self.analysis is not None:
+                if c.verifier_version != self.analysis.verifier_version:
+                    raise ResolvedFactError(f"the confirmation of {e.ref!r} was given under another verifier version")
+                if parse_utc(c.at, "confirmation.at") > parse_utc(self.analysis.analysed_at, "analysis.analysed_at"):
+                    raise ResolvedFactError(f"the confirmation of {e.ref!r} is dated after the analysis")
+            prev = by_ref.setdefault(e.ref, c)
+            if prev != c:
+                raise ResolvedFactError(f"evidence {e.ref!r} carries two different confirmations")
+        for s in self.chain:
+            if s.confirmation is not None and by_ref.get(s.change) != s.confirmation:
+                raise ResolvedFactError(f"chain step {s.change!r} is confirmed by a record its evidence does not carry")
 
     # ------------------------------------------------------------------ rules
     def _check_scope(self) -> None:
@@ -935,7 +993,7 @@ class ResolvedFact:
     # ------------------------------------------------------------------ forms
     def to_dict(self) -> Dict[str, Any]:
         d: Dict[str, Any] = {
-            "schema": FACT_SCHEMA, "slot": self.slot.to_dict(), "as_of": self.as_of, "status": self.status.value,
+            "schema": FACT_SCHEMA if self.analysis is None else FACT_SCHEMA_V2, "slot": self.slot.to_dict(), "as_of": self.as_of, "status": self.status.value,
             "evidence": [e.to_dict() for e in self.evidence], "completeness": self.completeness.to_dict(),
             "snapshot_id": self.snapshot_id, "reader_scope": self.reader_scope.to_dict(),
             "chain": [s.to_dict() for s in self.chain], "basis": [b.to_dict() for b in self.basis],
@@ -959,7 +1017,11 @@ class ResolvedFact:
         d = only_keys(data, required=("schema", "slot", "as_of", "status", "evidence", "completeness", "snapshot_id",
                                       "reader_scope", "chain", "basis", "alternatives", "uncertainty", "gaps"),
                       optional=("value", "analysis"), ctx="resolved fact")
-        if d["schema"] != FACT_SCHEMA:
+        if d["schema"] == FACT_SCHEMA and "analysis" in d:
+            raise ResolvedFactError(f"a {FACT_SCHEMA} fact carries no analysis; one with an analysis is {FACT_SCHEMA_V2}")
+        if d["schema"] == FACT_SCHEMA_V2 and not isinstance(d.get("analysis"), dict):
+            raise ResolvedFactError(f"a {FACT_SCHEMA_V2} fact carries its analysis")
+        if d["schema"] not in (FACT_SCHEMA, FACT_SCHEMA_V2):
             raise ResolvedFactError(f"unsupported resolved fact schema {d['schema']!r}")
         return cls(SlotRef.from_dict(d["slot"]), d["as_of"], d["status"],
                    tuple(EvidenceItem.from_dict(e) for e in d["evidence"]), Completeness.from_dict(d["completeness"]),
@@ -1037,7 +1099,7 @@ class ResolvedContext:
     line_annotations: Tuple[LineAnnotation, ...] = ()
     facts: Tuple[ResolvedFact, ...] = ()
     gaps: Tuple[str, ...] = ()
-    analysis: Tuple[DocumentAnalysis, ...] = ()   # every document of the reader scope, as analysed (omitted when empty)
+    analysis: Optional[Tuple[DocumentAnalysis, ...]] = None   # v2: every document of the reader scope, document-wide reasons
 
     def __post_init__(self) -> None:
         req_hash(self.snapshot_id, "snapshot_id")
@@ -1055,13 +1117,12 @@ class ResolvedContext:
         for g in gaps:
             req_str(g, "gap", max_len=500)
         object.__setattr__(self, "gaps", gaps)
-        docs = tuple(self.analysis or ())
-        if not all(isinstance(x, DocumentAnalysis) for x in docs):
-            raise ResolvedFactError("analysis lists DocumentAnalysis records")
-        keys = [(x.source_id, x.source_version, x.path) for x in docs]
-        if len(set(keys)) != len(keys):
-            raise ResolvedFactError("a document is listed once in the context's analysis")
-        object.__setattr__(self, "analysis", tuple(sorted(docs, key=lambda x: (x.source_id, x.path, x.source_version))))
+        if self.analysis is not None:
+            try:
+                from .analysis import _documents
+                object.__setattr__(self, "analysis", _documents(tuple(self.analysis), "context analysis"))
+            except AnalysisError as exc:
+                raise ResolvedFactError(str(exc)) from None
         ids = [p.id for p in self.passages]
         if len(set(ids)) != len(ids):
             raise ResolvedFactError("passage ids are unique")
@@ -1102,6 +1163,32 @@ class ResolvedContext:
             if a.status is not want:
                 raise ResolvedFactError(f"line {a.line_id!r} is labelled {a.status.value}, but its evidence is "
                                         f"{want.value}")
+        self._check_analysis()
+
+    def _check_analysis(self) -> None:
+        """v2: the context lists every document of its passages and facts (document-wide reasons), every fact carries its
+        analysis, and no fact is complete over a document the context says was analysed in part."""
+        if self.analysis is None:
+            if any(f.analysis is not None for f in self.facts):
+                raise ResolvedFactError(f"a context with analysed facts is {CONTEXT_SCHEMA_V2} and carries its document analysis")
+            return
+        by_key = {x.key: x for x in self.analysis}
+        need = {(p.source_id, p.source_version) for p in self.passages}
+        for f in self.facts:
+            if f.analysis is None:
+                raise ResolvedFactError(f"every fact of a {CONTEXT_SCHEMA_V2} context carries its analysis")
+            need |= {(e.source_id, e.source_version) for e in f.evidence}
+        missing = sorted(need - set(by_key))
+        if missing:
+            raise ResolvedFactError(f"the context's analysis does not cover {len(missing)} document(s) it cites")
+        for f in self.facts:
+            if not f.analysis.complete:
+                continue
+            for e in f.evidence:
+                x = by_key[(e.source_id, e.source_version)]
+                if not x.complete:
+                    raise ResolvedFactError(f"fact {f.slot.ref!r} is complete over {e.source_id}@{e.source_version}, which the "
+                                            f"context says was analysed in part ({[r.value for r in x.reasons]})")
 
     def withheld_lines(self) -> Tuple[Tuple[str, str], ...]:
         """``(passage_id, line_id)`` of every line a consumer must not show: every annotated line of a slot whose
@@ -1117,11 +1204,12 @@ class ResolvedContext:
         return None
 
     def to_dict(self) -> Dict[str, Any]:
-        return {"schema": CONTEXT_SCHEMA, "snapshot_id": self.snapshot_id, "as_of": self.as_of,
+        return {"schema": CONTEXT_SCHEMA if self.analysis is None else CONTEXT_SCHEMA_V2, "snapshot_id": self.snapshot_id,
+                "as_of": self.as_of,
                 "reader_scope": self.reader_scope.to_dict(), "passages": [p.to_dict() for p in self.passages],
                 "line_annotations": [a.to_dict() for a in self.line_annotations],
                 "facts": [f.to_dict() for f in self.facts], "gaps": list(self.gaps),
-                **({"analysis": [x.to_dict() for x in self.analysis]} if self.analysis else {})}
+                **({"analysis": [x.to_dict() for x in self.analysis]} if self.analysis is not None else {})}
 
     def canonical_form(self) -> Dict[str, Any]:
         return self.to_dict()
@@ -1134,10 +1222,14 @@ class ResolvedContext:
     def from_dict(cls, data: Any) -> "ResolvedContext":
         d = only_keys(data, required=("schema", "snapshot_id", "as_of", "reader_scope", "passages",
                                       "line_annotations", "facts", "gaps"), optional=("analysis",), ctx="resolved context")
-        if d["schema"] != CONTEXT_SCHEMA:
+        if d["schema"] == CONTEXT_SCHEMA and "analysis" in d:
+            raise ResolvedFactError(f"a {CONTEXT_SCHEMA} context carries no analysis")
+        if d["schema"] == CONTEXT_SCHEMA_V2 and not isinstance(d.get("analysis"), list):
+            raise ResolvedFactError(f"a {CONTEXT_SCHEMA_V2} context carries its document analysis (a list)")
+        if d["schema"] not in (CONTEXT_SCHEMA, CONTEXT_SCHEMA_V2):
             raise ResolvedFactError(f"unsupported resolved context schema {d['schema']!r}")
         return cls(d["snapshot_id"], d["as_of"], ReaderScope.from_dict(d["reader_scope"]),
                    tuple(Passage.from_dict(p) for p in d["passages"]),
                    tuple(LineAnnotation.from_dict(a) for a in d["line_annotations"]),
                    tuple(ResolvedFact.from_dict(f) for f in d["facts"]), tuple(d["gaps"]),
-                   tuple(DocumentAnalysis.from_dict(x) for x in d.get("analysis", ())))
+                   tuple(DocumentAnalysis.from_dict(x) for x in d["analysis"]) if "analysis" in d else None)
