@@ -71,7 +71,9 @@ def test_N8_1_an_expiry_is_a_template_sentence_dated_as_its_step(text):
 
 def test_N8_5_an_expiry_on_its_step_date_holds():
     assert figure(lambda: _expiry("This Variation expires on 1 June 2023.")) == "24 months"
-    assert figure(lambda: _expiry("This Amendment ceases to apply on June 1, 2023.")) == "24 months"
+    assert figure(lambda: _expiry("This Variation ceases to apply on June 1, 2023.")) == "24 months"
+    # ninth review #3: the self-word is the instrument's own kind word ("This Amendment" in a Variation is not itself)
+    assert figure(lambda: _expiry("This Amendment ceases to apply on June 1, 2023.")) is None
 
 
 def _void(text, target=V3, value="36 months"):
@@ -160,7 +162,7 @@ def test_N8_4_the_title_is_what_is_revoked_not_a_mention(text):
 def test_N8_7_homoglyphs_never_resolve():
     assert figure(lambda: revoked(rev_text="The Sеcond Variation is revoked.")) is None
     assert figure(lambda: revoked(rev_text="The Second Variation and the Тhird Variation are revoked.", third=True)) is None
-    assert R.lifecycle_sentence("The Sеcond Variation is revoked.") == ""
+    assert R.match_lifecycle("The Sеcond Variation is revoked.") is None
     assert R.match_lifecycle("The Ｓｅｃｏｎｄ Variation is revoked.")[1]["t"] == "second variation"     # NFKC width only
 
 

@@ -53,7 +53,9 @@ def lifecycle_analysed(f, texts=None, signed=True):
     have = {e.ref for e in f.evidence}
     extra = [_heading(i) for i in sorted(insts) if i in HEADS and f"{i}#title" not in have]
     g = gf.bind(dataclasses.replace(f, evidence=(*f.evidence, *extra)))
-    texts = {**{f"{i}#title": HEADS[i][0] for i in HEADS}, **(texts or {})}
+    texts = {**{f"{i}#title": HEADS[i][0] for i in HEADS},
+             **{e.ref: "WHEREAS this agreement is supplemental to the Master Services Agreement dated 15 January 2022."
+                for e in g.evidence if e.ref.endswith("#recital")}, **(texts or {})}
     items = list(g.evidence)
     out = []
     dates = {i: d for i, (_h, d) in HEADS.items()}
