@@ -254,7 +254,8 @@ def acting_lifecycle(chain: Tuple["ChainStep", ...], items: Mapping[str, "Eviden
     """The lifecycle steps (revocations, expiries and void patches) that act, decided on what voids what, never on the order
     the chain lists them in (H4): a revocation acts unless its own instrument is revoked by an acting revocation, or a void
     patch that acts withdraws it (M3); a void patch acts unless its instrument is revoked or it is itself withdrawn by an
-    acting void patch. None when the voiding relation has a cycle (the fact is then unresolved)."""
+    acting void patch. None when the voiding relation has a cycle anywhere (N8-8: decided on the whole relation first, so the
+    answer never depends on the order steps are visited); the fact is then unresolved."""
     life = [i for i, st in enumerate(chain) if st.op == "revoke" or _is_void_patch(st, items)]
 
     def killers(i: int) -> List[int]:
@@ -263,31 +264,27 @@ def acting_lifecycle(chain: Tuple["ChainStep", ...], items: Mapping[str, "Eviden
             (chain[k].op == "revoke" and chain[k].target == _inst(st.change)) or
             (chain[k].op == "patch" and chain[k].target == st.change))]
 
-    memo: Dict[int, Optional[bool]] = {}
+    edges = {i: killers(i) for i in life}
+    state: Dict[int, int] = {}
 
-    def acting(i: int) -> Optional[bool]:
-        if i in memo:
-            return memo[i]
-        memo[i] = None                    # on the stack: a cycle
-        out: Optional[bool] = True
-        for k in killers(i):
-            a = acting(k)
-            if a is None:
-                return None
-            if a:
-                out = False
-                break
-        memo[i] = out
-        return out
+    def cyclic(i: int) -> bool:                # depth-first search over the whole relation
+        state[i] = 1
+        for k in edges[i]:
+            if state.get(k) == 1 or (state.get(k) is None and cyclic(k)):
+                return True
+        state[i] = 2
+        return False
 
-    result = set()
-    for i in life:
-        a = acting(i)
-        if a is None:
-            return None
-        if a:
-            result.add(i)
-    return frozenset(result)
+    if any(state.get(i) is None and cyclic(i) for i in life):
+        return None
+    memo: Dict[int, bool] = {}
+
+    def acting(i: int) -> bool:
+        if i not in memo:
+            memo[i] = not any(acting(k) for k in edges[i])
+        return memo[i]
+
+    return frozenset(i for i in life if acting(i))
 
 
 def voided_steps(chain: Tuple["ChainStep", ...], items: Mapping[str, "EvidenceItem"]) -> FrozenSet[int]:
@@ -325,8 +322,9 @@ def revoked_instruments(chain: Tuple["ChainStep", ...], items: Mapping[str, "Evi
 REVOCATION_WORDING = re.compile(
     r"\b(?:is|are|shall\s+be|has\s+been|have\s+been)\s+(?:hereby\s+)?(?:revoked|rescinded|cancell?ed|terminated|annulled|"
     r"withdrawn|voided|discharged)\b|\bhereby\s+(?:revokes?|rescinds?|cancels?|terminates?|annuls?|withdraws?)\b|"
-    r"\b(?:expires?|expired|lapses?|lapsed)\b|\bshall\s+(?:expire|lapse|cease\s+to\s+have\s+effect)\b|"
-    r"\bceases?\s+to\s+have\s+(?:any\s+)?effect\b|\bnull\s+and\s+void\b|\bof\s+no\s+(?:further\s+)?(?:force\s+or\s+)?effect\b",
+    r"\b(?:expires?|expired|lapses?|lapsed)\b|\bshall\s+(?:expire|lapse|cease\s+to\s+(?:apply|have\s+effect))\b|"
+    r"\bceases?\s+to\s+(?:apply|have\s+(?:any\s+)?effect|be\s+in\s+force)\b|"
+    r"\b(?:applies|apply|remains?\s+in\s+(?:full\s+)?(?:force|effect)|is\s+in\s+force)\s+(?:only\s+)?until\b|\bnull\s+and\s+void\b|\bof\s+no\s+(?:further\s+)?(?:force\s+or\s+)?effect\b",
     re.I)
 #: Wording that withdraws a change (a void patch's controlling text carries it).
 VOID_WORDING = re.compile(
@@ -336,7 +334,8 @@ VOID_WORDING = re.compile(
     r"\bno\s+longer\s+appl(?:y|ies)\b", re.I)
 #: An instrument ending itself ("This Variation expires ..."): an expiry, the only revocation whose target is its own instrument.
 SELF_EXPIRY_WORDING = re.compile(
-    r"\bthis\s+(?:[A-Za-z]+\s+){0,3}?(?:shall\s+|will\s+)?(?:expires?|lapses?|terminates?|ceases?|"
+    r"\bthis\s+(?:[A-Za-z]+\s+){0,3}?(?:shall\s+|will\s+)?(?:expires?|lapses?|terminates?|ceases?|(?:applies|remains\s+in\s+"
+    r"(?:full\s+)?(?:force|effect))\s+(?:only\s+)?until|"
     r"(?:is|are|shall\s+be)\s+(?:hereby\s+)?(?:revoked|terminated|rescinded|cancell?ed|withdrawn))\b", re.I)
 _TITLE_CUT = re.compile(r"\s+(?:by\s+and\s+)?between\b|\s+dated\b|\s+made\b|\s+entered\b|\s+of\s+even\s+date\b|[,;:(]|\.(?!\s*[0-9])", re.I)
 
@@ -355,6 +354,112 @@ def instrument_title(heading: str) -> str:
     while words and words[0] in ("the", "this"):
         words = words[1:]
     return " ".join(words) if len(words) >= 2 or (words and len(words[0]) > 3) else ""
+
+
+_TMONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
+           "december")
+_TDATE = (r"(?:[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{1,2} (?:" + "|".join(_TMONTHS) + r") [0-9]{4}|(?:" + "|".join(_TMONTHS) +
+          r") [0-9]{1,2}, [0-9]{4})")
+_TTITLE = r"[A-Za-z][A-Za-z0-9.'&-]*(?: [A-Za-z0-9][A-Za-z0-9.'&-]*)*?"
+_NUM_WORDS = {w: str(i) for i, w in enumerate(("zero one two three four five six seven eight nine ten eleven twelve").split())}
+#: The lifecycle templates (eighth #55 review): a revocation, an expiry or a void patch is read only from a controlling sentence
+#: that matches one of these IN FULL. Nothing else is allowed in the sentence: no negation, condition, option, scope or "only".
+LIFECYCLE_TEMPLATES: Mapping[str, "re.Pattern[str]"] = {
+    "revocation": re.compile(rf"(?:the )?(?P<t>{_TTITLE})(?: dated (?P<d>{_TDATE}))? (?:is|are) (?:hereby )?"
+                             rf"(?:revoked|rescinded|terminated|cancell?ed)(?: with effect from (?P<e>{_TDATE}))?\.", re.I),
+    "expiry": re.compile(rf"this (?P<t>{_TTITLE}) (?:expires|shall expire|ceases to apply|shall cease to apply|ceases to have "
+                         rf"effect|shall cease to have effect) on (?P<e>{_TDATE})\.", re.I),
+    "void": re.compile(rf"(?:paragraph|clause|section) (?P<n>[0-9]+(?:\.[0-9]+)*|{'|'.join(_NUM_WORDS)}) of (?:the )?"
+                       rf"(?P<t>{_TTITLE})(?: dated (?P<d>{_TDATE}))? is (?:hereby )?(?:withdrawn|deleted|revoked|rescinded)"
+                       rf"(?: and (?:is )?of no(?: further)? effect)?(?: with effect from (?P<e>{_TDATE}))?\.", re.I),
+    "void_revocation": re.compile(rf"the revocation of (?:the )?(?P<t>{_TTITLE})(?: dated (?P<d>{_TDATE}))? is (?:hereby )?"
+                                  rf"withdrawn(?: with effect from (?P<e>{_TDATE}))?\.", re.I),
+}
+#: Words an expiry may call its own instrument by ("This Amendment expires on ..."), besides its own title's last words.
+SELF_WORDS = frozenset(("agreement", "amendment", "variation", "instrument", "deed", "letter", "document", "addendum",
+                        "supplement", "order", "contract"))
+
+
+def _ascii_letters(text: str) -> bool:
+    """Whether every letter of ``text`` (NFKC) is an ASCII letter: a lifecycle sentence or a title is read only in plain
+    letters, so a look-alike from another script (a homoglyph) can never pass for a title (N8-7)."""
+    return all(ch.isascii() for ch in unicodedata.normalize("NFKC", text) if ch.isalpha())
+
+
+def lifecycle_sentence(text: str) -> str:
+    """The controlling sentence of a lifecycle item, normalised for the templates: NFKC, without a leading locator ("[1#c1]")
+    or enumerator ("2."), single spaces; "" when it holds a letter outside ASCII (a homoglyph is never read)."""
+    t = unicodedata.normalize("NFKC", text)
+    t = re.sub(r"^\s*\[[^\]]*\]\s*", "", t)
+    t = re.sub(r"^\s*\(?[0-9a-z]{1,3}[.)]\s+", "", t)
+    t = " ".join(t.split())
+    return t if t and _ascii_letters(t) else ""
+
+
+def parse_date(text: str) -> str:
+    """An ISO date from a template date (2023-06-01, 1 June 2023, June 1, 2023); "" when it is not a valid date."""
+    t = " ".join(text.lower().replace(",", " ").split())
+    m = re.fullmatch(r"([0-9]{4})-([0-9]{2})-([0-9]{2})", t)
+    if m:
+        y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    else:
+        parts = t.split()
+        if len(parts) != 3:
+            return ""
+        if parts[0].isdigit():
+            d, mon, y = parts
+        else:
+            mon, d, y = parts
+        if mon not in _TMONTHS or not d.isdigit() or not y.isdigit():
+            return ""
+        y, mo, d = int(y), _TMONTHS.index(mon) + 1, int(d)
+    try:
+        return _date(y, mo, d).isoformat()
+    except ValueError:
+        return ""
+
+
+def match_lifecycle(text: str) -> Optional[Tuple[str, Dict[str, str]]]:
+    """``(template name, fields)`` when the whole sentence matches a lifecycle template (dates as ISO, ``t`` the title words
+    normalised); None otherwise."""
+    t = lifecycle_sentence(text)
+    if not t:
+        return None
+    for name, rx in LIFECYCLE_TEMPLATES.items():
+        m = rx.fullmatch(t)
+        if m is None:
+            continue
+        g = {k: (v or "") for k, v in m.groupdict().items()}
+        for k in ("d", "e"):
+            if g.get(k):
+                g[k] = parse_date(g[k])
+                if not g[k]:
+                    return None
+        g["t"] = _norm_words(g["t"]).strip()
+        if "n" in g:
+            g["n"] = _NUM_WORDS.get(g["n"].lower(), g["n"])
+        return name, g
+    return None
+
+
+def resolve_title(title: str, dated: str, heads: Mapping[str, Tuple[str, str]]) -> Optional[str]:
+    """The one family instrument a template's title (and date) names, by its full heading: the title words equal to its
+    heading's title, and the date (when given) its signing date; a single kind word with a date ("the amendment dated ...")
+    names the one instrument of that kind signed that day. None when no instrument, or more than one, is named: identical
+    titles the date does not separate are unresolved (N8-3)."""
+    hits = [i for i, (t, signed) in heads.items() if t == title and (not dated or signed == dated)]
+    if not hits and dated and len(title.split()) == 1:
+        hits = [i for i, (t, signed) in heads.items() if title in t.split() and signed == dated]
+    return hits[0] if len(hits) == 1 else None
+
+
+def _without_qualified(text: str, mine: Iterable[str], other: str) -> str:
+    """``text`` (normalised) with "<target title> to / of / under the <other title>" reduced to the target title: naming the
+    agreement a revoked instrument amends ("Amendment No. 1 to the Master Services Agreement") names one instrument."""
+    t = _norm_words(text)
+    for m in mine:
+        t = re.sub(rf" {re.escape(m)} (?:to|of|under|amending|varying|supplemental to) (?:the )?{re.escape(other)} ", f" {m} ", t)
+    return t
 
 
 def names_title(text: str, title: str) -> bool:
@@ -580,6 +685,11 @@ def _date_states(raw: str, iso: str) -> bool:
 SIGN_WORDS: Mapping[str, int] = {
     "reduced by": -1, "decreased by": -1, "lowered by": -1, "shortened by": -1, "less": -1, "minus": -1,
     "a credit of": -1, "increased by": 1, "raised by": 1, "extended by": 1, "plus": 1}
+#: Words after the magnitude that state its sign: "50% adjustment (decreased)" is -50%. They are sign words as much as the
+#: ones in front (:func:`sign_word` reports them): only a relative change states them.
+SIGN_SUFFIXES: Mapping[str, int] = {
+    "adjustment (decreased)": -1, "adjustment (reduced)": -1, "adjustment (lowered)": -1,
+    "adjustment (increased)": 1, "adjustment (raised)": 1}
 #: The raw forms of a stated absence (kind ``none``); ``deleted`` is the fixed form of a deletion.
 NONE_RAWS: FrozenSet[str] = frozenset({"none", "nil", "n/a", "not applicable", "no fee", "no fees", "no charge",
                                        "free of charge", "waived", DELETED_RAW})
@@ -597,7 +707,8 @@ _SIGN_RE = re.compile(r"^(?P<pre>(?:[A-Z]{3}|US\$|[A-Z]{1,2}\$|[€£₹₩])?\s
 def sign_word(raw: str) -> str:
     """The sign words a raw form starts with (:data:`SIGN_WORDS`), or ""."""
     low = " ".join(raw.replace("\u00a0", " ").split()).lower()
-    return next((w for w in sorted(SIGN_WORDS, key=len, reverse=True) if low.startswith(w + " ")), "")
+    return next((w for w in sorted(SIGN_WORDS, key=len, reverse=True) if low.startswith(w + " ")), "") or \
+        next((w for w in sorted(SIGN_SUFFIXES, key=len, reverse=True) if low.endswith(" " + w)), "")
 
 
 def _split_sign(text: str) -> Tuple[str, int, bool]:
@@ -606,6 +717,9 @@ def _split_sign(text: str) -> Tuple[str, int, bool]:
     for words, sign in sorted(SIGN_WORDS.items(), key=lambda kv: -len(kv[0])):
         if low.startswith(words + " "):
             return text[len(words) + 1:], sign, True
+    for words, sign in sorted(SIGN_SUFFIXES.items(), key=lambda kv: -len(kv[0])):
+        if low.endswith(" " + words):
+            return text[:-(len(words) + 1)], sign, True
     m = _SIGN_RE.match(text)
     if m:
         return m.group("pre") + text[m.end():], -1, True
@@ -625,7 +739,8 @@ def raw_states_value(v: TypedValue) -> bool:
     """``v.raw`` is plain (:func:`raw_is_plain`) and, read by the strict parser of its kind, gives exactly ``v``: a faithful
     rendering, with no qualifying text and no other grouping or decimal form (G10). A no-break space reads as a space.
 
-    The sign is stated by a minus sign or by one of :data:`SIGN_WORDS` in front of the magnitude ("reduced by 10%" is -10%);
+    The sign is stated by a minus sign, by one of :data:`SIGN_WORDS` in front of the magnitude ("reduced by 10%" is -10%) or by
+    one of :data:`SIGN_SUFFIXES` after it ("10% adjustment (decreased)");
     a negative value needs a stated negative sign and a stated sign must agree with the value. A count may carry its number
     word and one plain noun ("three (3) sites"); a date is ISO or "13 January 2023" / "January 13, 2023"; ``none`` is one of
     :data:`NONE_RAWS`. A ``text`` value has no typed reading and states no figure."""
@@ -1927,7 +2042,8 @@ class ResolvedFact:
         if self.value is not None and not (last is not None and last.op in ("relative", "setref")):
             for c in controlling:
                 if c.text is not None and c.value is not None and \
-                        any(f"{w} {_plain_compare(c.value.raw).lower()}" in _plain_compare(c.text.text).lower() for w in SIGN_WORDS):
+                        (any(f"{w} {_plain_compare(c.value.raw).lower()}" in _plain_compare(c.text.text).lower() for w in SIGN_WORDS) or
+                         any(f"{_plain_compare(c.value.raw).lower()} {w}" in _plain_compare(c.text.text).lower() for w in SIGN_SUFFIXES)):
                     raise ResolvedFactError(f"controlling text of {c.ref!r} states a change of the value, not the value (b1)")
         for e in self.evidence:
             if e.kind in (EvidenceKind.CLAUSE, EvidenceKind.DEFINITION, EvidenceKind.RESTATEMENT) and e.value is None and \
@@ -2010,20 +2126,22 @@ class ResolvedFact:
             raise ResolvedFactError("a change controls a fact only as a step of its chain")
 
     def _check_lifecycle(self, controlling: List[EvidenceItem]) -> None:
-        """Seventh #55 review: what a revocation, an expiry or a void patch does is derived from its evidence, never taken from
-        the step's ``op`` or ``target`` alone.
+        """What a revocation, an expiry or a void patch does is read from its controlling sentence by positive parsing, never
+        taken from the step's ``op`` or ``target`` (seventh and eighth #55 reviews).
 
-        * H1: a revoke step's text states a revocation or an expiry, a void patch's text a withdrawal; neither states a value.
-          Revocation or withdrawal wording on any item of the fact is accounted for by a step that applies it, or the fact is
-          unresolved; a membership item whose text states a figure is unparsed.
-        * H2: the target is the instrument the text names: its title (from that instrument's own heading in the evidence) is in
-          the text, and no other instrument's title is; only an expiry ("This Variation expires") targets its own instrument.
-          A patch's target is a change an earlier step of this chain applies, never the patch itself.
-        * H3: nothing of a revoked instrument controls; a revoked base statement leaves the fact unresolved (or deleted, with
-          deletion wording).
-        * H4/M4: revocations are ordered by signing date (every revocation signed, no two on one day), and a revocation is
-          signed no earlier than the instrument it revokes. M2: a revocation, expiry or void patch states its date.
-        * H5 (owner decision A): a patch of a change that a later step already replaced is withheld.
+        * A revoke or void step is admissible only if its controlling sentence matches IN FULL one of
+          :data:`LIFECYCLE_TEMPLATES`; nothing else may be in the sentence (no negation, condition, option, scope, "only"). Any
+          other wording is ``lifecycle_wording_unparsed``: the fact is unresolved.
+        * The instrument a template names resolves to exactly one family instrument by its full heading (title, and the date when
+          titles collide; plain letters only, so a homoglyph never resolves), and it is the step's target: a revocation's
+          instrument, an expiry's own instrument, a void patch's change (that instrument's paragraph), or the revocation a
+          withdrawal withdraws. A template's effective date equals the step's.
+        * A lifecycle sentence about a family instrument (a template sentence, or revocation wording naming an instrument by its
+          heading) that no step applies leaves the fact unresolved; generic wording ("until this Agreement expires") does not.
+          A membership item whose text states a figure is unparsed.
+        * H3: nothing of a revoked instrument controls; a revoked base statement leaves the fact unresolved (or deleted).
+        * H4/M4: revocations are ordered by distinct signing dates, each no earlier than the instrument it revokes. M2: every
+          revocation, expiry and void patch is dated. H5 (owner decision A): a patch of an already-replaced change is withheld.
 
         What acts is computed by :func:`acting_lifecycle`, so the order the chain lists its steps in never changes the result."""
         by_ref = {e.ref: e for e in self.evidence}
@@ -2033,78 +2151,104 @@ class ResolvedFact:
         if acting is None:
             raise ResolvedFactError("the revocations and withdrawals of the chain void each other in a cycle: the fact is "
                                     "unresolved")
-        titles: Dict[str, set] = {}
-        for e in self.evidence:
-            if e.kind is EvidenceKind.HEADING and e.text is not None:
-                t = instrument_title(e.text.text)
-                if t:
-                    titles.setdefault(_inst(e.ref), set()).add(t)
+        removed = voided_steps(chain, by_ref)
 
         def signed_of(inst: str) -> Optional[str]:
             dates = {e.signed for e in self.evidence if _inst(e.ref) == inst and e.signed}
             return next(iter(dates)) if len(dates) == 1 else None
+
+        heads: Dict[str, Tuple[str, str]] = {}
+        plain_heads = True
+        for e in self.evidence:
+            if e.kind is EvidenceKind.HEADING and e.text is not None:
+                if not _ascii_letters(e.text.text):
+                    plain_heads = False
+                t = instrument_title(e.text.text)
+                if t:
+                    heads[_inst(e.ref)] = (t, signed_of(_inst(e.ref)) or "")
+
+        def unparsed(ref: str, why: str) -> ResolvedFactError:
+            return ResolvedFactError(f"lifecycle_wording_unparsed: {ref!r}: {why}; the fact is unresolved")
 
         for i, st in enumerate(chain):
             it = by_ref.get(st.change)
             if it is None:
                 continue
             text = it.text.text if it.text is not None else None
-            if st.op == "revoke":
+            void = _is_void_patch(st, by_ref)
+            if st.op == "revoke" or void:
                 if it.value is not None:
                     raise ResolvedFactError(f"revocation {st.change!r} states a value: a revocation sets none (H1)")
                 if not st.effective_from:
-                    raise ResolvedFactError(f"revocation {st.change!r} is undated: the fact is unresolved (M2)")
-                if v2 and (text is None or not REVOCATION_WORDING.search(text)):
-                    raise ResolvedFactError(f"revocation {st.change!r}: its text states no revocation or expiry (H1)")
-                own = _inst(st.change)
-                self_expiry = text is not None and bool(SELF_EXPIRY_WORDING.search(text))
-                if st.target == own:
-                    if v2 and not self_expiry:
-                        raise ResolvedFactError(f"revocation {st.change!r} targets its own instrument without expiry wording: "
-                                                "an instrument does not revoke itself (H2)")
-                    continue
-                if self_expiry:
-                    raise ResolvedFactError(f"revocation {st.change!r} states an expiry of its own instrument but targets "
-                                            "another (H2)")
-                if v2:
-                    mine = titles.get(st.target, set())
-                    if not any(names_title(text, t) for t in mine):
-                        raise ResolvedFactError(f"revocation {st.change!r}: its text does not name the instrument it targets "
-                                                "(by that instrument's own heading) (H2)")
-                    for other, theirs in titles.items():
-                        if other != st.target and any(names_title(text, o) and not any(f" {o} " in f" {t} " for t in mine)
-                                                      for o in theirs):
-                            raise ResolvedFactError(f"revocation {st.change!r}: its text names another instrument as well; "
-                                                    "the target is ambiguous (H2)")
-                target_signed = signed_of(st.target)
-                if not v2:
-                    continue                 # a v1 fact carries no signing dates (and never presents a value)
-                if not it.signed or target_signed is None:
-                    raise _SigningOrderError(f"signing_order_incomplete: revocation {st.change!r} or the instrument it revokes "
-                                            "has no signing date (H4)")
-                if it.signed < target_signed:
-                    raise ResolvedFactError(f"revocation {st.change!r} is signed before the instrument it revokes (M4)")
-            elif st.op == "patch":
+                    raise ResolvedFactError(f"{st.op} {st.change!r} is undated: the fact is unresolved (M2)")
+            if st.op == "patch":
+                if st.target == st.change:
+                    raise ResolvedFactError(f"patch {st.change!r} targets itself (H2)")
+                later = any(k > i and k not in removed and chain[k].op in ("set", "restate", "delete") for k in range(len(chain)))
+                if not void and later:
+                    continue             # a later change that holds sets the value again: this patch decides nothing
                 earlier = [k for k in range(i) if chain[k].change == st.target]
-                if st.target == st.change or not earlier:
-                    raise ResolvedFactError(f"patch {st.change!r} targets {st.target!r}, which no earlier step of this chain "
-                                            "applies (H2)")
-                for k in range(earlier[0] + 1, i):
-                    o = chain[k]
-                    if o.op in ("set", "relative", "setref", "restate", "delete") or (o.op == "patch" and not
-                                                                                      _is_void_patch(o, by_ref)):
-                        raise ResolvedFactError(f"patch {st.change!r} changes {st.target!r}, which a later change already "
-                                                "replaced: the fact is unresolved (owner decision A, H5)")
-                if it.value is None:
-                    if not st.effective_from:
-                        raise ResolvedFactError(f"void patch {st.change!r} is undated: the fact is unresolved (M2)")
-                    if v2 and (text is None or not VOID_WORDING.search(text)):
-                        raise ResolvedFactError(f"void patch {st.change!r}: its text states no withdrawal (H1)")
+                if not later:
+                    if not earlier:
+                        raise ResolvedFactError(f"patch {st.change!r} targets {st.target!r}, which no earlier step of this "
+                                                "chain applies (H2)")
+                    for k in range(earlier[0] + 1, i):
+                        o = chain[k]
+                        if o.op in ("set", "relative", "setref", "restate", "delete") or (o.op == "patch" and not
+                                                                                          _is_void_patch(o, by_ref)):
+                            raise ResolvedFactError(f"patch {st.change!r} changes {st.target!r}, which a later change already "
+                                                    "replaced: the fact is unresolved (owner decision A, H5)")
+            if not v2 or not (st.op == "revoke" or void):
+                continue
+            if not plain_heads:
+                raise unparsed(st.change, "a family heading is not in plain letters (a look-alike title cannot be resolved)")
+            got = match_lifecycle(text or "")
+            if got is None:
+                raise unparsed(st.change, "its sentence matches no lifecycle template in full")
+            name, g = got
+            if g.get("e") and g["e"] != st.effective_from:
+                raise unparsed(st.change, "the date its sentence states is not the step's effective date (N8-5)")
+            own = _inst(st.change)
+            if st.op == "revoke":
+                if name == "expiry":
+                    words = heads.get(own, ("", ""))[0].split()
+                    if st.target != own or not (g["t"] in SELF_WORDS or (words and " ".join(words[-len(g["t"].split()):]) ==
+                                                                         g["t"])):
+                        raise unparsed(st.change, "an expiry ends its own instrument, named as itself")
+                elif name == "revocation":
+                    named = resolve_title(g["t"], g.get("d", ""), heads)
+                    if named is None or named != st.target or named == own:
+                        raise unparsed(st.change, "the instrument its sentence revokes is not exactly the step's target "
+                                                  "(resolved by full heading)")
+                else:
+                    raise unparsed(st.change, "a revocation's sentence is a revocation or an expiry")
+                target_signed = signed_of(st.target)
+                if st.target != own:
+                    if not it.signed or target_signed is None:
+                        raise _SigningOrderError(f"signing_order_incomplete: revocation {st.change!r} or the instrument it "
+                                                 "revokes has no signing date (H4)")
+                    if it.signed < target_signed:
+                        raise ResolvedFactError(f"revocation {st.change!r} is signed before the instrument it revokes (M4)")
+            else:
+                named = resolve_title(g["t"], g.get("d", ""), heads)
+                if name == "void":
+                    parts = st.target.split("#")
+                    if named is None or len(parts) < 3 or parts[0] != named or parts[1] != g["n"]:
+                        raise unparsed(st.change, "the paragraph its sentence withdraws is not exactly the step's target")
+                elif name == "void_revocation":
+                    if named is None or not any(o.change == st.target and o.op == "revoke" and o.target == named
+                                                for o in chain):
+                        raise unparsed(st.change, "the revocation its sentence withdraws is not the step's target")
+                else:
+                    raise unparsed(st.change, "a void patch's sentence withdraws a paragraph or a revocation")
         revs = [by_ref[st.change] for st in chain if st.op == "revoke" and st.change in by_ref]
         signs = [r.signed for r in revs]
         if v2 and revs and (not all(signs) or len(set(signs)) != len(signs)):
             raise _SigningOrderError("signing_order_incomplete: the revocations are not ordered by distinct signing dates (H4)")
         accounted = {st.change for st in chain if st.op in ("revoke", "delete") or _is_void_patch(st, by_ref)}
+        chain_refs = {st.change for st in chain}
+        applied_insts = {_inst(r) for r in chain_refs} | {_inst(c.ref) for c in controlling}
+        titles = {q: t for q, (t, _d) in heads.items()}
         for e in self.evidence:
             if e.text is None:
                 continue
@@ -2113,17 +2257,26 @@ class ResolvedFact:
             if e.value is not None or e.ref in accounted or e.role is EvidenceRole.SCHEDULED or \
                     (e.effective_from and e.effective_from > self.as_of):
                 continue
-            if REVOCATION_WORDING.search(e.text.text) or VOID_WORDING.search(e.text.text):
-                raise ResolvedFactError(f"{e.ref!r} states a revocation or withdrawal that no step of the chain applies: the "
-                                        "fact is unresolved (H1)")
+            words = bool(REVOCATION_WORDING.search(e.text.text) or VOID_WORDING.search(e.text.text))
+            about = match_lifecycle(e.text.text) is not None or (words and (
+                not _ascii_letters(e.text.text) or any(names_title(e.text.text, t) for t in titles.values())))
+            if not about:
+                continue                 # generic wording that names no family instrument (N8-6)
+            if e.role is EvidenceRole.SUPERSEDED and e.superseded_by in chain_refs and not any(
+                    names_title(e.text.text, titles[q]) for q in applied_insts if q in titles):
+                continue                 # a deletion a later applied change replaced (it names no instrument that applies)
+            raise ResolvedFactError(f"{e.ref!r} states a revocation or withdrawal of a family instrument that no step of the "
+                                    "chain applies: the fact is unresolved (H1)")
         revoked = {chain[k].target for k in acting if chain[k].op == "revoke"}
         if self.status is FactStatus.IN_FORCE:
             for c in controlling:
                 if _inst(c.ref) in revoked:
                     raise ResolvedFactError(f"{c.ref!r} comes from a revoked instrument and never controls (H3)")
+        stepped = {_inst(st.change) for st in chain}
         for e in self.evidence:
+            # a statement of an instrument that applies no step of its own (the base agreement), revoked
             if e.kind in (EvidenceKind.CLAUSE, EvidenceKind.DEFINITION, EvidenceKind.RESTATEMENT) and e.value is not None and \
-                    _inst(e.ref) in revoked and self.status is not FactStatus.DELETED:
+                    _inst(e.ref) in revoked and _inst(e.ref) not in stepped and self.status is not FactStatus.DELETED:
                 raise ResolvedFactError(f"the instrument of {e.ref!r} is revoked: the fact is unresolved, or deleted (H3)")
 
     def _last_applied(self) -> Optional["ChainStep"]:

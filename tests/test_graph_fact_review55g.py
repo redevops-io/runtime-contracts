@@ -141,7 +141,7 @@ def test_H2_an_instrument_does_not_revoke_itself_except_by_expiry():
                  it(VAR, ER.SUPERSEDED, value="36 months", eff="2023-02-01", sb=X), it(X, ER.CONTEXT, eff="2023-06-01")]
         return build(items, [step(VAR, "set", "2023-02-01"), step(X, "revoke", "2023-06-01", target=gf.VARIATION)],
                      "24 months", BasisKind.REVOCATION, {X: text})
-    assert figure(lambda: expiry("This Variation expires on the first of June.")) == "24 months"
+    assert figure(lambda: expiry("This Variation expires on 1 June 2023.")) == "24 months"
     assert figure(lambda: expiry("The Second Variation is revoked.")) is None
 
 
