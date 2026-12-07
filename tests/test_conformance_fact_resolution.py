@@ -189,7 +189,10 @@ def test_the_schema_never_passes_a_record_the_validator_presents_as_invalid():
 def test_the_schema_rejects_every_response_the_validator_withholds_as_a_whole():
     """Envelope rules live in the schema too, so a schema-only consumer cannot accept a response the validator refuses."""
     v = _schema_validator()
-    accepted = [c.id for c in CASES + GEN_CASES if not c.options and
+    # JSON Schema cannot state uniqueness by key (uniqueItems compares whole items), so a context analysis that lists one
+    # document twice with different reasons is necessarily schema-valid; the validator refuses it.
+    exempt = {"n.context_analysis_duplicate"}
+    accepted = [c.id for c in CASES + GEN_CASES if c.id not in exempt and c.options == oracle.DEFAULT_OPTIONS and
                 oracle.outcome(c.response)["withheld_all"] is not None and not list(v.iter_errors(c.response))]
     assert accepted == [], accepted
 

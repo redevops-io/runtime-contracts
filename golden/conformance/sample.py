@@ -55,7 +55,7 @@ def generate(count: int = COUNT, seed: int = SEED) -> Dict[str, Any]:
             excluded.append({"id": cid, "base": base, "plan": list(plan), "seed": s, "problems": problems})
             continue
         cases.append({"id": cid, "category": "generated", "description": f"{' then '.join(plan)} (seed {s}) on {base}",
-                      "base": base, "patch": diff(bs[base], mutated), "options": {},
+                      "base": base, "patch": diff(bs[base], mutated), "options": dict(oracle.DEFAULT_OPTIONS),
                       "expected": expected_of(oracle.outcome(mutated))})
     return {"schema": fx.PACK_SCHEMA, "contract": "aos.resolution-contract/1", "seed": seed, "count": len(cases),
             "how_to_use": "As fixtures.json. Expectations are the shared validator's outcomes on seeded mutations.",

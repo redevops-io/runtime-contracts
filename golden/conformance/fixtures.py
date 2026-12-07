@@ -31,6 +31,7 @@ from runtime_contracts.graph.resolved import ResolvedFact
 from golden import graph_facts as gf
 
 from . import build as b
+from . import oracle
 from .patch import diff
 
 HERE = pathlib.Path(__file__).parent
@@ -127,7 +128,7 @@ def case(category: str, cid: str, description: str):
             resp = b.base_response()
             out = fn(resp)
             payload, expected = out if isinstance(out, tuple) else (resp, out)
-            options = expected.pop("options", {})
+            options = {**oracle.DEFAULT_OPTIONS, **expected.pop("options", {})}
             return {"id": cid, "category": category, "description": description, "payload": payload, "expected": expected,
                     "options": options}
         make.__name__ = cid
@@ -210,7 +211,7 @@ _analysis_edit("analysis.documents_empty", "no document analysed while the fact 
 def _(r):
     f = gf.facts()["in_force_later_effective"]
     rederive(r, W, f)
-    return withheld(base_expected(r), W, "malformed")
+    return withheld(base_expected(r), W, "unsupported_version")
 
 
 @case("analysis_missing_or_malformed", "analysis.context_missing", "the context carries no document analysis")
@@ -717,14 +718,16 @@ def _(r):
 
 # ---- citations bound to a missing or mismatched fact
 def _unbound(cid: str, why: str, ref: str, lst: str, edit: Callable[[Dict[str, Any]], None]):
+    """The entry is unbound (dropped, never counted). It was the only entry for its evidence item, so the bound entries no
+    longer equal the derived set: the fact is withheld (contradictory_status)."""
     def fn(r):
         d = decision(r, ref)
         e = d[lst][0]
         edit(e)
-        exp = base_expected(r)
+        exp = withheld(base_expected(r), ref, "contradictory_status")
         exp["unbound"] = [{"fact_ref": ref, "list": lst, "ref": e["ref"]}]
         return exp
-    case("citation_binding", cid, why)(fn)
+    case("citation_binding", cid, why + " (its only entry: the fact is withheld)")(fn)
 
 
 _unbound("cite.fact_ref_other", "a warranty citation names the fee fact", W, "citations",
@@ -738,6 +741,31 @@ _unbound("cite.candidate_other_fact", "a cure-period candidate names the warrant
          lambda e: e.__setitem__("fact_ref", W))
 _unbound("cite.history_other_resolution", "a warranty history entry names another resolution", W, "history",
          lambda e: e.__setitem__("resolution_version", "2" * 64))
+
+
+@case("citation_binding", "cite.unbound_duplicate_harmless",
+      "an extra copy of a citation names the fee fact: it is unbound and dropped, the bound entries still cover every "
+      "evidence item, and the warranty figure stays presentable")
+def _(r):
+    d = decision(r, W)
+    extra = copy.deepcopy(d["citations"][0])
+    extra["fact_ref"] = FEE
+    d["citations"].append(extra)
+    exp = base_expected(r)
+    exp["unbound"] = [{"fact_ref": W, "list": "citations", "ref": extra["ref"]}]
+    return exp
+
+
+@case("citation_binding", "cite.unbound_duplicate_old_version",
+      "an extra copy of a history entry names an old resolution version: unbound, harmless")
+def _(r):
+    d = decision(r, W)
+    extra = copy.deepcopy(d["history"][0])
+    extra["resolution_version"] = "3" * 64
+    d["history"].append(extra)
+    exp = base_expected(r)
+    exp["unbound"] = [{"fact_ref": W, "list": "history", "ref": extra["ref"]}]
+    return exp
 
 
 @case("citation_binding", "cite.decision_fact_ref_differs", "the warranty decision names another fact ref than its slot")
@@ -865,11 +893,11 @@ def _(r):
 
 
 @case("resolution_version_canonical", "rv.inputs_documents_unsorted",
-      "inputs.documents out of order: the canonical (sorted) form gives the resolution version")
+      "inputs.documents out of order: a decision not in canonical (sorted) form is refused")
 def _(r):
     d = decision(r, W)
     d["inputs"]["documents"] = list(reversed(d["inputs"]["documents"]))
-    return base_expected(r)
+    return withheld(base_expected(r), W, "malformed")
 
 
 # ---- second independent review of #55 (N1-N8): expected by the rule
@@ -913,8 +941,12 @@ def _confirmed_with_family_doc(timeout_in_context: bool) -> Dict[str, Any]:
     f = b.confirmed(b.analysed(f0), gf.VAR_36, documents=fam, extra_docs=(DocumentAnalysis("registration-1", newdoc),))
     fs = b.base_facts()
     fs["in_force_later_effective"] = f
-    extra = DocumentAnalysis("registration-1", newdoc, "", (AnalysisReason.TIMEOUT,) if timeout_in_context else ())
-    return b.response(b.context([fs[n] for n in b.BASE], extra_docs=(extra,)))
+    resp = b.response(b.context([fs[n] for n in b.BASE], extra_docs=(DocumentAnalysis("registration-1", newdoc),)))
+    if timeout_in_context:   # the context's own analysis of that document disagrees (built on the wire: no constructor allows it)
+        for x in resp["context"]["analysis"]:
+            if x["source_version"] == newdoc:
+                x.update(reasons=["timeout"], complete=False)
+    return resp
 
 
 @case("second_review", "n.family_document_partial_in_context",
@@ -941,12 +973,11 @@ def _(r):
 
 
 @case("second_review", "n.verifier_pin",
-      "the consumer pins verifier-3; every analysis in the response ran under verifier-2: nothing is presented")
+      "the consumer pins verifier-3; every analysis in the response ran under verifier-2: every fact is withheld")
 def _(r):
     exp = base_expected(r)
-    for ref, fe in exp["facts"].items():
-        if fe["presentable_current"]:
-            withheld(exp, ref)
+    for ref in list(exp["facts"]):
+        withheld(exp, ref, "unsupported_version")
     exp["options"] = {"verifier_version": "verifier-3"}
     return exp
 

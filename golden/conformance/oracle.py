@@ -25,6 +25,8 @@ from runtime_contracts.graph.resolved import Uncertainty
 from runtime_contracts.graph.validate_resolved import REASON_CLASSES, entry_is_bound, present
 
 OUTCOME_SCHEMA = "aos.conformance.outcome/v1"
+#: The consumer pins every pack case carries unless it states its own: the verifier the synthetic analyses ran under.
+DEFAULT_OPTIONS: Dict[str, Any] = {"verifier_version": "verifier-2"}
 
 #: Consumer-level classes (a whole response or one fact withheld by a failure, or a conflicted fact).
 CLASSES: Tuple[str, ...] = tuple(REASON_CLASSES)
@@ -46,7 +48,7 @@ def outcome(payload: Any, options: Optional[Dict[str, Any]] = None) -> Dict[str,
     """The outcome every consumer must reproduce for ``payload`` (a full answer, ``aos.resolution-response/v1``).
     ``options`` are the consumer's pins (``verifier_version``); a pin the validator cannot apply is reported as a crash, never
     ignored."""
-    options = dict(options or {})
+    options = dict(options or DEFAULT_OPTIONS)
     unsupported = [k for k in options if not _accepts(k)]
     if unsupported:
         return {"withheld_all": "malformed", "facts": {}, "crash": f"present() takes no {unsupported}"}
@@ -90,7 +92,7 @@ def current(out: Dict[str, Any]) -> Dict[str, Any]:
 def decision_of(payload: Any, fact_ref: str) -> Optional[FactDecision]:
     """The parsed decision of ``fact_ref`` when the validator accepted it, else None."""
     try:
-        p = present(payload)
+        p = present(payload, **DEFAULT_OPTIONS)
     except Exception:  # noqa: BLE001
         return None
     v = p.facts.get(fact_ref) if p.withheld_all is None else None
@@ -102,5 +104,5 @@ def bound(entry_wire: Any, decision: Optional[FactDecision]) -> bool:
     return entry_is_bound(entry_wire, decision)
 
 
-__all__ = ["ALL_REASONS", "ANALYSIS_REASONS", "CLASSES", "NO_ANALYSIS", "OUTCOME_SCHEMA", "UNCERTAINTY_REASONS", "bound",
+__all__ = ["ALL_REASONS", "ANALYSIS_REASONS", "CLASSES", "NO_ANALYSIS", "OUTCOME_SCHEMA", "DEFAULT_OPTIONS", "UNCERTAINTY_REASONS", "bound",
            "current", "decision_of", "outcome"]
