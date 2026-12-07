@@ -299,7 +299,8 @@ the object: a consumer, a cache or an agent that forwards it cannot drop the req
 * `FactAnalysis`: `documents` (one `DocumentAnalysis` per document behind the fact), fact-level `reasons`, the
   `verifier_version` the analysis ran with and `analysed_at` (UTC). `complete` is derived: at least one document, and no
   reason anywhere. The documents cover every `(source_id, source_version)` of the fact's evidence; a document that is not
-  evidence is listed only with a reason (a family document analysed in part), never as an unrelated complete one.
+  evidence is listed only with a reason (a family document analysed in part) or when a confirmation of the fact
+  depended on it, never as an unrelated complete one.
 * `DocumentAnalysis`: a document is identified by `(source_id, source_version)` (registration and content hash); `path` is
   shown, not part of its identity. `unresolved_candidates` above zero needs the reason `unread_candidates`;
   `pending_confirmations` above zero needs `unconfirmed`. Reasons are a list without duplicates, `complete` a boolean.
