@@ -478,7 +478,7 @@ def _conf_update(f: Dict[str, Any], **kw: Any) -> None:
 _stale("stale.document_hash_changed", "the confirmation also names a document version that is no longer current",
        lambda r, f: _conf_update(f, documents=sorted([gf.SHA_MSA, gf.SHA_VAR, "9" * 64])))
 _stale("stale.verifier_changed", "the analysis ran under a newer verifier than the confirmation",
-       lambda r, f: f["analysis"].update(verifier_version="verifier-3"))
+       lambda r, f: f["analysis"].update(verifier_version="verifier-qd"))
 _stale("stale.confirmed_after_analysis", "the confirmation is dated after the analysis it confirms",
        lambda r, f: _conf_update(f, at="2026-12-07T09:00:00Z"))
 
@@ -1050,12 +1050,12 @@ def _(r):
 
 
 @case("second_review", "n.verifier_pin",
-      "the consumer pins verifier-3; every analysis in the response ran under verifier-2: every fact is withheld")
+      "the consumer pins verifier-qd; every analysis in the response ran under verifier-qc: every fact is withheld")
 def _(r):
     exp = base_expected(r)
     for ref in list(exp["facts"]):
         withheld(exp, ref, "unsupported_version")
-    exp["options"] = {"verifier_version": "verifier-3"}
+    exp["options"] = {"verifier_version": "verifier-qd"}
     return exp
 
 

@@ -22,11 +22,11 @@ from runtime_contracts.graph.validate_resolved import response as _response
 from golden import graph_facts as gf
 
 
-VERIFIER = "verifier-2"
+VERIFIER = "verifier-qc"
 ANALYSED_AT = "2026-12-06T22:00:00Z"
 CONFIRMED_AT = "2026-12-06T21:00:00Z"
-EXTRACTOR_VERSION = "contract-rules/alpha"
-LINKER_VERSION = "reader-scope-linker/alpha"
+EXTRACTOR_VERSION = "extractor-qb"
+LINKER_VERSION = "linker-qb"
 MODEL = Extractor(ExtractorKind.MODEL, "change-proposer", "v-" + gf.letters("1"))
 
 #: Name of every base fact, by the slot it resolves. The slots are unique, so one response can carry all of them.

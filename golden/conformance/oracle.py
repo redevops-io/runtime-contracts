@@ -26,7 +26,7 @@ from runtime_contracts.graph.validate_resolved import REASON_CLASSES, entry_is_b
 
 OUTCOME_SCHEMA = "aos.conformance.outcome/v1"
 #: The consumer pins every pack case carries unless it states its own: the verifier the synthetic analyses ran under.
-DEFAULT_OPTIONS: Dict[str, Any] = {"verifier_version": "verifier-2"}
+DEFAULT_OPTIONS: Dict[str, Any] = {"verifier_version": "verifier-qc"}
 
 #: Consumer-level classes (a whole response or one fact withheld by a failure, or a conflicted fact).
 CLASSES: Tuple[str, ...] = tuple(REASON_CLASSES)
