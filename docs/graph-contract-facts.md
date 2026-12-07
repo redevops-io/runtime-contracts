@@ -440,7 +440,7 @@ label from what a producer cannot relabel freely, and refuses a wire label that 
 | chain membership | every admissible change effective by `as_of` and not scheduled is a step, exactly once, or is superseded by a later-or-same-dated step; the controlling change is the last step; a fact with no chain is controlled by statements only |
 | step `verification`, `effective_from` | equal to the item it cites |
 | step `condition_state` | an unknown state is never in force; a cited condition (by kind) needs a met step and admissible satisfaction evidence |
-| step `precedence` | names admissible precedence evidence of the fact; for a confirmed change it is part of the confirmed relationship (bound) |
+| step `precedence` | names admissible precedence evidence of the fact; a change superseded by a disagreeing same-day change needs the superseding step to name a verified precedence clause (otherwise conflicted); every precedence clause of a fact with a value orders a step (an unused one is refused); for a confirmed change it is part of the confirmed relationship (bound). Whether the clause's text says what the ref claims is re-derived by the producer's source verifier |
 | a record's `relation` | exactly a chain step's content for that item (`resolved.RELATION_FIELDS`); applied by exactly one step equal to it, or by none only while the item takes effect after `as_of` |
 
 The controlling text of a stated value never states it as a delta (sign words right before the raw form). Precedence direction:

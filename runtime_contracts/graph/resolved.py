@@ -1660,6 +1660,14 @@ class ResolvedFact:
             if e.effective_from and (not x.effective_from or e.effective_from > x.effective_from):
                 raise ResolvedFactError(f"evidence {e.ref!r} is superseded by {x.ref!r}, which takes effect before it: "
                                         "supersession runs forward only")
+            agree = (e.value is None and x.value is None) or (e.value is not None and x.value is not None
+                                                             and e.value.value_key() == x.value.value_key())
+            if states_change(e) and e.effective_from and e.effective_from == x.effective_from and not agree:
+                # a same-day change that disagrees prevails only by a verified precedence clause, named on its step
+                steps = [st for st in self.chain if st.change == x.ref]
+                if not steps or not all(st.precedence and st.precedence in self._precedence_refs() for st in steps):
+                    raise ResolvedFactError(f"{x.ref!r} supersedes the same-day change {e.ref!r} with no verified precedence "
+                                            "clause on its step: the fact is conflicted")
         for e in self.admitted:
             if not states_change(e) or e.role is EvidenceRole.SCHEDULED or e.ref in chain_refs:
                 continue
@@ -1672,6 +1680,12 @@ class ResolvedFact:
             if x is None or x.ref not in chain_refs or (e.effective_from and e.effective_from > x.effective_from):
                 raise ResolvedFactError(f"change {e.ref!r} takes effect by as_of and is not in the chain: the chain is "
                                         "incomplete, and an older value is never in force")
+        used = {st.precedence for st in self.chain if st.precedence}
+        unused = sorted(r for r in self._precedence_refs() if r not in used) + \
+            sorted(e.ref for e in self.evidence if e.role is EvidenceRole.PRECEDENCE and e.ref not in self._precedence_refs())
+        if unused:
+            raise ResolvedFactError("a precedence clause in a fact with a value orders a step of its chain; an unused one is "
+                                    "refused")
         changes = [c for c in controlling if c.kind is EvidenceKind.CHANGE]
         if self.chain:
             if any(c.ref != self.chain[-1].change for c in changes):

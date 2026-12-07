@@ -278,3 +278,27 @@ def test_property_labels_of_a_statement_never_select(kind):
             assert got in (None, "36 months"), (kind, role, value, got)
             if value == "48 months":
                 assert got is None, (kind, role)
+
+
+def test_precedence_same_day_supersession_needs_the_clause_on_the_step():
+    """Formal counterexample (c057660b): rule items, SUPP_5600 superseded by the same-day CO_13600, one CO step without a
+    precedence ref, the clause left unused: USD 13,600 must never be presented."""
+    P = T.analysed(FX["in_force_by_precedence"])
+
+    def build():
+        st = {s.change: s for s in P.chain}
+        ev = tuple(dataclasses.replace(e, role=ER.CONTROLLING, status=FS.IN_FORCE, superseded_by="") if e.ref == gf.CO_13600 else
+                   dataclasses.replace(e, role=ER.SUPERSEDED, status=FS.SUPERSEDED, superseded_by=gf.CO_13600)
+                   if e.ref == gf.SUPP_5600 else
+                   dataclasses.replace(e, superseded_by=gf.CO_13600) if e.superseded_by == gf.SUPP_5600 else e for e in P.evidence)
+        return dataclasses.replace(P, evidence=ev, chain=(dataclasses.replace(st[gf.CO_13600], precedence=""),),
+                                   value=parse_money("USD 13,600"), basis=(ResolutionBasis(BasisKind.LATER_EFFECTIVE),))
+    assert figure(build) is None
+
+
+def test_an_unused_precedence_clause_is_refused_in_a_value_fact():
+    P = T.analysed(FX["in_force_by_precedence"])
+    with pytest.raises(REFUSED):
+        dataclasses.replace(P, chain=tuple(dataclasses.replace(s, precedence="") for s in P.chain),
+                            basis=(ResolutionBasis(BasisKind.LATER_EFFECTIVE),))
+    assert figure(lambda: P) == "USD 5,600"
