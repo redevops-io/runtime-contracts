@@ -364,7 +364,7 @@ _TDATE = (rf"(?:[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}|{_TDAY} {_TMON}\.?,? [0-9]{{4}}
 _TTITLE = r"(?P<q>['\"]?)(?P<t>[A-Za-z][A-Za-z0-9.'&-]*(?: [A-Za-z0-9][A-Za-z0-9.'&-]*)*?)(?P=q)"
 _NUM_WORDS = {w: str(i) for i, w in enumerate(("zero one two three four five six seven eight nine ten eleven twelve").split())}
 _TNUM = rf"\(?(?P<n>[0-9]+(?:\.[0-9]+)*|{'|'.join(_NUM_WORDS)})\)?"
-_TDATED = rf"(?: \(as defined (?:above|below|in [a-z ]{{1,40}})\))?(?:,? dated (?P<d>{_TDATE}),?)?"
+_TDATED = rf"(?:,? dated (?P<d>{_TDATE}),?)?"
 _TEFFECT = rf"(?:(?:,| -)? with effect (?:on and )?from (?P<e>{_TDATE})|(?:,| -)? as (?:of|from) (?P<e1>{_TDATE})|,? with immediate effect)?"
 #: The kind words an instrument is called by ("the Variation", "this Amendment"). A lifecycle sentence that uses one is about a
 #: family instrument; an expiry's self-word must be one of its own heading's kind words; a single-word title resolves only
@@ -399,8 +399,7 @@ LIFECYCLE_TEMPLATES: Mapping[str, "re.Pattern[str]"] = {
 }
 _PUNCT = str.maketrans({"“": '"', "”": '"', "„": '"', "‘": "'", "’": "'", "–": "-", "—": "-",
                         "−": "-", " ": " "})
-_LOCATOR = re.compile(r"^\s*(?:\[[a-z0-9#.\-]*[0-9#][a-z0-9#.\-]*\]\s+)?(?:(?:(?:clause|section|paragraph) )?[0-9]+(?:\.[0-9]+)*\.?"
-                      r"(?: [A-Z]{3,}\.)?\s+)?")
+_LOCATOR = re.compile(r"^\s*(?:clause )?[0-9]+(?:\.[0-9]+)*\.?\s+", re.I)   # the producer's clause numbers only; nothing else stripped
 
 
 def _ascii_letters(text: str) -> bool:
@@ -482,6 +481,9 @@ def resolve_title(title: str, dated: str, heads: Mapping[str, Tuple[str, str]]) 
     heading's title, and the date (when given) its signing date; a single KIND word with a date ("the Amendment dated ...")
     names the one instrument of that kind signed that day. None when no instrument, or more than one, is named: identical
     titles the date does not separate are unresolved (N8-3)."""
+    if title in KIND_WORDS and not dated:
+        return None                  # a kind word alone ("The Amendment") never names one instrument without its date (H3)
+
     def named(t: str) -> bool:      # the heading's title, or its part before "to the <agreement>" ("Amendment No. 1 to the MSA")
         return t == title or re.match(rf"{re.escape(title)} to (?:the )?\S", t) is not None
     hits = [i for i, (t, signed) in heads.items() if named(t) and (not dated or signed == dated)]
@@ -492,14 +494,60 @@ def resolve_title(title: str, dated: str, heads: Mapping[str, Tuple[str, str]]) 
 
 
 #: Words of a lifecycle event (any form): with a reference to an instrument they make a sentence a lifecycle sentence about it.
-LIFECYCLE_WORDS = re.compile(r"\b(?:expir\w*|terminat\w*|laps\w*|ceas\w*|revok\w*|revocation|rescind\w*|rescission|withdr[ae]w\w*|"
-                             r"annul\w*|cancel\w*|void\w*|delet\w*|discharg\w*|until|no\s+longer|of\s+no\s+(?:further\s+)?effect)\b",
-                             re.I)
+#: Words of a lifecycle event. Not a closed vocabulary of verbs: stems of ending, voiding, suspending and replacing an
+#: instrument, read on the confusable-folded text. With a reference to a family instrument they make a sentence a lifecycle
+#: sentence about it; in an amending instrument they make any sentence one.
+LIFECYCLE_WORDS = re.compile(
+    r"\b(?:expir\w*|terminat\w*|laps\w*|ceas\w*|revok\w*|revocation\w*|rescind\w*|rescission\w*|withdr[ae]w\w*|annul\w*|"
+    r"cancel\w*|void\w*|delet\w*|discharg\w*|until|repeal\w*|abrogat\w*|nullif\w*|invalid\w*|suspen\w*|revers\w*|undo\w*|"
+    r"unw[io]\w*|supersed\w*|end(?:s|ed|ing)?|stop\w*|struck|strik\w*|remov\w*|reinstat\w*|restor\w*|valid\s+(?:through|until|to)|"
+    r"runs?\s+(?:to|until)|effective\s+only|set\s+aside|no\s+longer|no\s+(?:further\s+)?(?:force|effect)|of\s+no\s+(?:further\s+)?"
+    r"(?:force|effect)|have\s+no\s+effect|curtail\w*|abridg\w*|discontinu\w*|wound\s+up|termination)\b", re.I)
 
 
-#: Look-alike letters of other scripts mapped to the Latin letter they imitate (a reference written with them still refers).
-_SKELETON = str.maketrans("аеорсухіјѕԁԛԝАВЕКМНОРСТХІЈЅοαντρκιΑΒΕΖΗΙΚΜΝΟΡΤΥΧ",
-                          "aeopcyxijsdqwABEKMHOPCTXIJSoavtpkiABEZHIKMNOPTYX")
+def _confusables() -> Dict[str, str]:
+    global _CONF
+    if _CONF is None:
+        from . import _confusables as _c
+        out: Dict[str, str] = {}
+        for item in "".join(_c.CONFUSABLES).split(";"):
+            src, _, tgt = item.partition(">")
+            out[chr(int(src, 16))] = "".join(chr(int(t, 16)) for t in tgt.split())
+        _CONF = out
+    return _CONF
+
+
+_CONF: Optional[Dict[str, str]] = None
+
+
+def look_alike_key(text: str) -> str:
+    """The UTS #39 confusable skeleton of ``text``, case-folded between two passes (as agentic-os ``confusables.look_alike_key``):
+    two strings that look alike on a screen have the same key, whatever script their letters come from."""
+    m = _confusables()
+
+    def sk(t: str) -> str:
+        t = unicodedata.normalize("NFD", t)
+        return unicodedata.normalize("NFD", "".join(m.get(ch, ch) for ch in t))
+    return sk(sk(text.casefold()).casefold())    # case folded first too: "I" and "i" must reach the same prototype
+
+
+def _latin(text: str) -> str:
+    """``text`` with every non-ASCII letter whose skeleton is plain ASCII letters replaced by them (a homoglyph read as the
+    letter it imitates), so the lifecycle words are found whatever script spells them."""
+    m = _confusables()
+    out = []
+    for ch in unicodedata.normalize("NFKC", text).translate(_PUNCT):
+        if not ch.isascii():
+            t = unicodedata.normalize("NFD", m.get(ch, ch))
+            t = "".join(c for c in t if not unicodedata.combining(c))
+            if t and t.isascii():
+                ch = t
+        out.append(ch)
+    return "".join(out)
+
+
+def _folded_words(text: str) -> str:
+    return " " + " ".join(re.findall(r"[^\W_]+", look_alike_key(unicodedata.normalize("NFKC", text).translate(_PUNCT)))) + " "
 
 
 _DIRECTION_NEG = re.compile(r"\b(?:reduced|decreased|lowered|shortened|cut|diminished)\s+by\b|\b(?:shorter|less|lower|fewer)\b|"
@@ -507,18 +555,41 @@ _DIRECTION_NEG = re.compile(r"\b(?:reduced|decreased|lowered|shortened|cut|dimin
 _DIRECTION_POS = re.compile(r"\b(?:increased|extended|raised|lengthened|augmented)\s+by\b|\b(?:longer|more|higher|greater)\b|"
                             r"\badjustment\s*\((?:increased|raised)\)|\bextension\b|\bincrease\b", re.I)
 _OPTION = re.compile(r"\bor\b[^.;]*\boption\b|\boption\b[^.;]*\bor\b|\bat\s+(?:the|its|their)\s+[\w' ]{0,40}\boption\b", re.I)
+_DELETION_ONLY = re.compile(r"(?:delet\w*)(?: delet\w*)*")
+_EFFECT_FROM = re.compile(rf"\bwith effect (?:on and )?from (?P<d>{_TDATE})|\bas (?:of|from) (?P<d2>{_TDATE})|"
+                          rf"\b(?P<imm>with immediate effect|immediately|forthwith)\b", re.I)
+
+
+def _stated_effect(text: str) -> str:
+    """The effective date a sentence states for itself ("with effect from 1 June 2023", "as of ..."), "immediate" for "with
+    immediate effect", or "" when it states none. Two different stated dates leave nothing to bind: "conflict"."""
+    t = " ".join(unicodedata.normalize("NFKC", text).translate(_PUNCT).split())
+    found = set()
+    for m in _EFFECT_FROM.finditer(t):
+        if m.group("imm"):
+            found.add("immediate")
+        else:
+            d = parse_date(m.group("d") or m.group("d2"))
+            found.add(d or "unreadable")
+    if not found:
+        return ""
+    if len(found) > 1 or "unreadable" in found:
+        return "conflict"
+    return next(iter(found))
 
 
 def refers_to_instrument(text: str, titles: Iterable[str], *, base: bool) -> bool:
-    """Whether ``text`` refers to a family instrument by any means: a heading title, a kind word ("the Variation", "this
-    Amendment"), read through a skeleton that maps look-alike letters to Latin (a homoglyph still refers). In the base instrument's own text, "this Agreement"
-    refers to itself (its definitions and term clauses) and does not count."""
-    norm = _norm_words(unicodedata.normalize("NFKC", text).translate(_PUNCT).translate(_SKELETON))
-    if any(f" {x} " in norm for x in titles if x):
+    """Whether ``text`` refers to a family instrument by any means: a heading title, a kind word or its plural ("the Variation",
+    "all prior Amendments", "this Amendment"), compared on the UTS #39 confusable skeleton, so a look-alike spelling still refers.
+    In the base instrument's own text, "this Agreement" refers to itself and does not count."""
+    norm = _folded_words(text)
+    if any(_folded_words(x).strip() and _folded_words(x) in norm for x in titles if x):
         return True
     if base:
-        norm = norm.replace(" this agreement ", " ")
-    return any(f" {k} " in norm for k in KIND_WORDS)
+        for this in (" this agreement ", _folded_words("this agreement")):
+            norm = norm.replace(this, " ")
+    kinds = {_folded_words(k) for k in KIND_WORDS} | {_folded_words(k + "s") for k in KIND_WORDS}
+    return any(k in norm for k in kinds)
 
 
 def _without_qualified(text: str, mine: Iterable[str], other: str) -> str:
@@ -2216,11 +2287,12 @@ class ResolvedFact:
             if len(re.findall(re.escape(_plain_compare(body).lower()), _plain_compare(t).lower())) > 1:
                 raise ResolvedFactError(f"relative change {e.ref!r}: its figure appears more than once in its text; which one "
                                         "applies cannot be told")
-            if not (neg or pos):
-                continue
             signed_raw = bool(sign_word(e.value.raw)) or "-" in e.value.raw
             if not signed_raw:
-                raise ResolvedFactError(f"relative change {e.ref!r}: its text states a direction its raw form does not")
+                # tenth review H5: a relative delta's raw form always states its sign; an unsigned raw is never read as a level
+                raise ResolvedFactError(f"relative change {e.ref!r}: its raw form states no sign")
+            if not (neg or pos):
+                continue
             if _is_negative(e.value) != neg:
                 raise ResolvedFactError(f"relative change {e.ref!r}: its sign is not the direction its text states")
 
@@ -2267,6 +2339,10 @@ class ResolvedFact:
                 if t:
                     heads[_inst(e.ref)] = (t, signed_of(_inst(e.ref)) or "")
 
+        members = {_inst(e.ref) for e in self.evidence if e.role is EvidenceRole.MEMBERSHIP and
+                   e.kind is not EvidenceKind.REGISTER_LISTING}          # a register lists members; it is not one
+        all_headed = members <= set(heads)     # H3: every family member counts for uniqueness, so each must show its heading
+
         def unparsed(ref: str, why: str) -> ResolvedFactError:
             return ResolvedFactError(f"lifecycle_wording_unparsed: {ref!r}: {why}; the fact is unresolved")
 
@@ -2305,6 +2381,8 @@ class ResolvedFact:
             got = match_lifecycle(text or "")
             if got is None:
                 raise unparsed(st.change, "its sentence matches no lifecycle template in full")
+            if not all_headed:
+                raise unparsed(st.change, "a family member shows no heading, so a title cannot be resolved to exactly one instrument")
             name, g = got
             if g.get("e") and g["e"] != st.effective_from:
                 raise unparsed(st.change, "the date its sentence states is not the step's effective date (N8-5)")
@@ -2361,27 +2439,67 @@ class ResolvedFact:
         bases = {_inst(e.ref) for e in self.evidence if e.kind in (EvidenceKind.CLAUSE, EvidenceKind.DEFINITION)} - stepped
         # an undated lifecycle sentence may still take effect later than its signing date (its instrument's own effect clause, in
         # the heading): that date is bound by Context Runtime's source verifier, which re-derives it from the stored text
+        precedence_used = {st.precedence for st in chain if st.precedence}
+        lifecycle_insts = {_inst(st.change) for st in chain if st.op == "revoke" or _is_void_patch(st, by_ref)}
         for e in self.evidence:
             if e.text is None:
                 continue
-            if e.kind in _MEMBERSHIP_KIND and e.value is None and states_value_figure(e.text.text):
+            t = e.text.text
+            if e.kind in _MEMBERSHIP_KIND and e.value is None and states_value_figure(t):
                 raise ResolvedFactError(f"{e.kind.value} {e.ref!r} states a figure: the fact is unparsed (H1)")
-            if not v2 or e.value is not None or e.ref in accounted or e.role is EvidenceRole.SCHEDULED or \
-                    e.kind is EvidenceKind.HEADING or \
-                    (e.effective_from and e.effective_from > self.as_of):
-                continue                 # (a v1 fact carries no controlling texts of its own and never presents a value)
-            words = bool(LIFECYCLE_WORDS.search(e.text.text) or REVOCATION_WORDING.search(e.text.text) or
-                         VOID_WORDING.search(e.text.text))
-            # fail closed (ninth #1): lifecycle words that refer to an instrument by any means (heading title, kind word, self-word)
-            about = match_lifecycle(e.text.text) is not None or (words and refers_to_instrument(
-                e.text.text, titles.values(), base=_inst(e.ref) in bases))
-            if not about:
-                continue                 # generic wording that names no family instrument (N8-6)
-            if e.role is EvidenceRole.SUPERSEDED and e.superseded_by in chain_refs and not any(
-                    names_title(e.text.text, titles[q]) for q in applied_insts if q in titles):
-                continue                 # a deletion a later applied change replaced (it names no instrument that applies)
-            raise ResolvedFactError(f"{e.ref!r} states a revocation or withdrawal of a family instrument that no step of the "
-                                    "chain applies: the fact is unresolved (H1)")
+            if not v2:
+                continue                 # a v1 fact carries no controlling texts of its own and never presents a value
+            # tenth review H4/M1: a date the text states binds the item's own effective date, on every item, before any skip
+            stated = _stated_effect(t)
+            if stated == "immediate":
+                if e.signed and e.effective_from and e.effective_from != e.signed:
+                    raise ResolvedFactError(f"{e.ref!r} takes effect immediately (on signing), not on {e.effective_from}")
+            elif stated:
+                if e.effective_from != stated:
+                    raise ResolvedFactError(f"{e.ref!r}: its text states the effective date {stated}, not "
+                                            f"{e.effective_from or 'none'}")
+            if e.ref in accounted:
+                continue                 # an applied revocation, expiry, withdrawal or deletion: read with its template above
+            lw = bool(LIFECYCLE_WORDS.search(_latin(t)) or REVOCATION_WORDING.search(t) or VOID_WORDING.search(t))
+            own = _inst(e.ref)
+            if e.kind is EvidenceKind.HEADING:
+                mine = _folded_words(titles.get(own, ""))
+                # another instrument's title, unless it is (part of) this heading's own title (identical titles collide by name)
+                others = [x for q, x in titles.items() if q != own and _folded_words(x) != mine]
+                bare = _folded_words(t)
+                for x in others:        # "Amendment No. 1 to the Master Services Agreement" names the agreement it amends
+                    bare = bare.replace(" to the" + _folded_words(x), " ").replace(" to" + _folded_words(x), " ")
+                if any(_folded_words(x) in bare for x in others) and own not in lifecycle_insts:
+                    raise ResolvedFactError(f"heading {e.ref!r} names another family instrument and no step reads what it does to "
+                                            "it: lifecycle_wording_unparsed, the fact is unresolved")
+                continue
+            if e.kind in _MEMBERSHIP_KIND:
+                if lw:
+                    raise ResolvedFactError(f"{e.kind.value} {e.ref!r} states a lifecycle event: lifecycle_wording_unparsed, the "
+                                            "fact is unresolved")
+                continue
+            if e.kind is EvidenceKind.PRECEDENCE_CLAUSE and e.ref in precedence_used:
+                continue                 # the clause a step is ordered by (its wording is re-read by the source verifier)
+            refers = refers_to_instrument(t, titles.values(), base=own in bases)
+            if e.role is EvidenceRole.SCHEDULED and e.effective_from > self.as_of and match_lifecycle(t) is not None:
+                continue                 # a lifecycle template sentence that takes effect after as_of: listed, never applied
+            if e.value is not None:
+                if lw and refers:
+                    raise ResolvedFactError(f"{e.ref!r} states a value and a lifecycle event of a family instrument: "
+                                            "lifecycle_wording_unparsed, the fact is unresolved")
+                continue
+            if own in bases:
+                if refers:
+                    raise ResolvedFactError(f"{e.ref!r} refers to another family instrument and is not understood: "
+                                            "lifecycle_wording_unparsed, the fact is unresolved")
+                continue
+            if not (refers or lw):
+                continue
+            if e.role is EvidenceRole.SUPERSEDED and e.superseded_by in chain_refs and not refers and \
+                    _DELETION_ONLY.fullmatch(" ".join(sorted({m.group(0).lower() for m in LIFECYCLE_WORDS.finditer(_latin(t))}))):
+                continue                 # a deletion a later applied change replaced (it names no instrument)
+            raise ResolvedFactError(f"{e.ref!r} in an amending instrument refers to a family instrument or states a lifecycle "
+                                    "event that no step applies: lifecycle_wording_unparsed, the fact is unresolved (tenth H6)")
         revoked = {chain[k].target for k in acting if chain[k].op == "revoke"}
         if self.status is FactStatus.IN_FORCE:
             for c in controlling:
