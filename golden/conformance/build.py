@@ -1,0 +1,130 @@
+"""Builders of valid resolution responses (``aos.resolution-response/v1``) for the conformance pack.
+
+Everything starts from the synthetic facts in :mod:`golden.graph_facts`, upgraded to ``aos.resolved-fact/v2`` with a
+complete analysis of their own evidence documents, placed in an ``aos.resolved-context/v2`` and paired with one
+``aos.fact-decision/v1`` per fact. Every builder returns plain JSON (dicts and lists), so a fixture is the exact wire a
+consumer receives.
+"""
+from __future__ import annotations
+
+import copy
+import dataclasses
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+
+from runtime_contracts.graph import Extractor, ExtractorKind
+from runtime_contracts.graph.analysis import DocumentAnalysis, FactAnalysis, HumanConfirmation, binding_of
+from runtime_contracts.graph.decision import CONTRACT_VERSION, DECISION_SCHEMA, ResolutionInputs, decide
+from runtime_contracts.graph.resolved import ResolvedContext, ResolvedFact, SlotRef, VerificationState
+from runtime_contracts.graph.validate_resolved import RESPONSE_SCHEMA
+from runtime_contracts.graph.validate_resolved import response as _response
+
+from golden import graph_facts as gf
+
+
+VERIFIER = "verifier-2"
+ANALYSED_AT = "2026-12-06T22:00:00Z"
+CONFIRMED_AT = "2026-12-06T21:00:00Z"
+EXTRACTOR_VERSION = "contract-rules/1"
+LINKER_VERSION = "reader-scope-linker/1"
+MODEL = Extractor(ExtractorKind.MODEL, "change-proposer", "1")
+
+#: Name of every base fact, by the slot it resolves. The slots are unique, so one response can carry all of them.
+BASE = ("in_force_later_effective", "in_force_by_precedence", "deleted", "conditional", "unresolved_proposed",
+        "incomplete", "superseded", "not_stated")
+PRESENTABLE = ("in_force_later_effective", "in_force_by_precedence", "deleted")
+
+
+def analysed(f: ResolvedFact, *, fact_reasons: Sequence[Any] = (), doc_reasons: Optional[Dict[str, Sequence[Any]]] = None,
+             counts: Optional[Dict[str, Tuple[int, int]]] = None, extra_docs: Iterable[DocumentAnalysis] = (),
+             verifier: str = VERIFIER, at: str = ANALYSED_AT) -> ResolvedFact:
+    """``f`` with an analysis of every evidence document (complete unless reasons are given for its content hash)."""
+    doc_reasons = doc_reasons or {}
+    counts = counts or {}
+    keys = sorted({(e.source_id, e.source_version) for e in f.evidence})
+    docs = [DocumentAnalysis(s, v, "", tuple(doc_reasons.get(v, ())), *counts.get(v, (0, 0))) for s, v in keys]
+    return dataclasses.replace(f, analysis=FactAnalysis((*docs, *extra_docs), tuple(fact_reasons), verifier, at))
+
+
+def base_facts() -> Dict[str, ResolvedFact]:
+    """Every golden fact with a complete analysis (``aos.resolved-fact/v2``)."""
+    return {name: analysed(f) for name, f in gf.facts().items()}
+
+
+def confirmed(f: ResolvedFact, ref: str, *, documents: Optional[Sequence[str]] = None, verifier: str = VERIFIER,
+              at: str = CONFIRMED_AT, binding: Optional[str] = None, person: str = "Reviewer A",
+              extra_docs: Iterable[DocumentAnalysis] = ()) -> ResolvedFact:
+    """``f`` with evidence ``ref`` read by a model and accepted by a named person, the record correctly bound to what was
+    shown (unless ``binding`` overrides it); the chain step of the same change carries the same record."""
+    e = next(x for x in f.evidence if x.ref == ref)
+    docs = tuple(documents) if documents is not None else tuple(sorted({x.source_version for x in f.evidence}))
+    b = binding or binding_of(slot_ref=f.slot.ref, value_key=e.value.value_key() if e.value is not None else None,
+                              locator=e.span.locator, quote_hash=e.span.quote_hash, content_hash=e.content_hash,
+                              extractor=MODEL, verifier_version=verifier, documents=docs)
+    c = HumanConfirmation(person, at, b, verifier, docs, "approvals:record-1")
+    ev = tuple(dataclasses.replace(x, extractor=MODEL, verification=VerificationState.VERIFIED_HUMAN, confirmation=c)
+               if x.ref == ref else x for x in f.evidence)
+    chain = tuple(dataclasses.replace(s, verification=VerificationState.VERIFIED_HUMAN, confirmation=c)
+                  if s.change == ref else s for s in f.chain)
+    extra_docs = tuple(extra_docs)
+    if extra_docs:   # further family documents the confirmation depended on, analysed with the fact
+        a = f.analysis
+        return dataclasses.replace(f, evidence=ev, chain=chain, analysis=FactAnalysis(
+            (*a.documents, *extra_docs), a.reasons, a.verifier_version, a.analysed_at))
+    return dataclasses.replace(f, evidence=ev, chain=chain)
+
+
+def context(facts: Sequence[ResolvedFact], *, extra_docs: Iterable[DocumentAnalysis] = (),
+            doc_reasons: Optional[Dict[str, Sequence[Any]]] = None) -> ResolvedContext:
+    """A v2 context with the golden passages, the line annotations whose slot is among ``facts``, and a document analysis
+    of every document cited (complete unless reasons are given by content hash), plus ``extra_docs``."""
+    g = gf.context(gf.facts())
+    slots = {f.slot.ref for f in facts}
+    anns = tuple(a for a in g.line_annotations if a.slot in slots)
+    cited = {(p.source_id, p.source_version) for p in g.passages}
+    cited |= {(e.source_id, e.source_version) for f in facts for e in f.evidence}
+    doc_reasons = doc_reasons or {}
+    docs = [DocumentAnalysis(s, v, "", tuple(doc_reasons.get(v, ()))) for s, v in sorted(cited)]
+    return ResolvedContext(g.snapshot_id, g.as_of, g.reader_scope, g.passages, anns, tuple(facts), (),
+                           (*docs, *extra_docs))
+
+
+# ---------------------------------------------------------------------------------------------- decisions
+def fact_ref_of(fact_wire: Dict[str, Any]) -> str:
+    """The fact ref of a fact wire: ``SlotRef.from_dict(slot).ref`` (a slot wire carries no ``ref`` of its own)."""
+    return SlotRef.from_dict(fact_wire["slot"]).ref
+
+
+def inputs_of(f: ResolvedFact) -> ResolutionInputs:
+    docs = {e.source_version for e in f.evidence}
+    if f.analysis is not None:
+        docs |= {x.source_version for x in f.analysis.documents}
+    bindings = sorted({e.confirmation.binding for e in f.evidence if e.confirmation is not None})
+    return ResolutionInputs(tuple(sorted(docs)), EXTRACTOR_VERSION, LINKER_VERSION,
+                            f.analysis.verifier_version if f.analysis is not None else VERIFIER, tuple(bindings))
+
+
+def response(ctx: ResolvedContext) -> Dict[str, Any]:
+    """The full answer: the v2 context and the decision of every fact (the producer's output)."""
+    return copy.deepcopy(_response(ctx, [decide(f, inputs_of(f)) for f in ctx.facts]))
+
+
+def base_response(names: Sequence[str] = BASE) -> Dict[str, Any]:
+    fs = base_facts()
+    return response(context([fs[n] for n in names]))
+
+
+def decision_index(resp: Dict[str, Any], fact_ref: str) -> int:
+    return next(i for i, d in enumerate(resp["decisions"]) if d.get("fact_ref") == fact_ref)
+
+
+def fact_index(resp: Dict[str, Any], fact_ref: str) -> int:
+    return next(i for i, f in enumerate(resp["context"]["facts"]) if fact_ref_of(f) == fact_ref)
+
+
+def ref_of(name: str) -> str:
+    return gf.facts()[name].slot.ref
+
+
+__all__ = ["ANALYSED_AT", "BASE", "CONFIRMED_AT", "CONTRACT_VERSION", "DECISION_SCHEMA", "MODEL", "PRESENTABLE",
+           "RESPONSE_SCHEMA", "VERIFIER", "analysed", "base_facts", "base_response", "confirmed", "context", "decision_index",
+           "fact_index", "fact_ref_of", "inputs_of", "ref_of", "response"]

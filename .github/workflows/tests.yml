@@ -12,6 +12,8 @@ on:
     branches:
       - "main"
       - "test/authz-v1-exact-capability-issuance"
+      # the conformance pack is stacked on the resolution-contract branch until that branch merges
+      - "feat/resolution-completeness-states"
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
