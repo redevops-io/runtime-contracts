@@ -103,9 +103,15 @@ def bind(f: ResolvedFact) -> ResolvedFact:
         if f.status.value == "deleted" and e.role.value == "controlling":
             text += " is deleted"
         start = _offset(e.source_version, text)
+        if not e.signed:            # the signing date its document states (Context Runtime's verifier reads it from the heading)
+            import re as _re
+            from .lifecycle import HEADINGS as _LH
+            m = _re.search(r"(?:dated|made on|as at) (\d{4}-\d{2}-\d{2})", {**HEADINGS, **_LH}.get(e.source_version, ""))
+            if m:
+                e = dataclasses.replace(e, signed=m.group(1))
         if e.kind.value == "precedence_clause" and not e.prevails:
-            # "the Supplemental Agreement prevails over any Change Order": the variation's instrument prevails
-            e = dataclasses.replace(e, prevails=gf.VARIATION)
+            # the clause's words (KIND_WORDS): "The later-signed instrument prevails."
+            e = dataclasses.replace(e, prevails="later_signed")
         ex = e.extractor
         out.append(dataclasses.replace(e, span=EvidenceSpan.of_quote(loc, text), text=EvidenceText(start, start + len(text), text),
                                        extractor=Extractor(ex.kind, ex.id if not free_text_problem(ex.id) else
