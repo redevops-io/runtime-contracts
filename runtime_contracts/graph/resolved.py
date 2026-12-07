@@ -202,56 +202,108 @@ CONDITION_WORDING = re.compile(r"\b(?:subject\s+to|provided\s+that|on\s+conditio
                                r"approval|occurrence|satisfaction))\b", re.I)
 
 
-def applies_before(a: "EvidenceItem", b: "EvidenceItem") -> Optional[bool]:
+def applies_before(a: "EvidenceItem", b: "EvidenceItem", *, strict: bool = True) -> Optional[bool]:
     """Whether change ``a`` applies before change ``b`` (``b`` prevails), decided only by bound fields, or None when they do
-    not decide it (the fact is then conflicted unless a verified precedence clause orders them). Owner decision S1: the
-    later-signed change prevails across different effective dates, retroactive effect included; on one effective date, or
-    when signing dates are equal or absent, the effective dates decide; one document's own changes apply in its text order;
-    two documents' changes on one day are never ordered by signing date (they need a precedence clause)."""
+    not decide it (the fact is then conflicted or unresolved unless a verified precedence clause orders them).
+
+    Owner decision S1, strict (seventh #55 review, M1): across documents the later-signed change prevails, whatever the
+    effective dates (retroactive effect included); two documents' changes are ordered only by two different signing dates,
+    never by their effective dates, and two documents' changes that take effect on one day need a precedence clause. Within
+    one document the effective dates decide, and on one date (or undated) the document's text order. ``strict=False`` is the
+    v1 reading (no signing dates are bound in a v1 fact, which never presents a value): different effective dates decide."""
     same_doc = a.source_version == b.source_version and a.text is not None and b.text is not None
+    if same_doc:
+        if a.effective_from and b.effective_from and a.effective_from != b.effective_from:
+            return a.effective_from < b.effective_from
+        return (a.text.start < b.text.start) if a.text.start != b.text.start else None
     if a.effective_from and a.effective_from == b.effective_from:
-        return (a.text.start < b.text.start) if same_doc and a.text.start != b.text.start else None
+        return None
     if a.signed and b.signed and a.signed != b.signed:
         return a.signed < b.signed
-    if a.effective_from and b.effective_from:
+    if not strict and a.effective_from and b.effective_from:
         return a.effective_from < b.effective_from
-    if same_doc and a.text.start != b.text.start:
-        return a.text.start < b.text.start
     return None
 
 
 def signing_order_incomplete(changes: Iterable["EvidenceItem"]) -> bool:
-    """Owner decision S1 needs every signing date when it disagrees with the effective dates: true when the changes come from
-    more than one document, some change has no signing date, and two signed changes are signed in one order and take effect in
-    the other. Then the later-signed rule cannot order them all (``applies_before`` would cycle), and the fact is unresolved."""
+    """Owner decision S1 (strict, M1) needs the signing dates: true when two changes from different documents take effect on
+    different dates (or one is undated) and their signing dates do not order them (one is missing, or both are the same day).
+    Then the later-signed rule cannot order them, and the fact is unresolved (``signing_order_incomplete``)."""
     changes = list(changes)
-    if len({c.source_version for c in changes}) < 2 or all(c.signed for c in changes):
-        return False
-    signed = [c for c in changes if c.signed and c.effective_from]
-    return any(a.signed < b.signed and a.effective_from > b.effective_from for a in signed for b in signed)
+    for i, a in enumerate(changes):
+        for b in changes[i + 1:]:
+            if a.source_version == b.source_version:
+                continue
+            if a.effective_from and a.effective_from == b.effective_from:
+                continue                  # one day: ordered only by a precedence clause (conflict rules)
+            if not a.signed or not b.signed or a.signed == b.signed:
+                return True
+    return False
 
 
-def voided_steps(chain: Tuple["ChainStep", ...], items: Dict[str, "EvidenceItem"]) -> FrozenSet[int]:
-    """The chain steps that set no value: revocations (with every step of the instruments they void; a revocation that is
-    itself voided by a later one does not act, so a revocation of a revocation reinstates), void patches (a patch with no
-    stated value, with the change it voids)."""
-    def inst(ref: str) -> str:
-        return ref.split("#", 1)[0]
-    removed, voided = set(), set()
-    for i in reversed(range(len(chain))):
+def _inst(ref: str) -> str:
+    return ref.split("#", 1)[0]
+
+
+def _is_void_patch(st: "ChainStep", items: Mapping[str, "EvidenceItem"]) -> bool:
+    it = items.get(st.change)
+    return st.op == "patch" and (it is None or it.value is None)
+
+
+def acting_lifecycle(chain: Tuple["ChainStep", ...], items: Mapping[str, "EvidenceItem"]) -> Optional[FrozenSet[int]]:
+    """The lifecycle steps (revocations, expiries and void patches) that act, decided on what voids what, never on the order
+    the chain lists them in (H4): a revocation acts unless its own instrument is revoked by an acting revocation, or a void
+    patch that acts withdraws it (M3); a void patch acts unless its instrument is revoked or it is itself withdrawn by an
+    acting void patch. None when the voiding relation has a cycle (the fact is then unresolved)."""
+    life = [i for i, st in enumerate(chain) if st.op == "revoke" or _is_void_patch(st, items)]
+
+    def killers(i: int) -> List[int]:
         st = chain[i]
-        if st.op == "revoke":
-            removed.add(i)
-            if inst(st.change) not in voided:
-                voided.add(st.target)
+        return [k for k in life if k != i and (
+            (chain[k].op == "revoke" and chain[k].target == _inst(st.change)) or
+            (chain[k].op == "patch" and chain[k].target == st.change))]
+
+    memo: Dict[int, Optional[bool]] = {}
+
+    def acting(i: int) -> Optional[bool]:
+        if i in memo:
+            return memo[i]
+        memo[i] = None                    # on the stack: a cycle
+        out: Optional[bool] = True
+        for k in killers(i):
+            a = acting(k)
+            if a is None:
+                return None
+            if a:
+                out = False
+                break
+        memo[i] = out
+        return out
+
+    result = set()
+    for i in life:
+        a = acting(i)
+        if a is None:
+            return None
+        if a:
+            result.add(i)
+    return frozenset(result)
+
+
+def voided_steps(chain: Tuple["ChainStep", ...], items: Mapping[str, "EvidenceItem"]) -> FrozenSet[int]:
+    """The chain steps that set no value: every revocation, expiry and void patch (a lifecycle step states no value), every
+    step of an instrument an acting revocation voids, the change an acting void patch withdraws, and a patch of a voided
+    change. What acts is decided by :func:`acting_lifecycle`, independent of list order: a revocation of a revocation, or a
+    void patch of a revocation, reinstates what that revocation voided (M3). A voiding cycle voids every step."""
+    acting = acting_lifecycle(chain, items)
+    if acting is None:
+        return frozenset(range(len(chain)))
+    removed = {i for i, st in enumerate(chain) if st.op == "revoke" or _is_void_patch(st, items)}
+    revoked = {chain[k].target for k in acting if chain[k].op == "revoke"}
+    withdrawn = {chain[k].target for k in acting if chain[k].op == "patch"}
     for i, st in enumerate(chain):
-        if inst(st.change) in voided:
+        if _inst(st.change) in revoked or st.change in withdrawn:
             removed.add(i)
-    for i, st in enumerate(chain):
-        it = items.get(st.change)
-        if st.op == "patch" and i not in removed and (it is None or it.value is None):
-            removed.add(i)
-            removed.update(j for j, x in enumerate(chain) if x.change == st.target)
     changed = True
     while changed:                       # a patch of a voided change is voided with it
         changed = False
@@ -261,6 +313,53 @@ def voided_steps(chain: Tuple["ChainStep", ...], items: Dict[str, "EvidenceItem"
                 removed.add(i)
                 changed = True
     return frozenset(removed)
+
+
+def revoked_instruments(chain: Tuple["ChainStep", ...], items: Mapping[str, "EvidenceItem"]) -> FrozenSet[str]:
+    """The instruments an acting revocation voids (an expiry voids its own instrument)."""
+    acting = acting_lifecycle(chain, items) or frozenset()
+    return frozenset(chain[k].target for k in acting if chain[k].op == "revoke")
+
+
+#: Wording that revokes, rescinds or ends an instrument (a revocation's or an expiry's controlling text carries it).
+REVOCATION_WORDING = re.compile(
+    r"\b(?:is|are|shall\s+be|has\s+been|have\s+been)\s+(?:hereby\s+)?(?:revoked|rescinded|cancell?ed|terminated|annulled|"
+    r"withdrawn|voided|discharged)\b|\bhereby\s+(?:revokes?|rescinds?|cancels?|terminates?|annuls?|withdraws?)\b|"
+    r"\b(?:expires?|expired|lapses?|lapsed)\b|\bshall\s+(?:expire|lapse|cease\s+to\s+have\s+effect)\b|"
+    r"\bceases?\s+to\s+have\s+(?:any\s+)?effect\b|\bnull\s+and\s+void\b|\bof\s+no\s+(?:further\s+)?(?:force\s+or\s+)?effect\b",
+    re.I)
+#: Wording that withdraws a change (a void patch's controlling text carries it).
+VOID_WORDING = re.compile(
+    r"\b(?:is|are|shall\s+be|has\s+been|have\s+been)\s+(?:hereby\s+)?(?:withdrawn|deleted|struck(?:\s+out)?|removed|"
+    r"revoked|rescinded|voided|cancell?ed|disapplied)\b|\bhereby\s+(?:withdraws?|deletes?|revokes?|rescinds?)\b|"
+    r"\bof\s+no\s+(?:further\s+)?(?:force\s+or\s+)?effect\b|\bnull\s+and\s+void\b|\bshall\s+(?:no\s+longer|not)\s+apply\b|"
+    r"\bno\s+longer\s+appl(?:y|ies)\b", re.I)
+#: An instrument ending itself ("This Variation expires ..."): an expiry, the only revocation whose target is its own instrument.
+SELF_EXPIRY_WORDING = re.compile(
+    r"\bthis\s+(?:[A-Za-z]+\s+){0,3}?(?:shall\s+|will\s+)?(?:expires?|lapses?|terminates?|ceases?|"
+    r"(?:is|are|shall\s+be)\s+(?:hereby\s+)?(?:revoked|terminated|rescinded|cancell?ed|withdrawn))\b", re.I)
+_TITLE_CUT = re.compile(r"\s+(?:by\s+and\s+)?between\b|\s+dated\b|\s+made\b|\s+entered\b|\s+of\s+even\s+date\b|[,;:(]|\.(?!\s*[0-9])", re.I)
+
+
+def _norm_words(text: str) -> str:
+    t = unicodedata.normalize("NFKC", text).casefold()
+    return " " + " ".join(re.findall(r"[^\W_]+", t)) + " "
+
+
+def instrument_title(heading: str) -> str:
+    """The title an instrument's heading gives it ("SECOND VARIATION between ..." -> "second variation"): the heading's words
+    before the parties, the date or the first punctuation, without a leading locator or article; "" when there is none."""
+    t = re.sub(r"^\s*\[[^\]]*\]\s*", "", heading)
+    t = _TITLE_CUT.split(t, 1)[0]
+    words = _norm_words(t).split()
+    while words and words[0] in ("the", "this"):
+        words = words[1:]
+    return " ".join(words) if len(words) >= 2 or (words and len(words[0]) > 3) else ""
+
+
+def names_title(text: str, title: str) -> bool:
+    """Whether ``text`` names the instrument titled ``title`` (its words, in order, as whole words)."""
+    return bool(title) and f" {title} " in _norm_words(text)
 
 
 def states_change(item: "EvidenceItem") -> bool:
@@ -340,6 +439,29 @@ XAU XAG
 """.split())
 _ROMAN_UNIT = re.compile(r"\b[IVXLCDM]+\b\s*-?\s*(?:%|per\s?cent|percent|days?|weeks?|months?|years?|hours?|mos?|yrs?)\b", re.I)
 _WORD = re.compile(r"[^\W\d_]+", re.UNICODE)
+
+
+_UNIT = r"(?:calendar\s+|business\s+|working\s+|banking\s+)?(?:days?|weeks?|months?|years?|hours?|quarters?)\b"
+
+
+def states_value_figure(text: str) -> bool:
+    """Whether ``text`` states a value a slot could have: an amount of money (a currency code, name or symbol next to a
+    number), a percentage, or a number (in digits or words) of a period unit. Codes and numbers that are not such a value (a
+    contract number, a register row, a date) are not; used on items whose kind states no value (a membership heading or
+    recital, H1)."""
+    t = unicodedata.normalize("NFKC", text)
+    if re.search(r"[0-9]\s?(?:%|per\s?cent\b|percent\b)|\b[0-9][0-9,.]*\s?(?:-\s?)?" + _UNIT +
+                 r"|(?:US\$|[A-Z]{1,2}\$|[$€£₹₩¥])\s?-?[0-9]", t, re.I):
+        return True
+    for m in re.finditer(r"\b([A-Za-z]{3})\s?-?\s?[0-9]", t):
+        if m.group(1).upper() in CURRENCY_CODES and m.group(1).isupper():
+            return True
+    words = [w.casefold() for w in _WORD.findall(t)]
+    for i, w in enumerate(words[:-1]):
+        if (w in NUMBER_WORDS and w not in ("first", "second", "third", "k", "m", "once", "half") and
+                re.fullmatch(_UNIT, words[i + 1])) or (w in CURRENCY_NAMES and i and words[i - 1] in NUMBER_WORDS):
+            return True
+    return False
 
 
 def free_text_problem(text: str) -> str:
@@ -706,6 +828,15 @@ class SlotRef:
 class ContradictoryFact(ResolvedFactError):
     """A well-formed fact whose statuses, labels, value, time, scope or analysis contradict each other (a structurally broken
     record raises another error)."""
+
+
+class SigningOrderIncomplete(ContradictoryFact):
+    """A fact with a value whose changes the signing dates cannot order (owner S1, strict): refused, and reported with the
+    reason ``signing_order_incomplete``."""
+
+
+class _SigningOrderError(ResolvedFactError):
+    pass
 
 
 class StaleConfirmationError(ResolvedFactError):
@@ -1366,6 +1497,8 @@ class ResolvedFact:
             self._check_analysis()
         except (StaleConfirmationError, ConfirmationMismatchError):
             raise
+        except _SigningOrderError as exc:
+            raise SigningOrderIncomplete(str(exc)) from None
         except ResolvedFactError as exc:
             # a well-formed fact whose statuses, labels, value, time or scope contradict each other
             raise ContradictoryFact(str(exc)) from None
@@ -1658,7 +1791,7 @@ class ResolvedFact:
             for i, a in enumerate(self.chain):
                 for b in self.chain[i + 1:]:
                     ia, ib = by_ref_items.get(a.change), by_ref_items.get(b.change)
-                    order = applies_before(ia, ib) if ia is not None and ib is not None else None
+                    order = applies_before(ia, ib, strict=self.analysis is not None) if ia is not None and ib is not None else None
                     if order is False:
                         raise ResolvedFactError("the chain lists changes in the order they apply (later-signed last; by "
                                                 "effective date when signing does not decide)")
@@ -1829,9 +1962,13 @@ class ResolvedFact:
                                         "change or a restatement of the contract replaces a statement")
             if x.ref not in applied:
                 raise ResolvedFactError(f"evidence {e.ref!r} is superseded by {x.ref!r}, which is not applied")
-            order = applies_before(e, x) if states_change(e) else (
-                None if not e.effective_from or not x.effective_from or e.effective_from == x.effective_from
-                else e.effective_from < x.effective_from)
+            if states_change(e):
+                order = applies_before(e, x, strict=self.analysis is not None)
+            elif e.source_version != x.source_version and e.signed and x.signed and e.signed != x.signed:
+                order = e.signed < x.signed      # strict S1 (M1): across documents the signing dates order a statement too
+            else:
+                order = (None if not e.effective_from or not x.effective_from or e.effective_from == x.effective_from
+                         else e.effective_from < x.effective_from)
             if order is False and not (x.ref in chain_refs and self._revokes(x.ref, e)):
                 raise ResolvedFactError(f"evidence {e.ref!r} is superseded by {x.ref!r}, which applies before it: supersession "
                                         "runs forward only (the later-signed change, or the later-effective one)")
@@ -1854,15 +1991,15 @@ class ResolvedFact:
                     self.value is not None and e.value.value_key() == self.value.value_key():
                 continue                         # a statement that restates the in-force value ("henceforth be ...") (N5)
             x = by_ref.get(e.superseded_by)
-            if x is None or x.ref not in chain_refs or applies_before(e, x) is False:
+            if x is None or x.ref not in chain_refs or applies_before(e, x, strict=self.analysis is not None) is False:
                 raise ResolvedFactError(f"change {e.ref!r} takes effect by as_of and is not in the chain: the chain is "
                                         "incomplete, and an older value is never in force")
         self._check_prevails(by_ref)
         live = [e for e in self.admitted if states_change(e) and e.role is not EvidenceRole.SCHEDULED and
                 not (e.effective_from and e.effective_from > self.as_of)]
-        if signing_order_incomplete(live):
-            raise ResolvedFactError("signing_order_incomplete: signing and effective order disagree and a change has no signing "
-                                    "date; the later-signed rule cannot order the changes, so the fact is unresolved")
+        if self.analysis is not None and signing_order_incomplete(live):
+            raise _SigningOrderError("signing_order_incomplete: two documents' changes are not ordered by their signing dates; "
+                                    "the later-signed rule cannot order them, so the fact is unresolved")
         changes = [c for c in controlling if c.kind is EvidenceKind.CHANGE]
         removed = voided_steps(self.chain, by_ref)
         effective = [st for i, st in enumerate(self.chain) if i not in removed]
@@ -1871,6 +2008,123 @@ class ResolvedFact:
                 raise ResolvedFactError("the controlling change is the last change applied (after what is voided)")
         elif changes:
             raise ResolvedFactError("a change controls a fact only as a step of its chain")
+
+    def _check_lifecycle(self, controlling: List[EvidenceItem]) -> None:
+        """Seventh #55 review: what a revocation, an expiry or a void patch does is derived from its evidence, never taken from
+        the step's ``op`` or ``target`` alone.
+
+        * H1: a revoke step's text states a revocation or an expiry, a void patch's text a withdrawal; neither states a value.
+          Revocation or withdrawal wording on any item of the fact is accounted for by a step that applies it, or the fact is
+          unresolved; a membership item whose text states a figure is unparsed.
+        * H2: the target is the instrument the text names: its title (from that instrument's own heading in the evidence) is in
+          the text, and no other instrument's title is; only an expiry ("This Variation expires") targets its own instrument.
+          A patch's target is a change an earlier step of this chain applies, never the patch itself.
+        * H3: nothing of a revoked instrument controls; a revoked base statement leaves the fact unresolved (or deleted, with
+          deletion wording).
+        * H4/M4: revocations are ordered by signing date (every revocation signed, no two on one day), and a revocation is
+          signed no earlier than the instrument it revokes. M2: a revocation, expiry or void patch states its date.
+        * H5 (owner decision A): a patch of a change that a later step already replaced is withheld.
+
+        What acts is computed by :func:`acting_lifecycle`, so the order the chain lists its steps in never changes the result."""
+        by_ref = {e.ref: e for e in self.evidence}
+        v2 = self.analysis is not None
+        chain = self.chain
+        acting = acting_lifecycle(chain, by_ref)
+        if acting is None:
+            raise ResolvedFactError("the revocations and withdrawals of the chain void each other in a cycle: the fact is "
+                                    "unresolved")
+        titles: Dict[str, set] = {}
+        for e in self.evidence:
+            if e.kind is EvidenceKind.HEADING and e.text is not None:
+                t = instrument_title(e.text.text)
+                if t:
+                    titles.setdefault(_inst(e.ref), set()).add(t)
+
+        def signed_of(inst: str) -> Optional[str]:
+            dates = {e.signed for e in self.evidence if _inst(e.ref) == inst and e.signed}
+            return next(iter(dates)) if len(dates) == 1 else None
+
+        for i, st in enumerate(chain):
+            it = by_ref.get(st.change)
+            if it is None:
+                continue
+            text = it.text.text if it.text is not None else None
+            if st.op == "revoke":
+                if it.value is not None:
+                    raise ResolvedFactError(f"revocation {st.change!r} states a value: a revocation sets none (H1)")
+                if not st.effective_from:
+                    raise ResolvedFactError(f"revocation {st.change!r} is undated: the fact is unresolved (M2)")
+                if v2 and (text is None or not REVOCATION_WORDING.search(text)):
+                    raise ResolvedFactError(f"revocation {st.change!r}: its text states no revocation or expiry (H1)")
+                own = _inst(st.change)
+                self_expiry = text is not None and bool(SELF_EXPIRY_WORDING.search(text))
+                if st.target == own:
+                    if v2 and not self_expiry:
+                        raise ResolvedFactError(f"revocation {st.change!r} targets its own instrument without expiry wording: "
+                                                "an instrument does not revoke itself (H2)")
+                    continue
+                if self_expiry:
+                    raise ResolvedFactError(f"revocation {st.change!r} states an expiry of its own instrument but targets "
+                                            "another (H2)")
+                if v2:
+                    mine = titles.get(st.target, set())
+                    if not any(names_title(text, t) for t in mine):
+                        raise ResolvedFactError(f"revocation {st.change!r}: its text does not name the instrument it targets "
+                                                "(by that instrument's own heading) (H2)")
+                    for other, theirs in titles.items():
+                        if other != st.target and any(names_title(text, o) and not any(f" {o} " in f" {t} " for t in mine)
+                                                      for o in theirs):
+                            raise ResolvedFactError(f"revocation {st.change!r}: its text names another instrument as well; "
+                                                    "the target is ambiguous (H2)")
+                target_signed = signed_of(st.target)
+                if not v2:
+                    continue                 # a v1 fact carries no signing dates (and never presents a value)
+                if not it.signed or target_signed is None:
+                    raise _SigningOrderError(f"signing_order_incomplete: revocation {st.change!r} or the instrument it revokes "
+                                            "has no signing date (H4)")
+                if it.signed < target_signed:
+                    raise ResolvedFactError(f"revocation {st.change!r} is signed before the instrument it revokes (M4)")
+            elif st.op == "patch":
+                earlier = [k for k in range(i) if chain[k].change == st.target]
+                if st.target == st.change or not earlier:
+                    raise ResolvedFactError(f"patch {st.change!r} targets {st.target!r}, which no earlier step of this chain "
+                                            "applies (H2)")
+                for k in range(earlier[0] + 1, i):
+                    o = chain[k]
+                    if o.op in ("set", "relative", "setref", "restate", "delete") or (o.op == "patch" and not
+                                                                                      _is_void_patch(o, by_ref)):
+                        raise ResolvedFactError(f"patch {st.change!r} changes {st.target!r}, which a later change already "
+                                                "replaced: the fact is unresolved (owner decision A, H5)")
+                if it.value is None:
+                    if not st.effective_from:
+                        raise ResolvedFactError(f"void patch {st.change!r} is undated: the fact is unresolved (M2)")
+                    if v2 and (text is None or not VOID_WORDING.search(text)):
+                        raise ResolvedFactError(f"void patch {st.change!r}: its text states no withdrawal (H1)")
+        revs = [by_ref[st.change] for st in chain if st.op == "revoke" and st.change in by_ref]
+        signs = [r.signed for r in revs]
+        if v2 and revs and (not all(signs) or len(set(signs)) != len(signs)):
+            raise _SigningOrderError("signing_order_incomplete: the revocations are not ordered by distinct signing dates (H4)")
+        accounted = {st.change for st in chain if st.op in ("revoke", "delete") or _is_void_patch(st, by_ref)}
+        for e in self.evidence:
+            if e.text is None:
+                continue
+            if e.kind in _MEMBERSHIP_KIND and e.value is None and states_value_figure(e.text.text):
+                raise ResolvedFactError(f"{e.kind.value} {e.ref!r} states a figure: the fact is unparsed (H1)")
+            if e.value is not None or e.ref in accounted or e.role is EvidenceRole.SCHEDULED or \
+                    (e.effective_from and e.effective_from > self.as_of):
+                continue
+            if REVOCATION_WORDING.search(e.text.text) or VOID_WORDING.search(e.text.text):
+                raise ResolvedFactError(f"{e.ref!r} states a revocation or withdrawal that no step of the chain applies: the "
+                                        "fact is unresolved (H1)")
+        revoked = {chain[k].target for k in acting if chain[k].op == "revoke"}
+        if self.status is FactStatus.IN_FORCE:
+            for c in controlling:
+                if _inst(c.ref) in revoked:
+                    raise ResolvedFactError(f"{c.ref!r} comes from a revoked instrument and never controls (H3)")
+        for e in self.evidence:
+            if e.kind in (EvidenceKind.CLAUSE, EvidenceKind.DEFINITION, EvidenceKind.RESTATEMENT) and e.value is not None and \
+                    _inst(e.ref) in revoked and self.status is not FactStatus.DELETED:
+                raise ResolvedFactError(f"the instrument of {e.ref!r} is revoked: the fact is unresolved, or deleted (H3)")
 
     def _last_applied(self) -> Optional["ChainStep"]:
         """The last step that is not voided (a revocation, an expiry or a void patch states no value)."""
@@ -1939,6 +2193,12 @@ class ResolvedFact:
         unc = set(self.uncertainty)
         basis = {b.kind for b in self.basis}
         self._check_labels()
+        if st in VALUE_STATUSES and self.analysis is not None:
+            live = [e for e in self.admitted if states_change(e) and e.role is not EvidenceRole.SCHEDULED and
+                    not (e.effective_from and e.effective_from > self.as_of)]
+            if signing_order_incomplete(live):
+                raise _SigningOrderError("signing_order_incomplete: two documents' changes take effect on different dates and "
+                                         "their signing dates do not order them (one is missing, or they are the same day)")
         self._check_basis_against_chain()
         if st in VALUE_STATUSES:
             if self.value is None:
@@ -1967,6 +2227,7 @@ class ResolvedFact:
             if any(s.condition_state is ConditionState.UNKNOWN for s in self.chain):
                 raise ResolvedFactError("a change with an unknown condition state makes the fact 'conditional'")
             self._check_conditions()
+            self._check_lifecycle(controlling)
             self._check_supersession(controlling)
             self._check_membership(controlling)
             if st is FactStatus.DELETED and not basis & {BasisKind.DELETION, BasisKind.REVOCATION}:

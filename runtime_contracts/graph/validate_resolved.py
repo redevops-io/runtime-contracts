@@ -303,7 +303,7 @@ def _verdict(ref, fws, dws, snapshot_id, as_of, reader, doc_analysis, context_do
     if len(fws) != 1 or len(dws) > 1:
         return withheld("duplicate_slot")
     from .decision import DECISION_SCHEMA, SUPPORTED_CONTRACT_VERSIONS
-    from .resolved import ContradictoryFact
+    from .resolved import ContradictoryFact, SigningOrderIncomplete
     if isinstance(fws[0], dict) and fws[0].get("schema") != FACT_SCHEMA_V2:
         return withheld("unsupported_version" if fws[0].get("schema") not in (None, "") else "malformed")
     if dws and isinstance(dws[0], dict) and (dws[0].get("schema") != DECISION_SCHEMA or
@@ -319,6 +319,8 @@ def _verdict(ref, fws, dws, snapshot_id, as_of, reader, doc_analysis, context_do
         return withheld("stale_confirmation")
     except ConfirmationMismatchError:
         return withheld("confirmation_mismatch")
+    except SigningOrderIncomplete:
+        return FactVerdict(ref, False, reasons=("contradictory_status", "signing_order_incomplete"))
     except ContradictoryFact:
         return withheld("contradictory_status")
     except Exception:                                                   # noqa: BLE001 - any other malformed record: that fact

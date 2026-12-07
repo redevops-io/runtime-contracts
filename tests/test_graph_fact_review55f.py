@@ -33,6 +33,49 @@ def _member(inst):
                    quote="supplemental to the Master Services Agreement")
 
 
+#: Each lifecycle instrument's own heading and signing date (a revocation names what it revokes by that heading's title).
+HEADS = {gf.MSA: ("MASTER SERVICES AGREEMENT between Alpha Services Ltd and Beta Holdings plc", "2022-01-15"),
+         gf.VARIATION: ("SECOND VARIATION between Alpha Services Ltd and Beta Holdings plc", "2023-01-02"),
+         REVOKER: ("REVOCATION AGREEMENT between Alpha Services Ltd and Beta Holdings plc", "2023-05-20"),
+         REVOKER2: ("SECOND REVOCATION AGREEMENT between Alpha Services Ltd and Beta Holdings plc", "2023-08-20"),
+         THIRD: ("THIRD VARIATION between Alpha Services Ltd and Beta Holdings plc", "2023-03-01")}
+
+
+def _heading(inst):
+    return gf.item(f"{inst}#title", ER.MEMBERSHIP, FS.NOT_STATED, EK.HEADING, scope=gf.SCOPE_A if inst == gf.MSA else gf.SCOPE_B)
+
+
+def lifecycle_analysed(f, texts=None, signed=True):
+    """``f`` (v1) as a v2 fact in one step: every instrument's heading, the controlling texts ``texts`` ({ref: text}), and each
+    item signed on its instrument's date (``signed``: a dict {instrument: date} overrides, False signs nothing)."""
+    from runtime_contracts.graph.analysis import DocumentAnalysis, FactAnalysis
+    insts = {e.ref.split("#", 1)[0] for e in f.evidence}
+    have = {e.ref for e in f.evidence}
+    extra = [_heading(i) for i in sorted(insts) if i in HEADS and f"{i}#title" not in have]
+    g = gf.bind(dataclasses.replace(f, evidence=(*f.evidence, *extra)))
+    texts = {**{f"{i}#title": HEADS[i][0] for i in HEADS}, **(texts or {})}
+    items = list(g.evidence)
+    out = []
+    dates = {i: d for i, (_h, d) in HEADS.items()}
+    if isinstance(signed, dict):
+        dates.update(signed)
+    for e in items:
+        if e.ref in texts:
+            e = _with_text(e, texts[e.ref])
+        if signed is not False and not e.signed and dates.get(e.ref.split("#", 1)[0]):
+            e = dataclasses.replace(e, signed=dates[e.ref.split("#", 1)[0]])
+        out.append(e)
+    keys = sorted({(e.source_id, e.source_version) for e in out})
+    return dataclasses.replace(g, evidence=tuple(out), analysis=FactAnalysis(tuple(DocumentAnalysis(s, v) for s, v in keys),
+                                                                            (), T.VER, T.AT))
+
+
+def _with_text(e, text):
+    from runtime_contracts.graph.models import EvidenceSpan
+    from runtime_contracts.graph.resolved import EvidenceText
+    return dataclasses.replace(e, span=EvidenceSpan.of_quote(e.span.locator, text), text=EvidenceText(100, 100 + len(text), text))
+
+
 def _revoked(*, twice=False):
     """24 months (base), 36 months (variation, 2023-02-01), the variation revoked (2023-06-01); with ``twice`` the revocation
     is itself revoked (2023-09-01), so 36 months applies again."""
@@ -55,7 +98,7 @@ def _revoked(*, twice=False):
         chain.append(ChainStep(rev2, "revoke", V.VERIFIED_RULE, STEP_SPANS, "2023-09-01", target=REVOKER))
     f = gf._fact(SUPPORT, FS.IN_FORCE, ev, value=parse_duration("36 months" if twice else "24 months"), chain=tuple(chain),
                  basis=(ResolutionBasis(BasisKind.REVOCATION),))
-    return T.analysed(f)
+    return lifecycle_analysed(f, {rev: "The Second Variation is revoked.", rev2: "The Revocation Agreement is revoked."})
 
 
 def test_B_a_revocation_restores_the_earlier_value():
@@ -85,8 +128,9 @@ def test_B_a_void_patch_restores_the_patched_value():
               *gf.membership(), _member(REVOKER)]
         chain = (ChainStep(gf.VAR_36, "set", V.VERIFIED_RULE, STEP_SPANS, "2023-02-01"),
                  ChainStep(p, "patch", V.VERIFIED_RULE, STEP_SPANS, "2023-06-01", target=gf.VAR_36))
-        return T.analysed(gf._fact(SUPPORT, FS.IN_FORCE, ev, value=parse_duration("24 months"), chain=chain,
-                                   basis=(ResolutionBasis(BasisKind.PATCH),)))
+        return lifecycle_analysed(gf._fact(SUPPORT, FS.IN_FORCE, ev, value=parse_duration("24 months"), chain=chain,
+                                           basis=(ResolutionBasis(BasisKind.PATCH),)),
+                                  {p: "Paragraph one of the Second Variation is withdrawn."})
     assert figure(build) == "24 months"
 
 
@@ -205,7 +249,10 @@ def test_N5_an_agreeing_restatement_is_not_over_withheld(text, role):
                                 status=FS.IN_FORCE if role is ER.CONTROLLING else FS.NOT_STATED, superseded_by="",
                                 value=parse_duration("36 months"), effective_from="2023-03-01",
                                 span=EvidenceSpan.of_quote("lines-restate", text), text=EvidenceText(500, 500 + len(text), text))
-        return dataclasses.replace(f, evidence=(*f.evidence, r))
+        # strict S1 (M1): two documents' changes are ordered by their signing dates, which each instrument states
+        return dataclasses.replace(f, evidence=tuple(dataclasses.replace(
+            e, signed={gf.MSA: "2022-01-15", gf.VARIATION: "2023-01-02"}.get(e.ref.split("#", 1)[0], ""))
+            for e in (*f.evidence, r)))
     assert figure(build) == "36 months"
 
 
@@ -321,7 +368,9 @@ def test_signing_order_incomplete_is_unresolved_not_a_cycle():
     assert signing_order_incomplete([a, b, c])
     assert not signing_order_incomplete([a, b, dataclasses.replace(c, signed="2023-01-15")])
     assert not signing_order_incomplete([a, b])
-    assert R.applies_before(a, b) and R.applies_before(b, c) and R.applies_before(c, a)      # the cycle the rule prevents
+    # strict S1 (M1): an unsigned change from another document is never ordered by its effective date, so no cycle can form
+    assert R.applies_before(a, b) and R.applies_before(b, c) is None and R.applies_before(c, a) is None
+    assert R.applies_before(b, c, strict=False) and R.applies_before(c, a, strict=False)     # the v1 reading would cycle
 
 
 def test_a_fact_with_an_incomplete_signing_order_has_no_figure():
