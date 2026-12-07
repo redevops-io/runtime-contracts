@@ -14,6 +14,9 @@ passages, connected agents, records, exports, the confirmation endpoint), the de
 | `fixtures.py` | The curated cases and their expected outcomes. `python -m golden.conformance.fixtures` regenerates `fixtures.json`. |
 | `mutations.py` | Mutation operators (single, paired, and mutate-then-rederive) and the invariant a mutated answer keeps. |
 | `sample.py` | Writes `generated.json`: `python -m golden.conformance.sample`. |
+| `semantic.py` | Coordinated semantic mutations: one lie about a figure, kept consistent across fact, decision and evidence (levels L1 to L4), and the invariant x category matrix. |
+| `escaped.json` | Every mutant that ever survived a validator. Entries are only added; each one is a permanent case (category `escaped_mutation`). |
+| `export.py` | Copies the pack and its stdlib runner into a consumer repository, with a manifest. |
 | `oracle.py` | The expected outcome of any answer, taken from `validate_resolved.present()`. |
 | `spec.py` | An independent statement of when a figure may be shown, on the raw JSON, used as a second opinion in the tests. |
 | `runner.py` | The consumer-neutral runner: render every case, compare with the expectation. |
@@ -67,6 +70,22 @@ assert not report.failures, report.summary()
 Other languages load the JSON, apply the patches and compare against `expected` in the same way. Every curated case
 expects at least one figure to be withheld or shown, and the valid cases must be shown, so a consumer that withholds
 everything fails.
+
+## Coordinated mutations
+
+`semantic.py` writes one lie about one figure at four coordination levels: the fact's value only (L1), the fact and its decision
+(L2), the controlling evidence as well (L3), and every derived record recomputed from the lie (L4). The categories are amounts,
+currencies, units, signs, precision, dates, durations, percentages, conditions, negation and deletion language, evidence from
+another slot or document, fabricated locations, stale document hashes, derived values, confirmations of altered evidence,
+Unicode substitutions, misleading formatting, display text against value and status, and wrapper labels against the items they
+cite. Each mutant runs through both validation paths (`present()`, and `validate_context` with `check_decision`) and is killed
+(the lie is not presented), survived (it is) or equivalent (it does not change what the figure means).
+
+A mutant's `needs` says what can catch it at best: `wire`, the response alone, or `source`, the document text. A lie written
+consistently into the producer's own evidence records can only be caught against the stored document, so such cases carry
+`requires: "source"`. The shared runner leaves them out by default, and Context Runtime's source verifier runs them. The gate
+is zero surviving safety-critical mutants that the response itself exposes. A new survivor is added to `escaped.json` with
+`semantic.record_escaped(<head>)` and becomes a permanent case when `fixtures.json` is regenerated.
 
 ## Settings
 
