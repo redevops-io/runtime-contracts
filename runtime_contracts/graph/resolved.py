@@ -169,8 +169,7 @@ _STATEMENT_ROLES = frozenset({EvidenceRole.CONTROLLING, EvidenceRole.SUPERSEDED,
                               EvidenceRole.CONTEXT, EvidenceRole.REFERENCE})
 _MEMBERSHIP_ROLES = frozenset({EvidenceRole.MEMBERSHIP})
 ROLES_OF_KIND: Mapping[EvidenceKind, FrozenSet[EvidenceRole]] = {
-    EvidenceKind.CHANGE: frozenset({EvidenceRole.CONTROLLING, EvidenceRole.SUPERSEDED, EvidenceRole.CANDIDATE,
-                                    EvidenceRole.SCHEDULED, EvidenceRole.CONTEXT}),
+    EvidenceKind.CHANGE: _STATEMENT_ROLES,
     EvidenceKind.CLAUSE: _STATEMENT_ROLES,
     EvidenceKind.RESTATEMENT: _STATEMENT_ROLES,
     EvidenceKind.DEFINITION: _STATEMENT_ROLES | {EvidenceRole.DEFINITION},
@@ -1516,9 +1515,15 @@ class ResolvedFact:
                 raise ResolvedFactError("the chain lists changes in the order they apply (by effective date)")
             prec = {b.ref for b in self.basis if b.kind is BasisKind.PRECEDENCE_CLAUSE}
             stated = {e.ref: e.value for e in self.admitted if e.value is not None}
+            by_ref_items = {e.ref: e for e in self.admitted}
             for i, a in enumerate(self.chain):
                 for b in self.chain[i + 1:]:
                     unordered = not a.effective_from or not b.effective_from or a.effective_from == b.effective_from
+                    ia, ib = by_ref_items.get(a.change), by_ref_items.get(b.change)
+                    if unordered and ia is not None and ib is not None and ia.source_version == ib.source_version and \
+                            a.effective_from == b.effective_from and ia.text is not None and ib.text is not None and \
+                            ia.text.start < ib.text.start:
+                        continue                 # one document's own changes on one day apply in its own (text) order
                     if not unordered or (a.precedence and a.precedence in prec) or \
                             (b.precedence and b.precedence in prec):
                         continue
@@ -1653,8 +1658,9 @@ class ResolvedFact:
             if not e.superseded_by:
                 continue
             x = by_ref[e.superseded_by]
-            if not states_change(x):
-                raise ResolvedFactError(f"evidence {e.ref!r} is superseded by {x.ref!r}, which states no change (S7)")
+            if not (states_change(x) or x.kind is EvidenceKind.RESTATEMENT or x.ref in chain_refs):
+                raise ResolvedFactError(f"evidence {e.ref!r} is superseded by {x.ref!r}, which states no change (S7): only a "
+                                        "change or a restatement of the contract replaces a statement")
             if x.ref not in applied:
                 raise ResolvedFactError(f"evidence {e.ref!r} is superseded by {x.ref!r}, which is not applied")
             if e.effective_from and (not x.effective_from or e.effective_from > x.effective_from):
@@ -1662,7 +1668,10 @@ class ResolvedFact:
                                         "supersession runs forward only")
             agree = (e.value is None and x.value is None) or (e.value is not None and x.value is not None
                                                              and e.value.value_key() == x.value.value_key())
-            if states_change(e) and e.effective_from and e.effective_from == x.effective_from and not agree:
+            same_document = e.source_version == x.source_version and e.text is not None and x.text is not None and \
+                e.text.start < x.text.start                                   # a document's own changes apply in its order
+            if states_change(e) and e.effective_from and e.effective_from == x.effective_from and not agree and \
+                    not same_document:
                 # a same-day change that disagrees prevails only by a verified precedence clause, named on its step
                 steps = [st for st in self.chain if st.change == x.ref]
                 if not steps or not all(st.precedence and st.precedence in self._precedence_refs() for st in steps):
@@ -1671,6 +1680,8 @@ class ResolvedFact:
         for e in self.admitted:
             if not states_change(e) or e.role is EvidenceRole.SCHEDULED or e.ref in chain_refs:
                 continue
+            if e.role is EvidenceRole.REFERENCE and any(st.op == "setref" for st in self.chain):
+                continue                         # the referenced slot's value, read by the setref step (another slot's change)
             if e.effective_from and e.effective_from > self.as_of:
                 continue
             if e.role is EvidenceRole.CONTROLLING and e.kind is not EvidenceKind.CHANGE and e.value is not None and \
