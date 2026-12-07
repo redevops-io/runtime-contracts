@@ -100,8 +100,10 @@ def bind(f: ResolvedFact) -> ResolvedFact:
             continue
         loc = "lines-" + gf.letters(e.span.locator)
         # no document hash in a controlling text (a value-less item states its kind), so the stored documents can carry real hashes
-        text = f"[{e.span.locator}] " + (e.value.raw if e.value is not None else
-                                          TEXTS.get(e.ref) or KIND_WORDS.get(e.kind.value, e.kind.value.replace("_", " ")))
+        # a lifecycle sentence or a heading (TEXTS) is the verbatim sentence, with no locator tag in front: runtime-contracts
+        # reads lifecycle sentences in full and strips nothing but a clause number (tenth #55 review, H2)
+        text = TEXTS[e.ref] if e.value is None and e.ref in TEXTS else f"[{e.span.locator}] " + (
+            e.value.raw if e.value is not None else KIND_WORDS.get(e.kind.value, e.kind.value.replace("_", " ")))
         if f.status.value == "deleted" and e.role.value == "controlling":
             text += " is deleted"
         start = _offset(e.source_version, text)
