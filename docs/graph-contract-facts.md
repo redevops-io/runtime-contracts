@@ -362,10 +362,17 @@ only through it, and never promotes evidence to current status on its own.
   that each carry the decision's `fact_ref` and `resolution_version`. An entry that does not is unbound
   (`validate_resolved.entry_is_bound`) and never promotes its fact.
 
-`check_decision(decision, fact)` checks a decision against its fact: ref, date, snapshot, status, completeness; the value in
-full (raw text included); the reasons it derives; every citation labelled with its evidence's status; every candidate and history
-entry carrying its evidence's value (the controlling evidence of a current fact is never history); the confirmation set, the
-verifier and the documents. `presentable_value(decision, fact)` returns the fact's own validated value. A producer returns `{"schema": "aos.resolution-response/v1",
+**Values.** An in-force value equals, in full (raw text included), what a controlling item states. A value computed by a
+relative or reference change takes the fixed computed form (`resolved.computed_raw`: `USD 5600.00`, `36 month`, `12.5%`, `7`)
+or a text that the strict parser of its kind reads as exactly that value; never free text. A deleted fact's value is `none`
+with the raw form `deleted` (or the deleting item's own value). Slot families and keys are in Unicode NFC.
+
+`check_decision(decision, fact, context_documents=...)` checks that the decision is exactly the one `decide` derives from its
+fact and inputs: ref, date, snapshot, status, completeness, value in full, reasons, and every citation, candidate and history
+entry (a missing, added, altered or repeated entry is refused); that every confirmation depended on exactly the inputs'
+documents; and that every input document is covered by the fact's or the context's analysis. A fact without an analysis
+(`v1`) gets a withheld decision with the reason `unsupported_version`, and `ResolvedFact.presents_value_as_current` is
+deprecated and False for it. `presentable_value(decision, fact)` returns the fact's own validated value. A producer returns `{"schema": "aos.resolution-response/v1",
 "contract_version", "context": <v2 context>, "decisions": [...]}`; a consumer calls `validate_resolved.present(wire)`, which
 applies the granularity rule:
 
@@ -379,7 +386,20 @@ applies the granularity rule:
 The per-fact context checks are one function (`resolved.check_fact_in_context`, with `resolved.check_annotation` for quoted
 lines) used by both `ResolvedContext` and `present`, so the two paths cannot drift. Consumers render lines and citations only
 from the decisions' entries. Reason classes: `malformed`, `unsupported_version`, `contradictory_status`, `duplicate_slot`, `stale_confirmation`,
-`confirmation_mismatch`, `conflict` (a conflicted fact). A `v1` answer, or one without decisions, is withheld.
+`confirmation_mismatch`, `conflict` (a conflicted fact), each taken from the type of the error (`resolved.ContradictoryFact`,
+`StaleConfirmationError`, `ConfirmationMismatchError`, `decision.ContradictoryDecision`, `IncompleteInputs`,
+`DecisionConfirmationMismatch`, `UnsupportedContractVersion`), never from message text: a well-formed record whose statuses
+contradict each other is `contradictory_status`, a structurally broken one `malformed`, a decision or fact of another schema or
+contract version `unsupported_version`. A `v1` answer, or one without decisions, is withheld. `present(wire,
+verifier_version=...)` (or `verifiers=`) requires the consumer's approved verifier and withholds anything analysed or confirmed
+under another. The envelope has exactly its four members; the context's document analysis is parsed once, by
+`validate_resolved.parse_document_analysis`, which refuses a document listed twice.
+
+**JSON Schema is not the validator (normative).** `golden/graph.schema.json` states structure and the rules JSON Schema can
+express (if/then: a complete analysis has no reason, a count needs its reason, a decision that is not presentable has no value,
+reasons from the enumeration, non-empty inputs; the response's context is a `v2` context of `v2` facts). The other rules are
+enforced by the Python models only: a consumer that does not run Python must receive responses already validated by a server
+running `validate_resolved`, or call it.
 
 ## What is not claimed
 

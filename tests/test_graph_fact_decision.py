@@ -14,9 +14,14 @@ from runtime_contracts.graph.decision import (CONTRACT_VERSION, DecisionEntry, D
                                               UnsupportedContractVersion, check_decision, decide, presentable_value)
 from runtime_contracts.graph.resolved import VALUE_STATUSES, ResolvedContext, SlotRef
 from runtime_contracts.graph.typed_value import TypedValue
-from runtime_contracts.graph.validate_resolved import REASON_CLASSES, entry_is_bound, present, response
+from runtime_contracts.graph.validate_resolved import REASON_CLASSES, entry_is_bound, response
+from runtime_contracts.graph.validate_resolved import present as _present
 
 VER = "verifier-2"
+
+
+def present(w):
+    return _present(w, verifier_version=VER)
 AT = "2026-12-06T22:00:00Z"
 GOLDEN = json.loads(gf.PATH.read_text())
 
@@ -53,7 +58,9 @@ def test_a_decision_is_presentable_only_on_a_value_status_with_a_complete_analys
         assert FactDecision.from_dict(d.to_dict()) == d
     v1 = gf.facts()["in_force_later_effective"]
     d = decide(v1, inputs_of(v1))
-    assert not d.presentable_current and "no_analysis" in d.reasons and presentable_value(d) is None
+    assert not d.presentable_current and "unsupported_version" in d.reasons and presentable_value(d) is None
+    assert not v1.presents_value_as_current and all(h.label == "not_currently_applicable" for h in d.history)
+    assert not any(h.ref == c.ref for h in d.history for c in v1.evidence if c.role.value == "controlling")
     assert presentable_value(None) is None
 
 
@@ -298,3 +305,210 @@ def test_a_malformed_record_withholds_its_fact_only_and_never_crashes(mutate):
     p = present(bad)
     assert p.withheld_all is None and not p.facts[F_REF].presentable
     assert {k for k, x in p.facts.items() if x.presentable} == {k for k, x in present(wire()).facts.items() if x.presentable} - {F_REF}
+
+
+# ============================================================================================== second review N1-N8
+def test_N1_a_document_listed_twice_in_the_context_analysis_is_an_envelope_failure():
+    w = copy.deepcopy(wire())
+    sv = _fact_wire(w, F_REF)["evidence"][0]["source_version"]
+    entry = next(a for a in w["context"]["analysis"] if a["source_version"] == sv)
+    w["context"]["analysis"].insert(0, {**copy.deepcopy(entry), "reasons": ["timeout"], "complete": False})
+    assert present(w).withheld_all == "malformed"
+    with pytest.raises(Exception):
+        ResolvedContext.from_dict(w["context"])
+
+
+def test_N2_every_input_document_is_covered_by_an_analysis():
+    f = context().fact(F_REF)
+    inp = dataclasses.replace(inputs_of(f), documents=(*inputs_of(f).documents, "e" * 64))
+    w = copy.deepcopy(wire())
+    w["decisions"] = [decide(f, inp).to_dict() if d["fact_ref"] == F_REF else d for d in w["decisions"]]
+    assert _shown(w).reasons == ("contradictory_status",)
+    w["context"]["analysis"].append({"source_id": "registration-9", "source_version": "e" * 64, "reasons": [], "complete": True})
+    w["context"]["analysis"].sort(key=lambda x: (x["source_id"], x["source_version"]))
+    assert _shown(w).presentable                                           # covered by the context: fine
+    w["context"]["analysis"][[x["source_version"] for x in w["context"]["analysis"]].index("e" * 64)].update(
+        reasons=["timeout"], complete=False)
+    assert not _shown(w).presentable                                       # covered, but partial
+
+
+@pytest.mark.parametrize("change", ["drop_citations", "drop_history", "add_candidate", "duplicate", "unbind_all_but_one"])
+def test_N3_entries_must_be_exactly_the_derived_ones(change):
+    w = copy.deepcopy(wire())
+    d = _decision_wire(w, F_REF)
+    if change == "drop_citations":
+        d["citations"] = [c for c in d["citations"] if c["label"] == "in_force"]
+    elif change == "drop_history":
+        d["history"] = []
+    elif change == "add_candidate":
+        d["candidates"].append({"fact_ref": F_REF, "resolution_version": d["resolution_version"], "kind": "candidate",
+                                "ref": "invented#1", "label": "candidate", "value": {**d["value"], "raw": "777"}})
+    elif change == "duplicate":
+        d["citations"].append(copy.deepcopy(d["citations"][0]))
+    else:
+        for c in d["citations"]:
+            if c["label"] != "in_force":
+                c["resolution_version"] = "0" * 64                          # dropped as unbound: coverage incomplete
+    v = _shown(w)
+    assert not v.presentable and v.reasons[0] in ("contradictory_status", "malformed")
+
+
+def test_N3_a_conflict_cannot_lose_a_side():
+    c = analysed(gf.facts()["conflicted"])
+    d = decide(c, inputs_of(c)).to_dict()
+    d["candidates"] = d["candidates"][:1]
+    with pytest.raises(DecisionError):
+        check_decision(FactDecision.from_dict(d), c)
+
+
+def test_N4_a_non_evidence_document_of_the_fact_is_checked_against_the_context():
+    from tests.test_graph_fact_analysis import confirm
+    F = analysed(gf.facts()["in_force_later_effective"])
+    letter = DocumentAnalysis("registration-1", gf.SHA_LETTER)
+    docs = tuple(sorted({e.source_version for e in F.evidence} | {gf.SHA_LETTER}))
+    f, c = confirm(F, gf.VAR_36, verifier=VER, documents=docs, analysis_docs=(*F.analysis.documents, letter))
+    ctx = context()
+    bad = response(dataclasses.replace(ctx, facts=tuple(f if x.slot.ref == F_REF else x for x in ctx.facts),
+                                       analysis=tuple(sorted((*(a for a in ctx.analysis if a.source_version != gf.SHA_LETTER),
+                                                              DocumentAnalysis("registration-1", gf.SHA_LETTER)),
+                                                             key=lambda x: x.key))),
+                   [decide(x, dataclasses.replace(inputs_of(x), documents=docs, confirmations=(c.binding,)))
+                    if x.slot.ref == F_REF else decide(x, inputs_of(x)) for x in ctx.facts if x.slot.ref != F_REF] +
+                   [decide(f, dataclasses.replace(inputs_of(f), documents=docs, confirmations=(c.binding,)))])
+    for a in bad["context"]["analysis"]:
+        if a["source_version"] == gf.SHA_LETTER:
+            a["reasons"], a["complete"] = ["timeout"], False
+    assert _shown(bad).reasons == ("contradictory_status",)
+
+
+def test_G9_the_value_is_the_controlling_items_in_full():
+    w = copy.deepcopy(wire())
+    _fact_wire(w, F_REF)["value"]["raw"] = "48 months"
+    _decision_wire(w, F_REF)["value"]["raw"] = "48 months"
+    assert not _shown(w).presentable
+    f = gf.facts()["in_force_later_effective"]
+    from runtime_contracts.graph.resolved import ResolvedFactError
+    with pytest.raises(ResolvedFactError, match="in full"):
+        dataclasses.replace(f, value=TypedValue.from_dict({**f.value.to_dict(), "raw": "48 months"}))
+    deleted = gf.facts()["deleted"]
+    assert deleted.value.raw == "deleted"
+    with pytest.raises(ResolvedFactError):
+        dataclasses.replace(deleted, value=TypedValue.none(raw="Clause 9 is deleted, the fee is USD 1"))
+
+
+def test_N5_a_confirmation_depends_on_every_family_document():
+    from tests.test_graph_fact_analysis import confirm
+    F = analysed(gf.facts()["in_force_later_effective"])
+    f, c = confirm(F, gf.VAR_36, verifier=VER, documents=(gf.SHA_VAR,), analysis_docs=F.analysis.documents)
+    inp = dataclasses.replace(inputs_of(f), confirmations=(c.binding,))
+    with pytest.raises(DecisionError, match="every document"):
+        check_decision(decide(f, inp), f)
+
+
+def test_N6_present_needs_and_applies_the_approved_verifier():
+    with pytest.raises(TypeError):
+        _present(wire())
+    p = _present(wire(), verifier_version="verifier-0-known-bad")
+    assert p.withheld_all is None and not any(v.presentable for v in p.facts.values())
+    assert all(v.reasons == ("unsupported_version",) for v in p.facts.values())
+
+
+def test_N7_no_legacy_path_says_current():
+    f = gf.facts()["in_force_later_effective"]
+    assert f.analysis is None and not f.presents_value_as_current
+    d = decide(f, inputs_of(f))
+    assert not d.presentable_current and d.reasons == ("unsupported_version",)
+
+
+def test_N8_identifiers_are_nfc():
+    import unicodedata
+
+    from runtime_contracts.graph.resolved import ResolvedFactError
+    with pytest.raises(ResolvedFactError):
+        SlotRef(unicodedata.normalize("NFD", "fam:café"), "k", "l")
+    assert SlotRef("fam:café", "k", "l").ref == "fam:café#slot:k"
+
+
+def test_envelope_members_and_decision_lists():
+    w = copy.deepcopy(wire())
+    w["resolved_context"] = w["context"]
+    assert present(w).withheld_all == "malformed"
+    w = copy.deepcopy(wire())
+    w.pop("decisions")
+    assert present(w).withheld_all == "malformed"
+    w = copy.deepcopy(wire())
+    w["decisions"] = []
+    p = present(w)
+    assert p.withheld_all is None and all(v.reasons == ("malformed",) for v in p.facts.values())
+
+
+def test_an_unreadable_slot_gets_a_malformed_verdict_and_a_non_canonical_decision_is_refused():
+    w = copy.deepcopy(wire())
+    _fact_wire(w, F_REF)["slot"]["key"] = ""
+    p = present(w)
+    assert any(k.startswith("unreadable:") and v.reasons == ("malformed",) for k, v in p.facts.items())
+    w = copy.deepcopy(wire())
+    d = _decision_wire(w, F_REF)
+    d["citations"] = list(reversed(d["citations"]))
+    assert not _shown(w).presentable
+
+
+def test_fuzz_no_single_mutation_promotes_or_crashes():
+    """A mutation pass over present(): 3000 single-field replacements; none raises, none makes a withheld fact presentable
+    or changes a presented value."""
+    import random
+    base = present(wire())
+    rnd = random.Random(7)
+    vals = [None, 1, 1.5, True, "", "x", [], {}, [1], {"a": 1}, "in_force", -1, 10 ** 30]
+    W = wire()
+
+    def paths(o, p=()):
+        yield p
+        if isinstance(o, dict):
+            for k, v in o.items():
+                yield from paths(v, p + (k,))
+        elif isinstance(o, list):
+            for i, v in enumerate(o):
+                yield from paths(v, p + (i,))
+    allp = [p for p in paths(W) if p]
+    for n in range(3000):
+        w = copy.deepcopy(W)
+        p = rnd.choice(allp)
+        o = w
+        for k in p[:-1]:
+            o = o[k]
+        o[p[-1]] = rnd.choice(vals)
+        r = present(w)
+        for ref, v in r.facts.items():
+            if v.presentable:
+                b = base.facts.get(ref)
+                assert b is not None and b.presentable and b.value.to_dict() == v.value.to_dict(), (n, p)
+
+
+# ============================================================================================== reason classes from types; S1
+def test_reason_classes_come_from_exception_types():
+    w = wire()
+    cases = {
+        "contradictory_status": [lambda d, f: f.__setitem__("status", "conditional"),            # a conditional fact with a value
+                                 lambda d, f: next(e for e in f["evidence"] if e["role"] == "superseded").__setitem__(
+                                     "role", "controlling")],
+        "unsupported_version": [lambda d, f: d.pop("contract_version"), lambda d, f: d.__setitem__("schema", "aos.fact-decision/v2"),
+                                lambda d, f: f.__setitem__("schema", "aos.resolved-fact/v3")],
+        "malformed": [lambda d, f: d["inputs"].__setitem__("confirmations", None), lambda d, f: f.__setitem__("evidence", 5)],
+    }
+    for want, mutations in cases.items():
+        for m in mutations:
+            bad = copy.deepcopy(w)
+            m(_decision_wire(bad, F_REF), _fact_wire(bad, F_REF))
+            assert _shown(bad).reasons == (want,), (want, m)
+
+
+def test_S1_the_response_schema_takes_a_v2_context_only():
+    from runtime_contracts.graph.schema_export import DEFAULT_PATH
+    defs = json.loads(DEFAULT_PATH.read_text())["$defs"]
+    ctx = defs["ResolvedContextV2"]
+    assert defs["ResolutionResponse"]["properties"]["context"] == {"$ref": "#/$defs/ResolvedContextV2"}
+    assert ctx["properties"]["schema"] == {"const": "aos.resolved-context/v2"} and "analysis" in ctx["required"]
+    assert ctx["properties"]["facts"]["items"] == {"$ref": "#/$defs/ResolvedFactV2"}
+    assert "analysis" in defs["ResolvedFactV2"]["required"]
+    assert defs["FactDecision"]["allOf"] and defs["DocumentAnalysis"]["allOf"]

@@ -515,7 +515,7 @@ def test_only_in_force_and_deleted_present_a_value_and_incomplete_withholds_line
         assert rule.may_show_lines == (status is not FactStatus.INCOMPLETE)
     assert render_rule("conflicted").shows == "candidates"
     for f in FACTS.values():
-        assert f.presents_value_as_current == (f.value is not None)
+        assert not f.presents_value_as_current          # a v1 fact never presents a value: only a FactDecision does
 
 
 def test_in_force_refusals():
@@ -885,7 +885,7 @@ def test_negative_values_only_for_signed_slots():
                       scope=gf.SCOPE_B, value=TypedValue.money("-150", "USD", raw="less USD 150"),
                       effective_from="2023-01-13")
         return gf._fact(slot, FactStatus.IN_FORCE, [base, cut, *gf.membership()],
-                        value=TypedValue.money("-50", "USD", raw="computed"),
+                        value=TypedValue.money("-50", "USD", raw="USD -50"),
                         chain=(ChainStep(gf.SUPP_5600, "relative", VerificationState.VERIFIED_RULE,
                                          (gf.SCOPE_A, gf.SCOPE_B), "2023-01-13"),),
                         basis=(ResolutionBasis(BasisKind.RELATIVE_CHANGE),))

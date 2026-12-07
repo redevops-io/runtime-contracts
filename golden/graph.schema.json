@@ -247,6 +247,82 @@
     },
     "DocumentAnalysis": {
       "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "complete": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reasons": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "complete": {
+                "const": false
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reasons": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "unresolved_candidates": {
+                "minimum": 1
+              }
+            },
+            "required": [
+              "unresolved_candidates"
+            ]
+          },
+          "then": {
+            "properties": {
+              "reasons": {
+                "contains": {
+                  "const": "unread_candidates"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "pending_confirmations": {
+                "minimum": 1
+              }
+            },
+            "required": [
+              "pending_confirmations"
+            ]
+          },
+          "then": {
+            "properties": {
+              "reasons": {
+                "contains": {
+                  "const": "unconfirmed"
+                }
+              }
+            }
+          }
+        }
+      ],
       "properties": {
         "complete": {
           "type": "boolean"
@@ -500,6 +576,27 @@
     },
     "FactAnalysis": {
       "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "complete": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "documents": {
+                "minItems": 1
+              },
+              "reasons": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ],
       "properties": {
         "analysed_at": {
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
@@ -546,6 +643,49 @@
     },
     "FactDecision": {
       "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "presentable_current": {
+                "const": false
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "value"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "presentable_current": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "analysis_complete": {
+                "const": true
+              },
+              "status": {
+                "enum": [
+                  "in_force",
+                  "deleted"
+                ]
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      ],
       "properties": {
         "analysis_complete": {
           "type": "boolean"
@@ -596,11 +736,29 @@
         },
         "reasons": {
           "items": {
-            "maxLength": 512,
-            "minLength": 1,
-            "type": "string"
+            "enum": [
+              "ambiguous_target",
+              "condition_state_unknown",
+              "conflicting_changes",
+              "instrument_named_not_present",
+              "membership_corroborated_only",
+              "model_negative",
+              "model_not_used",
+              "model_unavailable",
+              "not_processed",
+              "outside_reader_scope",
+              "partial_coverage",
+              "proposed_only",
+              "timeout",
+              "truncated",
+              "unconfirmed",
+              "unparsed_value",
+              "unread_candidates",
+              "unsupported_version"
+            ]
           },
-          "type": "array"
+          "type": "array",
+          "uniqueItems": true
         },
         "resolution_version": {
           "pattern": "^[0-9a-f]{64}$",
@@ -1107,7 +1265,9 @@
             "minLength": 1,
             "type": "string"
           },
-          "type": "array"
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
         },
         "extractor_version": {
           "maxLength": 512,
@@ -1138,7 +1298,7 @@
       "additionalProperties": false,
       "properties": {
         "context": {
-          "$ref": "#/$defs/ResolvedContext"
+          "$ref": "#/$defs/ResolvedContextV2"
         },
         "contract_version": {
           "enum": [
@@ -1225,6 +1385,69 @@
         "line_annotations",
         "facts",
         "gaps"
+      ],
+      "type": "object"
+    },
+    "ResolvedContextV2": {
+      "additionalProperties": false,
+      "properties": {
+        "analysis": {
+          "items": {
+            "$ref": "#/$defs/DocumentAnalysis"
+          },
+          "type": "array"
+        },
+        "as_of": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "facts": {
+          "items": {
+            "$ref": "#/$defs/ResolvedFactV2"
+          },
+          "type": "array"
+        },
+        "gaps": {
+          "items": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "line_annotations": {
+          "items": {
+            "$ref": "#/$defs/LineAnnotation"
+          },
+          "type": "array"
+        },
+        "passages": {
+          "items": {
+            "$ref": "#/$defs/Passage"
+          },
+          "type": "array"
+        },
+        "reader_scope": {
+          "$ref": "#/$defs/ReaderScope"
+        },
+        "schema": {
+          "const": "aos.resolved-context/v2"
+        },
+        "snapshot_id": {
+          "pattern": "^rcv1:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema",
+        "snapshot_id",
+        "as_of",
+        "reader_scope",
+        "passages",
+        "line_annotations",
+        "facts",
+        "gaps",
+        "analysis"
       ],
       "type": "object"
     },
@@ -1335,6 +1558,114 @@
         "alternatives",
         "uncertainty",
         "gaps"
+      ],
+      "type": "object"
+    },
+    "ResolvedFactV2": {
+      "additionalProperties": false,
+      "properties": {
+        "alternatives": {
+          "items": {
+            "$ref": "#/$defs/Alternative"
+          },
+          "type": "array"
+        },
+        "analysis": {
+          "$ref": "#/$defs/FactAnalysis"
+        },
+        "as_of": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "basis": {
+          "items": {
+            "$ref": "#/$defs/ResolutionBasis"
+          },
+          "type": "array"
+        },
+        "chain": {
+          "items": {
+            "$ref": "#/$defs/ChainStep"
+          },
+          "type": "array"
+        },
+        "completeness": {
+          "$ref": "#/$defs/Completeness"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceItem"
+          },
+          "type": "array"
+        },
+        "gaps": {
+          "items": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "reader_scope": {
+          "$ref": "#/$defs/ReaderScope"
+        },
+        "schema": {
+          "const": "aos.resolved-fact/v2"
+        },
+        "slot": {
+          "$ref": "#/$defs/SlotRef"
+        },
+        "snapshot_id": {
+          "pattern": "^rcv1:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "in_force",
+            "superseded",
+            "conditional",
+            "conflicted",
+            "unresolved",
+            "deleted",
+            "incomplete",
+            "not_stated"
+          ]
+        },
+        "uncertainty": {
+          "items": {
+            "enum": [
+              "condition_state_unknown",
+              "conflicting_changes",
+              "ambiguous_target",
+              "proposed_only",
+              "partial_coverage",
+              "instrument_named_not_present",
+              "unparsed_value",
+              "membership_corroborated_only",
+              "outside_reader_scope"
+            ]
+          },
+          "type": "array"
+        },
+        "value": {
+          "$ref": "#/$defs/TypedValue"
+        }
+      },
+      "required": [
+        "schema",
+        "slot",
+        "as_of",
+        "status",
+        "evidence",
+        "completeness",
+        "snapshot_id",
+        "reader_scope",
+        "chain",
+        "basis",
+        "alternatives",
+        "uncertainty",
+        "gaps",
+        "analysis"
       ],
       "type": "object"
     },

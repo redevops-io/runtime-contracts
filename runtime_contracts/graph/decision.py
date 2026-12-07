@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, Optional, Tuple
 
@@ -160,6 +161,8 @@ class FactDecision:
         if self.contract_version not in SUPPORTED_CONTRACT_VERSIONS:
             raise UnsupportedContractVersion(f"resolution contract {self.contract_version!r} is not supported: withhold")
         req_str(self.fact_ref, "decision.fact_ref")
+        if unicodedata.normalize("NFC", self.fact_ref) != self.fact_ref:
+            raise DecisionError("decision.fact_ref is not in Unicode NFC form")
         req_str(self.as_of, "decision.as_of", max_len=10)
         req_str(self.snapshot_id, "decision.snapshot_id")
         if not isinstance(self.inputs, ResolutionInputs):
@@ -181,6 +184,9 @@ class FactDecision:
             # an entry bound to another fact or resolution is unbound: dropped, never the fact's, and never withholding it
             bound = tuple(e for e in entries if (e.fact_ref, e.resolution_version) == (self.fact_ref, self.resolution_version))
             unbound += len(entries) - len(bound)
+            keys = [canonical_json(e.to_dict()) for e in bound]
+            if len(set(keys)) != len(keys):
+                raise DecisionError(f"decision.{name} repeats an entry")
             object.__setattr__(self, name, tuple(sorted(bound, key=lambda e: (e.ref, e.label))))
         object.__setattr__(self, "unbound_entries", unbound)
         if {e.ref for e in self.confirmations} != set(self.inputs.confirmations):
@@ -242,69 +248,79 @@ def _entries(items) -> Tuple[DecisionEntry, ...]:
 
 
 def derived_reasons(fact) -> Tuple[str, ...]:
-    """The reasons a decision states: the analysis reasons, the uncertainty, and ``no_analysis`` without an analysis."""
+    """The reasons a decision states: the analysis reasons, the uncertainty, and ``unsupported_version`` for a fact without an
+    analysis (a ``v1`` fact)."""
     return tuple(sorted({r.value for r in (fact.analysis.all_reasons if fact.analysis is not None else ())} |
-                        {u.value for u in fact.uncertainty} | ({"no_analysis"} if fact.analysis is None else set())))
+                        {u.value for u in fact.uncertainty} | ({"unsupported_version"} if fact.analysis is None else set())))
 
 
 def decide(fact, inputs: ResolutionInputs, *, contract_version: str = CONTRACT_VERSION) -> FactDecision:
-    """The decision of a resolved fact (deterministic)."""
+    """The decision of a resolved fact (deterministic). A fact without an analysis (``v1``) gets a withheld decision with the
+    reason ``unsupported_version``; history is only what the fact itself marks superseded, never its controlling evidence."""
     rv = resolution_version(contract_version, fact.slot.ref, fact.as_of, fact.snapshot_id, inputs)
     complete = fact.analysis is not None and fact.analysis.complete
     present = fact.status.value in ("in_force", "deleted") and complete
     e = lambda kind, ref, label, value=None: DecisionEntry(fact.slot.ref, rv, kind, ref, label, value)  # noqa: E731
-    citations = tuple(e("citation", x.ref, x.status.value) for x in {x.ref: x for x in fact.evidence}.values())
-    candidates = tuple(e("candidate", x.ref, "candidate", x.value) for x in fact.evidence if x.role.value == "candidate")
-    history = tuple(e("history", x.ref, NOT_CURRENT, x.value) for x in fact.evidence
-                    if x.role.value == "superseded" or (not present and x.status.value in ("in_force", "deleted", "superseded")))
+    first = {}
+    for x in fact.evidence:
+        first.setdefault(x.ref, x)
+    citations = tuple(e("citation", x.ref, x.status.value) for x in first.values())
+    candidates = tuple({x.ref: e("candidate", x.ref, "candidate", x.value)
+                        for x in fact.evidence if x.role.value == "candidate"}.values())
+    history = tuple({x.ref: e("history", x.ref, NOT_CURRENT, x.value)
+                     for x in fact.evidence if x.role.value == "superseded"}.values())
     confirmations = tuple(e("confirmation", b, "confirmed") for b in inputs.confirmations)
-    reasons = derived_reasons(fact)
     return FactDecision(contract_version, fact.slot.ref, fact.as_of, fact.snapshot_id, rv, inputs, fact.status.value, complete,
-                        fact.value if present else None, tuple(reasons), citations,
-                        tuple({x.ref: x for x in candidates}.values()), tuple({x.ref: x for x in history}.values()),
-                        confirmations)
+                        fact.value if present else None, derived_reasons(fact), citations, candidates, history, confirmations)
 
 
-def check_decision(decision: FactDecision, fact) -> None:
-    """The decision follows from its fact: same ref, as-of, snapshot, status, value, completeness, citations and confirmation
-    set; the inputs name the analysis's verifier and cover every document and confirmation of the fact."""
+class ContradictoryDecision(DecisionError):
+    """The decision does not follow from its fact (status, value, completeness, reasons, citations, candidates, history)."""
+
+
+class DecisionConfirmationMismatch(DecisionError):
+    """The decision's confirmation set, or a confirmation's documents, do not match its fact and inputs."""
+
+
+class IncompleteInputs(DecisionError):
+    """A document the decision was resolved from is covered by no analysis."""
+
+
+def check_decision(decision: FactDecision, fact, *, context_documents: Optional[Iterable[str]] = None) -> None:
+    """The decision is exactly the one :func:`decide` derives from its fact and inputs (every citation, candidate and history
+    entry included: a bound set that misses one, adds one or repeats one is refused), the inputs name the analysis's verifier,
+    cover every document of the fact, are each covered by the fact's or the context's analysis (``context_documents``), and
+    every confirmation depended on exactly the inputs' documents."""
     if (decision.fact_ref, decision.as_of, decision.snapshot_id) != (fact.slot.ref, fact.as_of, fact.snapshot_id):
-        raise DecisionError("the decision is for another fact, date or snapshot")
-    if decision.status != fact.status.value:
-        raise DecisionError("the decision's status differs from its fact's")
-    complete = fact.analysis is not None and fact.analysis.complete
-    if decision.analysis_complete is not complete:
-        raise DecisionError("the decision's analysis_complete differs from its fact's analysis")
-    want_value = fact.value if decision.presentable_current else None
-    if (decision.value is None) != (want_value is None) or (want_value is not None and
-                                                           decision.value.to_dict() != want_value.to_dict()):
-        raise DecisionError("the decision's value is not its fact's presentable value (compared in full, raw text included)")
-    if tuple(decision.reasons) != derived_reasons(fact):
-        raise DecisionError("the decision's reasons are not the ones its fact gives")
-    refs = {x.ref for x in fact.evidence}
-    for c in decision.citations:
-        if c.ref not in refs or c.label != fact.status_of(c.ref).value:
-            raise DecisionError(f"citation {c.ref!r} is not labelled with its evidence's status")
-    for name, entries in (("candidate", decision.candidates), ("history", decision.history)):
-        for c in entries:
-            items = [x for x in fact.evidence if x.ref == c.ref]
-            if not items:
-                raise DecisionError(f"a {name} entry names {c.ref!r}, which is not evidence of its fact")
-            vals = {json_key(x.value) for x in items}
-            if json_key(c.value) not in vals:
-                raise DecisionError(f"the {name} entry {c.ref!r} does not carry its evidence's value")
-            if name == "history" and decision.presentable_current and any(x.role.value == "controlling" for x in items):
-                raise DecisionError("the controlling evidence of a current fact is never history")
+        raise ContradictoryDecision("the decision is for another fact, date or snapshot")
+    want = decide(fact, decision.inputs, contract_version=decision.contract_version)
+    for name in ("status", "analysis_complete", "reasons"):
+        if getattr(want, name) != getattr(decision, name):
+            raise ContradictoryDecision(f"the decision's {name} is not the one its fact gives")
+    if json_key(want.value) != json_key(decision.value):
+        raise ContradictoryDecision("the decision's value is not its fact's presentable value (compared in full, raw included)")
+    for name in ("citations", "candidates", "history"):
+        got = [canonical_json(x.to_dict()) for x in getattr(decision, name)]
+        if len(set(got)) != len(got) or sorted(got) != sorted(canonical_json(x.to_dict()) for x in getattr(want, name)):
+            raise ContradictoryDecision(f"the decision's {name} are not exactly its fact's (missing, added, altered or repeated)")
     bindings = {x.confirmation.binding for x in fact.evidence if x.confirmation is not None}
     if bindings != set(decision.inputs.confirmations):
-        raise DecisionError("the decision's confirmation set is not its fact's")
+        raise DecisionConfirmationMismatch("the decision's confirmation set is not its fact's")
+    for x in fact.evidence:
+        if x.confirmation is not None and set(x.confirmation.documents) != set(decision.inputs.documents):
+            raise DecisionConfirmationMismatch("a confirmation did not depend on every document of the family; it is void")
     docs = {x.source_version for x in fact.evidence}
+    covered = set(docs)
     if fact.analysis is not None:
         docs |= {x.source_version for x in fact.analysis.documents}
+        covered |= {x.source_version for x in fact.analysis.documents}
         if decision.inputs.verifier_version != fact.analysis.verifier_version:
-            raise DecisionError("the decision's verifier is not its analysis's")
+            raise ContradictoryDecision("the decision's verifier is not its analysis's")
     if not docs <= set(decision.inputs.documents):
-        raise DecisionError("the decision's inputs do not cover every document of its fact")
+        raise IncompleteInputs("the decision's inputs do not cover every document of its fact")
+    covered |= set(context_documents or ())
+    if not set(decision.inputs.documents) <= covered:
+        raise IncompleteInputs("a document the decision was resolved from is covered by no analysis")
 
 
 def json_key(v: Optional[TypedValue]) -> str:
@@ -326,6 +342,7 @@ def presentable_value(decision: Optional[FactDecision], fact=None) -> Optional[T
     return decision.value
 
 
-__all__ = ["CONTRACT_VERSION", "DECISION_SCHEMA", "DecisionEntry", "DecisionError", "ENTRY_KINDS", "FactDecision", "NOT_CURRENT",
+__all__ = ["CONTRACT_VERSION", "ContradictoryDecision", "DECISION_SCHEMA", "DecisionConfirmationMismatch", "DecisionEntry",
+           "DecisionError", "IncompleteInputs", "ENTRY_KINDS", "FactDecision", "NOT_CURRENT",
            "ResolutionInputs", "SUPPORTED_CONTRACT_VERSIONS", "UnsupportedContractVersion", "check_decision", "decide",
            "presentable_value", "resolution_version"]

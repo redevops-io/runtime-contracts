@@ -233,7 +233,7 @@ def _fact_defs() -> Dict[str, Any]:
              "analysis_complete", "presentable_current", "reasons", "citations", "candidates", "history", "confirmations"]),
         "ResolutionResponse": _obj({"schema": {"const": "aos.resolution-response/v1"},
                                     "contract_version": {"enum": list(SUPPORTED_CONTRACT_VERSIONS)},
-                                    "context": _ref("ResolvedContext"), "decisions": arr(_ref("FactDecision"))},
+                                    "context": _ref("ResolvedContextV2"), "decisions": arr(_ref("FactDecision"))},
                                    ["schema", "contract_version", "context", "decisions"]),
         "HumanConfirmation": _obj({
             "person": {"type": "string", "minLength": 1, "maxLength": 200},
@@ -244,6 +244,32 @@ def _fact_defs() -> Dict[str, Any]:
             "approval_ref": {"type": "string", "minLength": 1, "maxLength": 500}},
             ["person", "at", "binding", "verifier_version", "documents", "approval_ref"]),
     })
+    # what JSON Schema can express of the analysis and decision rules (the rest is enforced by the Python validator only)
+    t = lambda name: {"const": True} if name else {"const": False}  # noqa: E731
+    defs["DocumentAnalysis"]["allOf"] = [
+        {"if": {"properties": {"complete": t(1)}}, "then": {"properties": {"reasons": {"maxItems": 0}}}},
+        {"if": {"properties": {"complete": t(0)}}, "then": {"properties": {"reasons": {"minItems": 1}}}},
+        {"if": {"required": ["unresolved_candidates"], "properties": {"unresolved_candidates": {"minimum": 1}}},
+         "then": {"properties": {"reasons": {"contains": {"const": "unread_candidates"}}}}},
+        {"if": {"required": ["pending_confirmations"], "properties": {"pending_confirmations": {"minimum": 1}}},
+         "then": {"properties": {"reasons": {"contains": {"const": "unconfirmed"}}}}}]
+    defs["FactAnalysis"]["allOf"] = [
+        {"if": {"properties": {"complete": t(1)}},
+         "then": {"properties": {"reasons": {"maxItems": 0}, "documents": {"minItems": 1}}}}]
+    defs["FactDecision"]["allOf"] = [
+        {"if": {"properties": {"presentable_current": t(0)}}, "then": {"not": {"required": ["value"]}}},
+        {"if": {"properties": {"presentable_current": t(1)}},
+         "then": {"required": ["value"], "properties": {"analysis_complete": t(1), "status": {"enum": ["in_force", "deleted"]}}}}]
+    defs["FactDecision"]["properties"]["reasons"] = {"type": "array", "uniqueItems": True, "items": {
+        "enum": sorted({r.value for r in AnalysisReason} | {u.value for u in Uncertainty} | {"unsupported_version"})}}
+    defs["ResolvedFactV2"] = {**defs["ResolvedFact"], "properties": {**defs["ResolvedFact"]["properties"],
+                                                                   "schema": {"const": FACT_SCHEMA_V2}},
+                              "required": [*defs["ResolvedFact"]["required"], "analysis"]}
+    defs["ResolvedContextV2"] = {**defs["ResolvedContext"], "properties": {
+        **defs["ResolvedContext"]["properties"], "schema": {"const": CONTEXT_SCHEMA_V2},
+        "facts": {"type": "array", "items": _ref("ResolvedFactV2")}},
+        "required": [*defs["ResolvedContext"]["required"], "analysis"]}
+    defs["ResolutionInputs"]["properties"]["documents"] = {"type": "array", "minItems": 1, "uniqueItems": True, "items": STR}
     return defs
 
 

@@ -31,12 +31,13 @@ from __future__ import annotations
 
 import enum
 import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import date as _date
 from decimal import Decimal
 from typing import Any, Dict, FrozenSet, Iterable, List, Mapping, Optional, Tuple
 
-from ..canonical import content_hash
+from ..canonical import canonical_json, content_hash
 from ._util import only_keys, req_hash, req_str
 from .analysis import AnalysisError, DocumentAnalysis, FactAnalysis, HumanConfirmation, binding_of, parse_utc
 from .errors import GraphContractError
@@ -167,6 +168,40 @@ CONTROLLING_KINDS: FrozenSet[EvidenceKind] = frozenset({EvidenceKind.CLAUSE, Evi
                                                         EvidenceKind.RESTATEMENT, EvidenceKind.CHANGE})
 
 
+#: The raw form of a deleted fact's value (its evidence states no text a consumer could check, so the form is fixed).
+DELETED_RAW = "deleted"
+
+
+def computed_raw(v: TypedValue) -> str:
+    """The fixed raw form of a computed value, derived from its parts (never free text): ``USD 5600.00``, ``36 month``,
+    ``12.5%``, ``7``."""
+    if v.kind is ValueKind.MONEY:
+        return f"{v.currency} {v.major_amount}"
+    if v.kind is ValueKind.DURATION:
+        return f"{v.amount} {v.unit.value}"
+    if v.kind is ValueKind.PERCENT:
+        return f"{v.amount}%"
+    if v.kind is ValueKind.COUNT:
+        return str(v.n)
+    return "computed"
+
+
+def raw_states_value(v: TypedValue) -> bool:
+    """``v.raw``, read by the strict parser of its kind, gives exactly ``v`` (a faithful rendering, not free text)."""
+    from .typed_value import parse_duration, parse_money, parse_percent
+    parser = {ValueKind.MONEY: parse_money, ValueKind.DURATION: parse_duration, ValueKind.PERCENT: parse_percent}.get(v.kind)
+    if parser is None:
+        return v.kind is ValueKind.COUNT and v.raw.strip() == str(v.n)
+    try:
+        return parser(v.raw).value_key() == v.value_key()
+    except (TypedValueError, ValueError):
+        return False
+
+
+def _computed(v: Optional[TypedValue]) -> Optional[TypedValue]:
+    return None if v is None else TypedValue.from_dict({**v.to_dict(), "raw": computed_raw(v)})
+
+
 def _scale(base: TypedValue, factor: Decimal) -> Optional[TypedValue]:
     """``base`` x ``factor``, exactly; None when the result is not representable (sub-minor money, a kind that
     does not scale)."""
@@ -175,14 +210,14 @@ def _scale(base: TypedValue, factor: Decimal) -> Optional[TypedValue]:
             minor = _EXACT.multiply(Decimal(base.amount_minor), factor)
             if minor != minor.to_integral_value(context=_EXACT):
                 return None
-            return TypedValue(ValueKind.MONEY, "computed", amount_minor=int(minor), currency=base.currency,
-                              minor_exponent=base.minor_exponent)
+            return _computed(TypedValue(ValueKind.MONEY, "computed", amount_minor=int(minor), currency=base.currency,
+                                        minor_exponent=base.minor_exponent))
         if base.kind in (ValueKind.DURATION, ValueKind.PERCENT):
             amount = _EXACT.multiply(Decimal(base.amount), factor)
-            return TypedValue(base.kind, "computed", amount=amount, unit=base.unit)
+            return _computed(TypedValue(base.kind, "computed", amount=amount, unit=base.unit))
         if base.kind is ValueKind.COUNT:
             n = _EXACT.multiply(Decimal(base.n), factor)
-            return TypedValue.count(int(n), raw="computed") if n == n.to_integral_value(context=_EXACT) else None
+            return _computed(TypedValue.count(int(n), raw="computed")) if n == n.to_integral_value(context=_EXACT) else None
     except (ArithmeticError, TypedValueError):
         return None
     return None
@@ -215,15 +250,15 @@ def apply_relative(base: TypedValue, delta: TypedValue) -> Optional[TypedValue]:
             exp = max(base.minor_exponent, delta.minor_exponent)
             total = (base.amount_minor * 10 ** (exp - base.minor_exponent)
                      + delta.amount_minor * 10 ** (exp - delta.minor_exponent))
-            return TypedValue(ValueKind.MONEY, "computed", amount_minor=total, currency=base.currency,
-                              minor_exponent=base.minor_exponent) if exp == base.minor_exponent else None
+            return _computed(TypedValue(ValueKind.MONEY, "computed", amount_minor=total, currency=base.currency,
+                                        minor_exponent=base.minor_exponent)) if exp == base.minor_exponent else None
         if base.kind in (ValueKind.DURATION, ValueKind.PERCENT):
             if base.unit != delta.unit:
                 return None
-            return TypedValue(base.kind, "computed", amount=_EXACT.add(Decimal(base.amount), Decimal(delta.amount)),
-                              unit=base.unit)
+            return _computed(TypedValue(base.kind, "computed", amount=_EXACT.add(Decimal(base.amount), Decimal(delta.amount)),
+                                        unit=base.unit))
         if base.kind is ValueKind.COUNT:
-            return TypedValue.count(base.n + delta.n, raw="computed")
+            return _computed(TypedValue.count(base.n + delta.n, raw="computed"))
     except (ArithmeticError, TypedValueError):
         return None
     return None
@@ -282,7 +317,11 @@ class SlotRef:
 
     def __post_init__(self) -> None:
         req_str(self.family, "slot.family")
+        if unicodedata.normalize("NFC", self.family) != self.family:
+            raise ResolvedFactError("slot.family is not in Unicode NFC form")
         object.__setattr__(self, "key", normalize_key(req_str(self.key, "slot.key")))
+        if unicodedata.normalize("NFC", self.key) != self.key:
+            raise ResolvedFactError("slot.key is not in Unicode NFC form")
         req_str(self.label, "slot.label", max_len=500)
         req_str(self.term, "slot.term", allow_empty=True)
         if not isinstance(self.signed, bool):
@@ -304,6 +343,19 @@ class SlotRef:
     def from_dict(cls, data: Any) -> "SlotRef":
         d = only_keys(data, required=("family", "key", "label"), optional=("term", "signed"), ctx="slot")
         return cls(d["family"], d["key"], d["label"], d.get("term", ""), d.get("signed", False))
+
+
+class ContradictoryFact(ResolvedFactError):
+    """A well-formed fact whose statuses, labels, value, time, scope or analysis contradict each other (a structurally broken
+    record raises another error)."""
+
+
+class StaleConfirmationError(ResolvedFactError):
+    """A confirmation no longer matches the current documents, verifier or analysis time: it is void."""
+
+
+class ConfirmationMismatchError(ResolvedFactError):
+    """A confirmation is bound to something else than the item that carries it."""
 
 
 def _check_confirmation_state(verification: Any, confirmation: Any, ctx: str) -> None:
@@ -630,9 +682,15 @@ class ResolvedFact:
         object.__setattr__(self, "gaps", gaps)
         if self.analysis is not None and not isinstance(self.analysis, FactAnalysis):
             raise ResolvedFactError("analysis must be a FactAnalysis")
-        self._check_scope()
-        self._check_status()
-        self._check_analysis()
+        try:
+            self._check_scope()
+            self._check_status()
+            self._check_analysis()
+        except (StaleConfirmationError, ConfirmationMismatchError):
+            raise
+        except ResolvedFactError as exc:
+            # a well-formed fact whose statuses, labels, value, time or scope contradict each other
+            raise ContradictoryFact(str(exc)) from None
         self._check_confirmations()
 
     def _check_analysis(self) -> None:
@@ -669,25 +727,25 @@ class ResolvedFact:
                 continue
             stale = sorted(set(c.documents) - current)
             if stale:
-                raise ResolvedFactError(f"the confirmation of {e.ref!r} names {len(stale)} document version(s) that are not "
-                                        "current; it is void")
+                raise StaleConfirmationError(f"the confirmation of {e.ref!r} names {len(stale)} document version(s) that are "
+                                             "not current; it is void")
             want = binding_of(slot_ref=self.slot.ref, value_key=e.value.value_key() if e.value is not None else None,
                               locator=e.span.locator, quote_hash=e.span.quote_hash, content_hash=e.content_hash,
                               extractor=e.extractor, verifier_version=c.verifier_version, documents=c.documents)
             if want != c.binding:
-                raise ResolvedFactError(f"the confirmation of {e.ref!r} is bound to something else (slot, value, span, "
-                                        "extractor, verifier or documents)")
+                raise ConfirmationMismatchError(f"the confirmation of {e.ref!r} is bound to something else (slot, value, span, "
+                                                "extractor, verifier or documents)")
             if self.analysis is not None:
                 if c.verifier_version != self.analysis.verifier_version:
-                    raise ResolvedFactError(f"the confirmation of {e.ref!r} was given under another verifier version")
+                    raise StaleConfirmationError(f"the confirmation of {e.ref!r} was given under another verifier version")
                 if parse_utc(c.at, "confirmation.at") > parse_utc(self.analysis.analysed_at, "analysis.analysed_at"):
-                    raise ResolvedFactError(f"the confirmation of {e.ref!r} is dated after the analysis")
+                    raise StaleConfirmationError(f"the confirmation of {e.ref!r} is dated after the analysis")
             prev = by_ref.setdefault(e.ref, c)
             if prev != c:
-                raise ResolvedFactError(f"evidence {e.ref!r} carries two different confirmations")
+                raise ConfirmationMismatchError(f"evidence {e.ref!r} carries two different confirmations")
         for s in self.chain:
             if s.confirmation is not None and by_ref.get(s.change) != s.confirmation:
-                raise ResolvedFactError(f"chain step {s.change!r} is confirmed by a record its evidence does not carry")
+                raise ConfirmationMismatchError(f"chain step {s.change!r} is confirmed by a record its evidence does not carry")
 
     # ------------------------------------------------------------------ rules
     def _check_scope(self) -> None:
@@ -835,6 +893,9 @@ class ResolvedFact:
         if self.status is FactStatus.DELETED:
             if not all(c.kind is EvidenceKind.CHANGE for c in controlling):
                 raise ResolvedFactError("a deletion is controlled by the deleting change")
+            stated = {canonical_json(c.value.to_dict()) for c in controlling if c.value is not None}
+            if self.value.raw != DELETED_RAW and canonical_json(self.value.to_dict()) not in stated:
+                raise ResolvedFactError(f"a deleted fact's value is the deleting evidence's or the fixed form {DELETED_RAW!r}")
             return
         if not self.slot.signed and _is_negative(self.value):
             raise ResolvedFactError("a negative value is in force only for a slot declared signed")
@@ -848,6 +909,9 @@ class ResolvedFact:
             result = self._value_after(len(self.chain) - 1)
             if result is None or result.value_key() != self.value.value_key():
                 raise ResolvedFactError("the in-force value is not what the verified computation gives")
+            if self.value.raw != computed_raw(self.value) and not raw_states_value(self.value):
+                raise ResolvedFactError("a computed value's raw form is the fixed computed form, or text that the strict "
+                                        "parser reads as exactly that value; never free text")
             for other in controlling:
                 if other is c:
                     continue
@@ -862,6 +926,8 @@ class ResolvedFact:
         for v in stated:
             if v.value_key() != self.value.value_key():
                 raise ResolvedFactError("the in-force value is not the value its controlling evidence states")
+        if not any(v.to_dict() == self.value.to_dict() for v in stated):
+            raise ResolvedFactError("the in-force value is not, in full (raw text included), what a controlling item states")
         if self.chain:
             result = self._value_after(len(self.chain) - 1)
             if result is None or result.value_key() != self.value.value_key():
@@ -984,7 +1050,9 @@ class ResolvedFact:
 
     @property
     def presents_value_as_current(self) -> bool:
-        return self.status in VALUE_STATUSES
+        """Deprecated: a consumer presents a figure only through its ``FactDecision`` (``decision.presentable_value``). This
+        stays False for a fact without a complete analysis (every ``v1`` fact)."""
+        return self.status in VALUE_STATUSES and self.analysis is not None and self.analysis.complete
 
     def status_of(self, ref: str) -> Optional[FactStatus]:
         """The status an evidence item renders with (the first role it appears in, by role order)."""
@@ -1104,13 +1172,14 @@ def check_fact_in_context(f: "ResolvedFact", *, snapshot_id: str, as_of: str, re
         return
     if f.analysis is None:
         raise ResolvedFactError(f"every fact of a {CONTEXT_SCHEMA_V2} context carries its analysis")
-    for e in f.evidence:
-        x = analysis_by_key.get((e.source_id, e.source_version))
+    keys = {(e.source_id, e.source_version) for e in f.evidence} | {x.key for x in f.analysis.documents}
+    for k in sorted(keys):
+        x = analysis_by_key.get(k)
         if x is None:
-            raise ResolvedFactError(f"the context's analysis does not cover {e.source_id}@{e.source_version}")
+            raise ResolvedFactError(f"the context's analysis does not cover {k[0]}@{k[1]}")
         if f.analysis.complete and not x.complete:
-            raise ResolvedFactError(f"fact {f.slot.ref!r} is complete over {e.source_id}@{e.source_version}, which the "
-                                    f"context says was analysed in part ({[r.value for r in x.reasons]})")
+            raise ResolvedFactError(f"fact {f.slot.ref!r} is complete over {k[0]}@{k[1]}, which the context says was "
+                                    f"analysed in part ({[r.value for r in x.reasons]})")
 
 
 def check_annotation(a: "LineAnnotation", fact: "ResolvedFact", passage: "Passage") -> None:

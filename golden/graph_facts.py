@@ -186,7 +186,7 @@ def facts() -> Dict[str, ResolvedFact]:
         item(f"{VARIATION}#5#c1", EvidenceRole.CONTROLLING, FactStatus.DELETED, EvidenceKind.CHANGE, scope=SCOPE_B,
              effective_from="2023-02-01"),
         *membership()],
-        value=TypedValue.none(raw="Clause 7.4 is deleted"),
+        value=TypedValue.none(raw="deleted"),
         chain=(ChainStep(f"{VARIATION}#5#c1", "delete", VerificationState.VERIFIED_RULE, (SCOPE_A, SCOPE_B),
                          "2023-02-01"),), basis=(ResolutionBasis(BasisKind.DELETION),))
     # incomplete: one instrument of the family was only partly read; its lines are withheld

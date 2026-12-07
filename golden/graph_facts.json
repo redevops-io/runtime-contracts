@@ -1515,7 +1515,7 @@
       }
     },
     "deleted": {
-      "id": "rcv1:0b7dc43aac19e54a85c2a3e8918f4dae56c5d0bdbd38e5786f76d6859868d788",
+      "id": "rcv1:aed2069300c833b80b526c96ab9cd56ec1ff698a4a1fc8f219fc958d732267fc",
       "status": "deleted",
       "wire": {
         "alternatives": [],
@@ -1721,7 +1721,7 @@
         "uncertainty": [],
         "value": {
           "kind": "none",
-          "raw": "Clause 7.4 is deleted"
+          "raw": "deleted"
         }
       }
     },

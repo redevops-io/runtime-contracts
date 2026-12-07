@@ -38,7 +38,10 @@ def _confirmations(f: ResolvedFact) -> Iterable[HumanConfirmation]:
             yield s.confirmation
 
 
-def _check_fact(f: ResolvedFact, require_analysis: bool, verifier_version: Optional[str]) -> None:
+def _check_fact(f: ResolvedFact, require_analysis: bool, verifier_version: Optional[str],
+                verifiers: Optional[frozenset] = None) -> None:
+    if verifiers is not None and f.analysis is not None and f.analysis.verifier_version not in verifiers:
+        raise ResolvedValidationError(f"{f.slot.ref!r} was analysed by a verifier that is not approved")
     if require_analysis and f.analysis is None:
         raise ResolvedValidationError(f"the required-analysis profile needs {FACT_SCHEMA_V2}; {f.slot.ref!r} has no analysis")
     if verifier_version is not None:
@@ -56,7 +59,8 @@ def _round_trip(obj: Any, wire: Any, ctx: str) -> None:
         raise ResolvedValidationError(f"the {ctx} does not round-trip: a field was altered or is not in its canonical form")
 
 
-def validate_fact(wire: Any, *, require_analysis: bool = True, verifier_version: Optional[str] = None) -> ResolvedFact:
+def validate_fact(wire: Any, *, require_analysis: bool = True, verifier_version: Optional[str] = None,
+                  verifiers: Optional[Iterable[str]] = None) -> ResolvedFact:
     if not isinstance(wire, dict):
         raise ResolvedValidationError("a resolved fact is a JSON object")
     if require_analysis and wire.get("schema") != FACT_SCHEMA_V2:
@@ -65,11 +69,12 @@ def validate_fact(wire: Any, *, require_analysis: bool = True, verifier_version:
         raise ResolvedValidationError(f"unknown resolved fact schema {wire.get('schema')!r}")
     f = ResolvedFact.from_dict(wire)
     _round_trip(f, wire, "fact")
-    _check_fact(f, require_analysis, verifier_version)
+    _check_fact(f, require_analysis, verifier_version, frozenset(verifiers) if verifiers is not None else None)
     return f
 
 
-def validate_context(wire: Any, *, require_analysis: bool = True, verifier_version: Optional[str] = None) -> ResolvedContext:
+def validate_context(wire: Any, *, require_analysis: bool = True, verifier_version: Optional[str] = None,
+                     verifiers: Optional[Iterable[str]] = None) -> ResolvedContext:
     if not isinstance(wire, dict):
         raise ResolvedValidationError("a resolved context is a JSON object")
     if require_analysis and wire.get("schema") != CONTEXT_SCHEMA_V2:
@@ -82,7 +87,7 @@ def validate_context(wire: Any, *, require_analysis: bool = True, verifier_versi
     if require_analysis and ctx.analysis is None:
         raise ResolvedValidationError("the required-analysis profile needs the context's document analysis")
     for f in ctx.facts:
-        _check_fact(f, require_analysis, verifier_version)
+        _check_fact(f, require_analysis, verifier_version, frozenset(verifiers) if verifiers is not None else None)
     return ctx
 
 
@@ -99,7 +104,7 @@ def require_analysis(obj: Any) -> None:
         raise ResolvedValidationError("require_analysis takes a ResolvedFact or a ResolvedContext")
 
 
-__all__ = ["FactVerdict", "Presentation", "REASON_CLASSES", "RESPONSE_SCHEMA", "ResolvedValidationError", "entry_is_bound",
+__all__ = ["parse_document_analysis", "FactVerdict", "Presentation", "REASON_CLASSES", "RESPONSE_SCHEMA", "ResolvedValidationError", "entry_is_bound",
            "present", "require_analysis", "response", "validate_context", "validate_fact"]
 
 
@@ -140,52 +145,69 @@ def response(context, decisions) -> Dict[str, Any]:
             "decisions": [d.to_dict() for d in decisions]}
 
 
-def _fact_error_class(exc: Exception) -> str:
-    text = str(exc)
-    if "not current" in text or "void" in text or "after the analysis" in text or "another verifier" in text:
-        return "stale_confirmation"
-    if "bound to something else" in text or "does not carry" in text or "confirmation" in text:
-        return "confirmation_mismatch"
-    return "malformed"
+def parse_document_analysis(items: Any) -> Dict[Tuple[str, str], Any]:
+    """The one parser of a context's document analysis (``ResolvedContext`` uses the same rules): a list of records, each
+    document listed once (a duplicate is refused, never collapsed)."""
+    from .analysis import DocumentAnalysis, _documents
+    if not isinstance(items, list):
+        raise ResolvedValidationError("the document analysis is a list")
+    return {x.key: x for x in _documents(tuple(DocumentAnalysis.from_dict(a) for a in items), "context analysis")}
 
 
-def present(wire: Any) -> Presentation:
-    """Decide, for every fact of a response, whether a consumer may present its figure as current (the granularity rule):
+def _bound_wire(dw: Dict[str, Any]) -> Dict[str, Any]:
+    """A decision wire without its unbound entries (those the decision drops), for the canonical round trip."""
+    out = dict(dw)
+    for name in ("citations", "candidates", "history", "confirmations"):
+        out[name] = [x for x in dw.get(name, []) if isinstance(x, dict) and x.get("fact_ref") == dw.get("fact_ref")
+                     and x.get("resolution_version") == dw.get("resolution_version")]
+    return out
+
+
+def present(wire: Any, *, verifier_version: Optional[str] = None, verifiers: Optional[Iterable[str]] = None) -> Presentation:
+    """Decide, for every fact of a response, whether a consumer may present its figure as current (the granularity rule).
+
+    ``verifier_version`` (one) or ``verifiers`` (several) is the consumer's approved verifier version (one of the two is
+    required): a fact analysed, or a confirmation given, under any other verifier is withheld (``unsupported_version``).
 
     * an envelope failure (wrong or missing schema, unsupported or missing contract version, a malformed top level, context
-      identity, passages or document analysis) withholds the whole response;
+      identity, passages or document analysis, a document listed twice) withholds the whole response;
     * a fact-level failure withholds that fact only: a malformed fact, decision, analysis, evidence or confirmation; no
-      decision; a decision that contradicts its fact; a fact not resolved on the context's snapshot, as-of date or reader
-      scope; a fact complete over a document the context lists as partial; a quoted line whose label disagrees with it (the
-      same per-fact checks a full ``ResolvedContext`` applies: one shared function);
+      decision; a decision that is not exactly the one derived from its fact (every citation, candidate and history entry
+      included) or not in canonical form; a resolution input covered by no analysis; a fact not resolved on the context's
+      snapshot, as-of date or reader scope, or complete over a document the context lists as partial; a quoted line whose
+      label disagrees with it (the same per-fact checks a full ``ResolvedContext`` applies: one shared function);
+    * a fact whose slot cannot be read gets a ``malformed`` verdict under ``unreadable:<index>``;
     * two facts or two decisions for one slot withhold that slot only;
     * an entry or a line annotation without, or with another, fact ref or resolution version is unbound: dropped, never the
-      fact's, and it does not withhold the fact.
+      fact's; it withholds the fact only when what remains no longer covers the fact exactly.
 
     Consumers render lines and citations only from the decisions' entries; a presentable value is the fact's own validated
-    value."""
-    from .analysis import DocumentAnalysis
-    from .decision import SUPPORTED_CONTRACT_VERSIONS, DecisionError, FactDecision, UnsupportedContractVersion, check_decision
-    from .resolved import LineAnnotation, Passage, check_annotation, check_fact_in_context
+    value. Reason classes come from exception types, not message text."""
+    from .decision import SUPPORTED_CONTRACT_VERSIONS
+    from .resolved import LineAnnotation, Passage
     from .x_contracts import ReaderScope
-    if not isinstance(wire, dict) or wire.get("schema") != RESPONSE_SCHEMA:
+    if verifier_version is None and verifiers is None:
+        raise TypeError("present() needs the approved verifier: verifier_version= or verifiers=")
+    approved = frozenset(verifiers or ()) | ({verifier_version} if verifier_version is not None else frozenset())
+    if not isinstance(wire, dict) or wire.get("schema") != RESPONSE_SCHEMA or \
+            set(wire) != {"schema", "contract_version", "context", "decisions"}:
         return Presentation("malformed", detail="not a resolution response")
     if wire.get("contract_version") not in SUPPORTED_CONTRACT_VERSIONS:
         return Presentation("unsupported_version", detail=f"contract version {wire.get('contract_version')!r}")
     ctx, decisions = wire.get("context"), wire.get("decisions")
     if not isinstance(ctx, dict) or not isinstance(decisions, list) or ctx.get("schema") != CONTEXT_SCHEMA_V2 or \
-            not isinstance(ctx.get("facts"), list) or not isinstance(ctx.get("analysis"), list) or \
-            not isinstance(ctx.get("passages"), list) or not isinstance(ctx.get("line_annotations"), list):
+            not isinstance(ctx.get("facts"), list) or not isinstance(ctx.get("passages"), list) or \
+            not isinstance(ctx.get("line_annotations"), list):
         return Presentation("malformed", detail="the context is not a v2 context with its analysis, passages and lines")
     try:
         snapshot_id, as_of = ctx["snapshot_id"], ctx["as_of"]
         if not isinstance(snapshot_id, str) or not isinstance(as_of, str):
-            raise ValueError("context identity")
+            raise ResolvedValidationError("context identity")
         reader = ReaderScope.from_dict(ctx["reader_scope"])
-        doc_analysis = {x.key: x for x in (DocumentAnalysis.from_dict(a) for a in ctx["analysis"])}
+        doc_analysis = parse_document_analysis(ctx.get("analysis"))
         passages = {p.id: p for p in (Passage.from_dict(x) for x in ctx["passages"])}
         if len(passages) != len(ctx["passages"]):
-            raise ValueError("duplicate passage ids")
+            raise ResolvedValidationError("duplicate passage ids")
     except Exception as exc:                                            # noqa: BLE001 - the envelope itself is unreadable
         return Presentation("malformed", detail=f"context: {exc}"[:300])
     annotations: Dict[str, list] = {}
@@ -197,10 +219,12 @@ def present(wire: Any) -> Presentation:
         if a.passage_id in passages:
             annotations.setdefault(a.slot, []).append(a)
     facts: Dict[str, list] = {}
-    for fw in ctx["facts"]:
+    out: Dict[str, FactVerdict] = {}
+    for i, fw in enumerate(ctx["facts"]):
         try:
             ref = SlotRef.from_dict(fw["slot"]).ref
-        except Exception:                                              # noqa: BLE001 - no identity: it cannot be shown at all
+        except Exception:                                              # noqa: BLE001 - unreadable identity: a verdict all the same
+            out[f"unreadable:{i}"] = FactVerdict(f"unreadable:{i}", False, reasons=("malformed",))
             continue
         facts.setdefault(ref, []).append(fw)
     by_ref: Dict[str, list] = {}
@@ -208,47 +232,69 @@ def present(wire: Any) -> Presentation:
         ref = dw.get("fact_ref") if isinstance(dw, dict) else None
         if isinstance(ref, str):
             by_ref.setdefault(ref, []).append(dw)
-    out: Dict[str, FactVerdict] = {}
+    context_docs = {k[1] for k in doc_analysis}
     for ref, fws in facts.items():
-        out[ref] = _verdict(ref, fws, by_ref.get(ref, []), snapshot_id, as_of, reader, doc_analysis, passages,
-                            annotations.get(ref, []), FactDecision, check_decision, check_fact_in_context, check_annotation,
-                            DecisionError, UnsupportedContractVersion)
+        out[ref] = _verdict(ref, fws, by_ref.get(ref, []), snapshot_id, as_of, reader, doc_analysis, context_docs, passages,
+                            annotations.get(ref, []), approved)
     return Presentation(None, out)
 
 
-def _verdict(ref, fws, dws, snapshot_id, as_of, reader, doc_analysis, passages, anns, FactDecision, check_decision,
-             check_fact_in_context, check_annotation, DecisionError, UnsupportedContractVersion) -> FactVerdict:
+def _verdict(ref, fws, dws, snapshot_id, as_of, reader, doc_analysis, context_docs, passages, anns, approved) -> FactVerdict:
+    from .decision import (DecisionConfirmationMismatch, FactDecision, UnsupportedContractVersion, check_decision)
+    from .resolved import (ConfirmationMismatchError, StaleConfirmationError, check_annotation, check_fact_in_context)
+
+    def withheld(cls: str) -> FactVerdict:
+        return FactVerdict(ref, False, reasons=(cls,))
     if len(fws) != 1 or len(dws) > 1:
-        return FactVerdict(ref, False, reasons=("duplicate_slot",))
+        return withheld("duplicate_slot")
+    from .decision import DECISION_SCHEMA, SUPPORTED_CONTRACT_VERSIONS
+    from .resolved import ContradictoryFact
+    if isinstance(fws[0], dict) and fws[0].get("schema") != FACT_SCHEMA_V2:
+        return withheld("unsupported_version" if fws[0].get("schema") not in (None, "") else "malformed")
+    if dws and isinstance(dws[0], dict) and (dws[0].get("schema") != DECISION_SCHEMA or
+                                             dws[0].get("contract_version") not in SUPPORTED_CONTRACT_VERSIONS):
+        return withheld("unsupported_version")
     try:
         f = ResolvedFact.from_dict(fws[0])
         if canonical_json(f.to_dict()) != canonical_json(fws[0]):
             raise ResolvedValidationError("the fact does not round-trip")
         if f.analysis is None:
             raise ResolvedValidationError("a fact without analysis")
-    except Exception as exc:                                            # noqa: BLE001 - any malformed record: that fact
-        return FactVerdict(ref, False, reasons=(_fact_error_class(exc),))
+    except StaleConfirmationError:
+        return withheld("stale_confirmation")
+    except ConfirmationMismatchError:
+        return withheld("confirmation_mismatch")
+    except ContradictoryFact:
+        return withheld("contradictory_status")
+    except Exception:                                                   # noqa: BLE001 - any other malformed record: that fact
+        return withheld("malformed")
+    if f.analysis.verifier_version not in approved or \
+            any(e.confirmation is not None and e.confirmation.verifier_version not in approved for e in f.evidence):
+        return withheld("unsupported_version")
     try:
         check_fact_in_context(f, snapshot_id=snapshot_id, as_of=as_of, reader_scope=reader, analysis_by_key=doc_analysis)
         for a in anns:
             check_annotation(a, f, passages[a.passage_id])
     except Exception:                                                   # noqa: BLE001
-        return FactVerdict(ref, False, reasons=("contradictory_status",))
+        return withheld("contradictory_status")
     if not dws:
-        return FactVerdict(ref, False, reasons=("malformed",))
+        return withheld("malformed")
     try:
         d = FactDecision.from_dict(dws[0])
-        check_decision(d, f)
+        check_decision(d, f, context_documents=context_docs)
+        if canonical_json(d.to_dict()) != canonical_json(_bound_wire(dws[0])):
+            raise ResolvedValidationError("the decision is not in canonical form")
     except UnsupportedContractVersion:
-        return FactVerdict(ref, False, reasons=("unsupported_version",))
-    except DecisionError as exc:
-        text = str(exc)
-        cls = "confirmation_mismatch" if "confirmation" in text else (
-            "contradictory_status" if any(w in text for w in ("status", "value", "analysis_complete", "labelled", "reasons",
-                                                              "history", "candidate")) else "malformed")
-        return FactVerdict(ref, False, reasons=(cls,))
-    except Exception:                                                   # noqa: BLE001
-        return FactVerdict(ref, False, reasons=("malformed",))
+        return withheld("unsupported_version")
+    except DecisionConfirmationMismatch:
+        return withheld("confirmation_mismatch")
+    except Exception as exc:                                            # noqa: BLE001
+        from .decision import ContradictoryDecision, IncompleteInputs
+        return withheld("contradictory_status" if isinstance(exc, (ContradictoryDecision, IncompleteInputs)) else "malformed")
+    for k in d.inputs.documents:                                       # every input document's context analysis agrees
+        x = next((v for key, v in doc_analysis.items() if key[1] == k), None)
+        if f.analysis.complete and (x is None or not x.complete) and k not in {y.source_version for y in f.analysis.documents}:
+            return withheld("contradictory_status")
     classes = ["conflict"] if f.status.value == "conflicted" else []
     ok = d.presentable_current and not classes
     return FactVerdict(ref, ok, f.value if ok else None, tuple(classes) + tuple(d.reasons), d)
