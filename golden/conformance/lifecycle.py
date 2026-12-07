@@ -42,6 +42,18 @@ def _member(inst: str):
                    quote="supplemental to the Master Services Agreement")
 
 
+def _heading(inst: str):
+    """The instrument's own heading (its title: what a revocation names it by)."""
+    sha = inst.rsplit("@", 1)[-1]
+    b.TEXTS[f"{inst}#title"] = {**b.HEADINGS, **HEADINGS}[sha]
+    return gf.item(f"{inst}#title", ER.MEMBERSHIP, FS.NOT_STATED, EK.HEADING, scope=gf.SCOPE_B)
+
+
+#: What each revocation says (the instrument it revokes, by that instrument's title).
+b.TEXTS[f"{REVOKER}#1#c1"] = "The Variation Agreement No. 2 is revoked."
+b.TEXTS[f"{REVOKER2}#1#c1"] = "The Revocation Agreement is revoked."
+
+
 def revoked(*, twice: bool = False, restore: str = "24 months", value: Optional[str] = None,
             step_deleted: bool = False, target: str = gf.VARIATION) -> ResolvedFact:
     """24 months, then 36 months (2023-02-01), the variation revoked (2023-06-01): 24 months applies again; ``twice`` revokes
@@ -60,13 +72,13 @@ def revoked(*, twice: bool = False, restore: str = "24 months", value: Optional[
           gf.item(rev, ER.SUPERSEDED if twice else ER.CONTEXT, FS.SUPERSEDED if twice else FS.NOT_STATED, EK.CHANGE,
                   scope=gf.SCOPE_B, effective_from="2023-06-01", superseded_by=rev2 if twice else "",
                   quote="The Second Variation is revoked."),
-          *gf.membership(), _member(REVOKER)]
+          *gf.membership(), _member(REVOKER), _heading(gf.VARIATION), _heading(REVOKER)]
     chain = [ChainStep(gf.VAR_36, "set", V.VERIFIED_RULE, SPANS, "2023-02-01")]
     if not step_deleted:
         chain.append(ChainStep(rev, "revoke", V.VERIFIED_RULE, SPANS, "2023-06-01", target=target))
     if twice:
         ev += [gf.item(rev2, ER.CONTEXT, FS.NOT_STATED, EK.CHANGE, scope=gf.SCOPE_B, effective_from="2023-09-01",
-                       quote="The revocation of the Second Variation is revoked."), _member(REVOKER2)]
+                       quote="The revocation of the Second Variation is revoked."), _member(REVOKER2), _heading(REVOKER2)]
         chain.append(ChainStep(rev2, "revoke", V.VERIFIED_RULE, SPANS, "2023-09-01", target=REVOKER))
     honest = "36 months" if twice or step_deleted else restore
     basis = (ResolutionBasis(BasisKind.LATER_EFFECTIVE),) if step_deleted else (ResolutionBasis(BasisKind.REVOCATION),)

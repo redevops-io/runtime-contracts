@@ -50,6 +50,8 @@ HEADINGS = {
     gf.SHA_REG: "CONTRACT REGISTER of Alpha Services Ltd, as at 2023-06-30.",
 }
 TEXT_BASE = 400
+#: The controlling text of particular value-less items, by ref (a revocation's words, an instrument's own heading).
+TEXTS: Dict[str, str] = {}
 #: The words of a value-less item's controlling text, by kind (what Context Runtime's extractor reads; no document hash).
 KIND_WORDS = {"precedence_clause": "The later-signed instrument prevails.",
               "recital": "WHEREAS this agreement is supplemental to the Master Services Agreement dated 15 January 2022.",
@@ -99,7 +101,7 @@ def bind(f: ResolvedFact) -> ResolvedFact:
         loc = "lines-" + gf.letters(e.span.locator)
         # no document hash in a controlling text (a value-less item states its kind), so the stored documents can carry real hashes
         text = f"[{e.span.locator}] " + (e.value.raw if e.value is not None else
-                                          KIND_WORDS.get(e.kind.value, e.kind.value.replace("_", " ")))
+                                          TEXTS.get(e.ref) or KIND_WORDS.get(e.kind.value, e.kind.value.replace("_", " ")))
         if f.status.value == "deleted" and e.role.value == "controlling":
             text += " is deleted"
         start = _offset(e.source_version, text)
