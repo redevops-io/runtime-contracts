@@ -23,7 +23,7 @@ from runtime_contracts.graph.validate_resolved import (ResolvedValidationError, 
 FACTS = gf.facts()
 GOLDEN = json.loads(gf.PATH.read_text())
 F = FACTS["in_force_later_effective"]
-MODEL = Extractor(ExtractorKind.MODEL, "context_runtime.contracts.relations/Qwen/Qwen3.8-27B-FP8", "p5+rev+art")
+MODEL = Extractor(ExtractorKind.MODEL, "context_runtime.contracts.relations/qwen-reasoning", "prompt-rev-art")
 R = AnalysisReason
 V = VerificationState
 VER = "verifier-2"

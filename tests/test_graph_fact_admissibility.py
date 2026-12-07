@@ -27,7 +27,7 @@ from tests.test_graph_fact_analysis import confirm
 V = VerificationState
 ER = EvidenceRole
 FS = FactStatus
-MODEL = Extractor(ExtractorKind.MODEL, "change-proposer", "1")
+MODEL = Extractor(ExtractorKind.MODEL, "change-proposer", "va")
 FX = gf.facts()
 W0 = FX["in_force_later_effective"]
 REFUSED = (GraphContractError, ValueError, TypeError)

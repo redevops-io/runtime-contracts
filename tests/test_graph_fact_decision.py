@@ -558,7 +558,7 @@ def test_an_unbound_duplicate_of_a_bound_entry_is_harmless_but_an_uncovering_one
 def _model_proposed(e):
     from runtime_contracts.graph import Extractor, ExtractorKind
     from runtime_contracts.graph.resolved import VerificationState
-    return dataclasses.replace(e, extractor=Extractor(ExtractorKind.MODEL, "m", "1"), verification=VerificationState.PROPOSED)
+    return dataclasses.replace(e, extractor=Extractor(ExtractorKind.MODEL, "m", "va"), verification=VerificationState.PROPOSED)
 
 
 def test_a_chain_step_label_is_never_trusted_over_its_item():

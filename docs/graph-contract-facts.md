@@ -358,7 +358,8 @@ condition, conflict, membership and scope rules apply to the fact exactly as for
 `confirmation_verifier(confirmation, binding) -> bool`. agentic-os supplies it: the approvals signature over the binding,
 the approval record exists, is not revoked and is for this binding, the person was authorised for the tenant and family at
 `at`, and the record is not a replay. A fact that applies a record is withheld (`confirmation_mismatch`) when no verifier is
-given, or when it says no or fails.
+given, or when it says no or fails. The verifier receives only the record and the binding: the consumer establishes the tenant and the family the
+person must be authorised for from its own request context.
 
 **Validation.** The JSON schema states structure only. These rules live in the Python models; `validate_resolved` applies them
 to a wire object, refuses one that does not round-trip unchanged (a tampered flag, an edited record), and, given
@@ -426,6 +427,26 @@ alternative checks and the decision's candidate and history values read only tha
 labelled, for audit. In a fact with a value, every item a chain step cites is admissible, and every wrapper agrees with the item
 it cites: a chain step's verification, date and record; an alternative's value (in full) and date (`applies_from`); a
 confirmation entry's ref and label.
+
+**Labels are derived, not trusted (CE5).** Resolution stays with the producer (Context Runtime); the contract re-derives every
+label from what a producer cannot relabel freely, and refuses a wire label that disagrees. In a fact with a value:
+
+| label | derivation or rule |
+|---|---|
+| item `role` | from the evidence kind (`resolved.ROLES_OF_KIND`): a change is controlling, superseded, candidate, scheduled or context; a condition or satisfaction is a condition; an effect an effect; a precedence clause precedence. An item whose content states a change (`resolved.states_change`: a change by kind, or a value-bearing item whose text carries change wording) counts as a change whatever its role. Context, definition and effect items state no value that applies by `as_of` |
+| item `status` | from the role and the fact's status (rendering labels, `_check_labels`) |
+| item `superseded_by` | names a change (by content) that is applied (a chain step or controlling), dated no earlier than the item: supersession runs forward only |
+| item `verification` | `verified_rule` only from a rule extractor; `verified_human` only with a bound, verified record; a proposed item that states a change or a value keeps the fact from having a value (unresolved) |
+| chain membership | every admissible change effective by `as_of` and not scheduled is a step, exactly once, or is superseded by a later-or-same-dated step; the controlling change is the last step; a fact with no chain is controlled by statements only |
+| step `verification`, `effective_from` | equal to the item it cites |
+| step `condition_state` | an unknown state is never in force; a cited condition (by kind) needs a met step and admissible satisfaction evidence |
+| step `precedence` | names admissible precedence evidence of the fact; for a confirmed change it is part of the confirmed relationship (bound) |
+| a record's `relation` | exactly a chain step's content for that item (`resolved.RELATION_FIELDS`); applied by exactly one step equal to it, or by none only while the item takes effect after `as_of` |
+
+The controlling text of a stated value never states it as a delta (sign words right before the raw form). Precedence direction:
+the contract cannot read which instrument a precedence clause names as prevailing, so it binds the precedence into a confirmed
+relationship (a confirmed change applied under another precedence is void) and leaves the direction of a rule-verified
+precedence to the producer, whose source verifier re-reads the clause.
 
 **Conditions.** A fact with a value that cites a condition applies it only as met: a chain step with `condition_state` `met` and
 an admissible `satisfaction` item. A step labelled `n/a` never covers a cited condition, and an `unmet` condition is not applied.

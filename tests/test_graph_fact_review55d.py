@@ -24,7 +24,7 @@ from tests.test_graph_fact_admissibility import TRUST
 from tests.test_graph_fact_analysis import confirm
 
 V = VerificationState
-MODEL = Extractor(ExtractorKind.MODEL, "change-proposer", "1")
+MODEL = Extractor(ExtractorKind.MODEL, "change-proposer", "va")
 FX = gf.facts()
 W0 = FX["in_force_later_effective"]
 B = gf.bind(W0)
@@ -141,7 +141,7 @@ ITEM_FIELDS = {
     "source_version": lambda e: e.to_dict() | {"source_version": "f" * 64},
     "content_hash": lambda e: dataclasses.replace(e, content_hash="rcv1:" + "2" * 64),
     "span": lambda e: e.to_dict() | {"span": {**e.span.to_dict(), "locator": "lines-other"}},
-    "extractor": lambda e: dataclasses.replace(e, extractor=Extractor(ExtractorKind.MODEL, "change-proposer", "2")),
+    "extractor": lambda e: dataclasses.replace(e, extractor=Extractor(ExtractorKind.MODEL, "change-proposer", "vb")),
     "value": lambda e: e.to_dict() | {"value": TypedValue.duration("36", "month", raw="3 years").to_dict()},
     "effective_from": lambda e: dataclasses.replace(e, effective_from="2023-03-01"),
     "text": lambda e: dataclasses.replace(e, text=EvidenceText(e.text.start + 1, e.text.end + 1, e.text.text)),

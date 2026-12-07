@@ -163,9 +163,35 @@ class Uncertainty(str, enum.Enum):
 
 _DATE = re.compile(r"^([0-9]{4})-([0-9]{2})-([0-9]{2})$", re.ASCII)
 
+#: The roles each evidence kind may have (the role follows from the kind; S1-S6). A kind not listed has no restriction beyond
+#: the other rules.
+ROLES_OF_KIND: Mapping[EvidenceKind, FrozenSet[EvidenceRole]] = {
+    EvidenceKind.CHANGE: frozenset({EvidenceRole.CONTROLLING, EvidenceRole.SUPERSEDED, EvidenceRole.CANDIDATE,
+                                    EvidenceRole.SCHEDULED, EvidenceRole.CONTEXT}),
+    EvidenceKind.CONDITION: frozenset({EvidenceRole.CONDITION}),
+    EvidenceKind.SATISFACTION: frozenset({EvidenceRole.CONDITION}),
+    EvidenceKind.EFFECT: frozenset({EvidenceRole.EFFECT}),
+    EvidenceKind.PRECEDENCE_CLAUSE: frozenset({EvidenceRole.PRECEDENCE}),
+}
+
 #: Evidence kinds that can control a value. A passage, a register listing or a membership recital never does.
 CONTROLLING_KINDS: FrozenSet[EvidenceKind] = frozenset({EvidenceKind.CLAUSE, EvidenceKind.DEFINITION,
                                                         EvidenceKind.RESTATEMENT, EvidenceKind.CHANGE})
+
+
+#: Wording that states a change of a value (an item whose text has it and states a value is a change, whatever its labels).
+CHANGE_WORDING = re.compile(r"\b(?:amend\w*|var(?:y|ied|ies|iation\w*)|chang\w*|modif\w*|replac\w*|revis\w*|substitut\w*|"
+                            r"increas\w*|decreas\w*|reduc\w*|rais(?:e|ed|es|ing)|lower\w*|extend\w*|shorten\w*|restat\w*|"
+                            r"supersed\w*|delet\w*|insert\w*|henceforth|hereafter|with\s+effect\s+from|from\s+the\s+date|"
+                            r"now\s+(?:is|are|reads?)|shall\s+(?:now|henceforth)|is\s+to\s+be|adjust\w*)\b", re.I)
+
+
+def states_change(item: "EvidenceItem") -> bool:
+    """Whether an item's content states a change of the slot's value: a change by kind, or a value-bearing item whose
+    controlling text carries change wording (CE5: decided on content, never on the role or status label alone)."""
+    if item.kind is EvidenceKind.CHANGE:
+        return True
+    return item.value is not None and item.text is not None and bool(CHANGE_WORDING.search(item.text.text))
 
 
 #: Wording that states a deletion or revocation (a deletion's controlling text carries it).
@@ -736,6 +762,10 @@ class EvidenceItem:
             raise ResolvedFactError("a scheduled item states the date it takes effect")
         if self.role is EvidenceRole.MEMBERSHIP and self.kind not in _MEMBERSHIP_KIND:
             raise ResolvedFactError(f"membership evidence is one of {sorted(k.value for k in _MEMBERSHIP_KIND)}")
+        allowed = ROLES_OF_KIND.get(self.kind)
+        if allowed is not None and self.role not in allowed:
+            # the role follows from the kind: a condition is never context, a change never a reference or an effect (S1-S6)
+            raise ResolvedFactError(f"evidence {self.ref!r}: a {self.kind.value} item cannot have the role {self.role.value}")
         if self.value is not None and not raw_states_value(self.value):
             # G10: every value-bearing item's raw is a faithful rendering of its value, checked by the strict parser
             raise ResolvedFactError(f"evidence {self.ref!r}: its raw form {self.value.raw!r} does not state its value")
@@ -785,8 +815,11 @@ class EvidenceItem:
 
 #: Item fields resolution assigns (labels), which a confirmation does not cover; every other field is covered.
 ITEM_LABEL_FIELDS = ("role", "status", "superseded_by", "verification", "confirmation")
-#: Chain step fields a confirmation does not cover: its label, the precedence clause that orders it, the record itself.
-STEP_LABEL_FIELDS = ("verification", "precedence", "confirmation")
+#: Chain step fields a confirmation does not cover: its label and the record itself. The precedence clause that orders it is
+#: covered: a confirmed change applied under another precedence is another relationship (a1).
+STEP_LABEL_FIELDS = ("verification", "confirmation")
+#: The fields of a confirmed relationship (``HumanConfirmation.relation``): exactly a chain step's content.
+RELATION_FIELDS = ("change", "op", "spans", "effective_from", "condition_state", "precedence")
 
 
 def item_content(item: Any) -> Dict[str, Any]:
@@ -864,7 +897,8 @@ class Admitted(tuple):
 
 
 def _need_admitted(items: Any) -> "Admitted":
-    if not isinstance(items, Admitted):
+    if not isinstance(items, Admitted) or not all(isinstance(e, EvidenceItem) and admissible(e, bound=e.text is not None)
+                                                   for e in items):
         raise TypeError("value computation reads only the admissible items of a fact (Admitted), never its raw evidence")
     return items
 
@@ -1178,7 +1212,6 @@ class ResolvedFact:
             raise ResolvedFactError("derivation must be a Derivation")
         # the confirmations are checked first: a person-verified item is admissible only with a record bound to it
         self._check_confirmations()
-        object.__setattr__(self, "admitted", Admitted.of(self.evidence, bound=self.analysis is not None))
         try:
             self._check_scope()
             self._check_status()
@@ -1239,10 +1272,24 @@ class ResolvedFact:
             if want != c.binding:
                 raise ConfirmationMismatchError(f"the confirmation of {e.ref!r} is bound to something else (the slot, the item "
                                                 "or its relationship, the verifier or the documents)")
-            for st in self.chain:
-                if st.change == e.ref and (c.relation is None or step_content(st) != c.relation):
+            applying = [st for st in self.chain if st.change == e.ref]
+            if c.relation is not None:
+                try:
+                    as_step = ChainStep.from_dict({**c.relation, "verification": "verified_rule"})
+                except (GraphContractError, KeyError, TypeError, ValueError):
+                    raise ConfirmationMismatchError(f"the confirmed relationship of {e.ref!r} is not a chain step's content") from None
+                if step_content(as_step) != c.relation or set(c.relation) - set(RELATION_FIELDS) or as_step.change != e.ref:
+                    raise ConfirmationMismatchError(f"the confirmed relationship of {e.ref!r} is not exactly a chain step's content "
+                                                    "for that item")
+            if len(applying) > 1:
+                raise ConfirmationMismatchError(f"the confirmed item {e.ref!r} is applied by more than one step")
+            for st in applying:
+                if c.relation is None or step_content(st) != c.relation:
                     raise ConfirmationMismatchError(f"chain step {st.change!r} applies the confirmed item in another relationship "
                                                     "than the one confirmed (operation, date, condition or scopes)")
+            if c.relation is not None and not applying and not (e.effective_from and e.effective_from > self.as_of):
+                # CE5: a confirmed relationship whose step is gone (and that is not merely scheduled after as_of) is void
+                raise ConfirmationMismatchError(f"the confirmed relationship of {e.ref!r} is applied by no step of the chain")
             if self.analysis is not None:
                 if c.verifier_version != self.analysis.verifier_version:
                     raise StaleConfirmationError(f"the confirmation of {e.ref!r} was given under another verifier version")
@@ -1337,17 +1384,24 @@ class ResolvedFact:
         fields += [("basis.detail", b.detail) for b in self.basis] + [("gap", g) for g in self.gaps]
         for e in self.evidence:
             fields.append(("evidence.span.locator", e.span.locator))
+            fields += [("evidence.extractor.id", e.extractor.id), ("evidence.extractor.version", e.extractor.version)]
             if not e.ref.startswith("reg:"):
                 fields.append(("evidence.ref", e.ref))
             if e.confirmation is not None:
                 fields += [("confirmation.person", e.confirmation.person),
-                           ("confirmation.approval_ref", e.confirmation.approval_ref)]
+                           ("confirmation.approval_ref", e.confirmation.approval_ref),
+                           ("confirmation.signature_ref", e.confirmation.signature_ref)]
         for x in self.analysis.documents:
             fields += [("analysis.detail", x.detail), ("analysis.path", x.path)]
         for name, text in fields:
             why = free_text_problem(text or "")
             if why:
                 raise ResolvedFactError(f"{name} is free text and holds {why} (the strict free-text rule)")
+
+    @property
+    def admitted(self) -> "Admitted":
+        """The admissible items (:func:`admissible`), derived from the evidence on every access: no stored set to replace."""
+        return Admitted.of(self.evidence, bound=self.analysis is not None)
 
     def _check_alternative(self, a: "Alternative") -> None:
         """An alternative is exactly a cited admissible item's value and date (CE3): its value, raw included, is the value an
@@ -1397,7 +1451,7 @@ class ResolvedFact:
                                             "not_stated; only controlling evidence is labelled current")
                 if e.role is EvidenceRole.SCHEDULED and not e.effective_from > self.as_of:
                     raise ResolvedFactError(f"scheduled evidence {e.ref!r} takes effect after as_of, or it is applied")
-                if (e.role in (EvidenceRole.CONTEXT, EvidenceRole.DEFINITION) and e.value is not None
+                if (e.role in (EvidenceRole.CONTEXT, EvidenceRole.DEFINITION, EvidenceRole.EFFECT) and e.value is not None
                         and not e.effective_from > self.as_of):
                     raise ResolvedFactError(f"evidence {e.ref!r} states a value: it either controls (the same value), "
                                             "is superseded, or is scheduled after as_of")
@@ -1557,12 +1611,64 @@ class ResolvedFact:
                                     "instrument(s): each needs a verified recital, heading, contract id or a "
                                     "person's confirmation of its own; a register listing only corroborates")
 
+    def _check_supersession(self, controlling: List[EvidenceItem]) -> None:
+        """CE5: the labels that say what replaced what are tied to dates and to the chain, never taken on the producer's word.
+
+        * supersession runs forward: an item superseded by X is dated no later than X, and X is applied (a change of the
+          chain, or a controlling item);
+        * the chain is complete: every admissible change of the slot that takes effect by ``as_of`` and is not scheduled is a
+          step of the chain, or is superseded by a later-or-same-dated change of the chain (it was replaced, not skipped);
+        * the controlling change is the last change applied; a fact with no chain is controlled by statements only."""
+        by_ref = {e.ref: e for e in self.evidence}
+        if len({st.change for st in self.chain}) != len(self.chain):
+            raise ResolvedFactError("a change is applied once: the chain lists a change twice (b2)")
+        for e in self.evidence:
+            if e.verification is VerificationState.PROPOSED and (states_change(e) or e.value is not None):
+                raise ResolvedFactError(f"a proposed change ({e.ref!r}) of the slot keeps its value from being current, whatever "
+                                        "its role (S4)")
+        if self.value is not None and not (self.chain and self.chain[-1].op in ("relative", "setref")):
+            for c in controlling:
+                if c.text is not None and c.value is not None and \
+                        any(f"{w} {_plain_compare(c.value.raw).lower()}" in _plain_compare(c.text.text).lower() for w in SIGN_WORDS):
+                    raise ResolvedFactError(f"controlling text of {c.ref!r} states a change of the value, not the value (b1)")
+        applied = {st.change for st in self.chain} | {c.ref for c in controlling}
+        chain_refs = {st.change for st in self.chain}
+        for e in self.evidence:
+            if not e.superseded_by:
+                continue
+            x = by_ref[e.superseded_by]
+            if not states_change(x):
+                raise ResolvedFactError(f"evidence {e.ref!r} is superseded by {x.ref!r}, which states no change (S7)")
+            if x.ref not in applied:
+                raise ResolvedFactError(f"evidence {e.ref!r} is superseded by {x.ref!r}, which is not applied")
+            if e.effective_from and (not x.effective_from or e.effective_from > x.effective_from):
+                raise ResolvedFactError(f"evidence {e.ref!r} is superseded by {x.ref!r}, which takes effect before it: "
+                                        "supersession runs forward only")
+        for e in self.admitted:
+            if not states_change(e) or e.role is EvidenceRole.SCHEDULED or e.ref in chain_refs:
+                continue
+            if e.effective_from and e.effective_from > self.as_of:
+                continue
+            if e.role is EvidenceRole.CONTROLLING and e.kind is not EvidenceKind.CHANGE and e.value is not None and \
+                    self.value is not None and e.value.value_key() == self.value.value_key():
+                continue                         # a statement that restates the in-force value ("as amended, is ...")
+            x = by_ref.get(e.superseded_by)
+            if x is None or x.ref not in chain_refs or (e.effective_from and e.effective_from > x.effective_from):
+                raise ResolvedFactError(f"change {e.ref!r} takes effect by as_of and is not in the chain: the chain is "
+                                        "incomplete, and an older value is never in force")
+        changes = [c for c in controlling if c.kind is EvidenceKind.CHANGE]
+        if self.chain:
+            if any(c.ref != self.chain[-1].change for c in changes):
+                raise ResolvedFactError("the controlling change is the last change of the chain")
+        elif changes:
+            raise ResolvedFactError("a change controls a fact only as a step of its chain")
+
     def _check_conditions(self) -> None:
         """M4: a fact with a value that cites a condition applies it only as met, on admissible satisfaction evidence: a chain
         step with ``condition_state`` met, and an admissible ``satisfaction`` item. A step labelled met needs the same
         evidence; a step labelled n/a never covers a cited condition."""
-        conditions = [e for e in self.evidence if e.role is EvidenceRole.CONDITION and e.kind is not EvidenceKind.SATISFACTION]
-        satisfied = [e for e in self.admitted if e.role is EvidenceRole.CONDITION and e.kind is EvidenceKind.SATISFACTION]
+        conditions = [e for e in self.evidence if e.kind is EvidenceKind.CONDITION]           # by kind: a label cannot hide one
+        satisfied = [e for e in self.admitted if e.kind is EvidenceKind.SATISFACTION]
         met = [s for s in self.chain if s.condition_state is ConditionState.MET]
         if conditions and (not met or not satisfied):
             raise ResolvedFactError("the fact cites a condition but no admissible evidence that it was met: the fact is "
@@ -1606,6 +1712,7 @@ class ResolvedFact:
             if any(s.condition_state is ConditionState.UNKNOWN for s in self.chain):
                 raise ResolvedFactError("a change with an unknown condition state makes the fact 'conditional'")
             self._check_conditions()
+            self._check_supersession(controlling)
             self._check_membership(controlling)
             if st is FactStatus.DELETED and not basis & {BasisKind.DELETION, BasisKind.REVOCATION}:
                 raise ResolvedFactError("a deleted fact's basis is a deletion or a revocation")

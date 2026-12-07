@@ -67,9 +67,10 @@ def letters(text: str) -> str:
 def bind(f: ResolvedFact) -> ResolvedFact:
     """``f`` with every evidence item bound to a synthetic controlling text (``EvidenceText``): the text states the item's
     value raw form, and the span's quote hash digests it. Locators get digit-free names and gaps lose their figures (the strict
-    free-text rule of v2). A ``v2`` fact binds every item; the ``v1`` vectors stay as released."""
+    free-text rule of v2), and so do extractor ids and versions. A ``v2`` fact binds every item; the ``v1`` vectors stay as
+    released."""
     import dataclasses
-    from runtime_contracts.graph.resolved import EvidenceText, strip_figures
+    from runtime_contracts.graph.resolved import EvidenceText, free_text_problem, strip_figures
     out = []
     for e in f.evidence:
         if e.text is not None:
@@ -79,8 +80,10 @@ def bind(f: ResolvedFact) -> ResolvedFact:
         text = f"[{e.span.locator}] " + (e.value.raw if e.value is not None else e.ref)
         if f.status.value == "deleted" and e.role.value == "controlling":
             text += " is deleted"
-        out.append(dataclasses.replace(e, span=EvidenceSpan.of_quote(loc, text),
-                                       text=EvidenceText(100, 100 + len(text), text)))
+        ex = e.extractor
+        out.append(dataclasses.replace(e, span=EvidenceSpan.of_quote(loc, text), text=EvidenceText(100, 100 + len(text), text),
+                                       extractor=Extractor(ex.kind, ex.id if not free_text_problem(ex.id) else
+                                                           "x-" + letters(ex.id), "v-" + letters(ex.version))))
     return dataclasses.replace(f, evidence=tuple(out), gaps=tuple(strip_figures(g) for g in f.gaps))
 
 
