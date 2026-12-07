@@ -1116,6 +1116,7 @@ def build_cases() -> List[Case]:
 
 def pack() -> Dict[str, Any]:
     from . import semantic
+    b.reset_documents()
     bases = {"base": b.base_response(), **{k: v for k, v in semantic._bases().items() if k != "base"}}
     out = []
     for c in build_cases():

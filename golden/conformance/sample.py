@@ -35,6 +35,7 @@ def expected_of(out: Dict[str, Any]) -> Dict[str, Any]:
 
 def generate(count: int = COUNT, seed: int = SEED) -> Dict[str, Any]:
     rng = random.Random(seed)
+    b.reset_documents()
     bs = bases()
     names = sorted(bs)
     cases: List[Dict[str, Any]] = []

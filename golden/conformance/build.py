@@ -42,6 +42,11 @@ _PLACED: Dict[str, Dict[str, int]] = {}
 _DOC_LEN = 200_000
 
 
+def reset_documents() -> None:
+    """Forget every placed text: a pack build starts here, so its offsets do not depend on what was built before it."""
+    _PLACED.clear()
+
+
 def _offset(sha: str, text: str) -> int:
     placed = _PLACED.setdefault(sha, {})
     if text not in placed:
