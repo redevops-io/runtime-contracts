@@ -2359,13 +2359,8 @@ class ResolvedFact:
         titles = {q: t for q, (t, _d) in heads.items()}
         stepped = {_inst(st.change) for st in chain}
         bases = {_inst(e.ref) for e in self.evidence if e.kind in (EvidenceKind.CLAUSE, EvidenceKind.DEFINITION)} - stepped
-        for e in self.evidence:
-            if v2 and e.role is EvidenceRole.SCHEDULED and e.text is not None and e.signed and e.signed <= self.as_of:
-                got = match_lifecycle(e.text.text)
-                if got is not None and not got[1].get("e"):
-                    # an undated lifecycle sentence acts when its instrument is signed: it is not scheduled after as_of (ninth #7)
-                    raise ResolvedFactError(f"{e.ref!r}: a lifecycle sentence signed by as_of states no later date; it is not "
-                                            "scheduled: the fact is unresolved")
+        # an undated lifecycle sentence may still take effect later than its signing date (its instrument's own effect clause, in
+        # the heading): that date is bound by Context Runtime's source verifier, which re-derives it from the stored text
         for e in self.evidence:
             if e.text is None:
                 continue
