@@ -835,6 +835,7 @@
               "outside_reader_scope",
               "partial_coverage",
               "proposed_only",
+              "signing_order_incomplete",
               "timeout",
               "truncated",
               "unconfirmed",
@@ -1632,6 +1633,7 @@
               "instrument_named_not_present",
               "unparsed_value",
               "membership_corroborated_only",
+              "signing_order_incomplete",
               "outside_reader_scope"
             ]
           },
@@ -1742,6 +1744,7 @@
               "instrument_named_not_present",
               "unparsed_value",
               "membership_corroborated_only",
+              "signing_order_incomplete",
               "outside_reader_scope"
             ]
           },

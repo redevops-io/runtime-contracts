@@ -158,6 +158,7 @@ class Uncertainty(str, enum.Enum):
     INSTRUMENT_NAMED_NOT_PRESENT = "instrument_named_not_present"
     UNPARSED_VALUE = "unparsed_value"
     MEMBERSHIP_CORROBORATED_ONLY = "membership_corroborated_only"
+    SIGNING_ORDER_INCOMPLETE = "signing_order_incomplete"   # signing and effective order disagree and a change is unsigned
     OUTSIDE_READER_SCOPE = "outside_reader_scope"
 
 
@@ -217,6 +218,17 @@ def applies_before(a: "EvidenceItem", b: "EvidenceItem") -> Optional[bool]:
     if same_doc and a.text.start != b.text.start:
         return a.text.start < b.text.start
     return None
+
+
+def signing_order_incomplete(changes: Iterable["EvidenceItem"]) -> bool:
+    """Owner decision S1 needs every signing date when it disagrees with the effective dates: true when the changes come from
+    more than one document, some change has no signing date, and two signed changes are signed in one order and take effect in
+    the other. Then the later-signed rule cannot order them all (``applies_before`` would cycle), and the fact is unresolved."""
+    changes = list(changes)
+    if len({c.source_version for c in changes}) < 2 or all(c.signed for c in changes):
+        return False
+    signed = [c for c in changes if c.signed and c.effective_from]
+    return any(a.signed < b.signed and a.effective_from > b.effective_from for a in signed for b in signed)
 
 
 def voided_steps(chain: Tuple["ChainStep", ...], items: Dict[str, "EvidenceItem"]) -> FrozenSet[int]:
@@ -1846,6 +1858,11 @@ class ResolvedFact:
                 raise ResolvedFactError(f"change {e.ref!r} takes effect by as_of and is not in the chain: the chain is "
                                         "incomplete, and an older value is never in force")
         self._check_prevails(by_ref)
+        live = [e for e in self.admitted if states_change(e) and e.role is not EvidenceRole.SCHEDULED and
+                not (e.effective_from and e.effective_from > self.as_of)]
+        if signing_order_incomplete(live):
+            raise ResolvedFactError("signing_order_incomplete: signing and effective order disagree and a change has no signing "
+                                    "date; the later-signed rule cannot order the changes, so the fact is unresolved")
         changes = [c for c in controlling if c.kind is EvidenceKind.CHANGE]
         removed = voided_steps(self.chain, by_ref)
         effective = [st for i, st in enumerate(self.chain) if i not in removed]

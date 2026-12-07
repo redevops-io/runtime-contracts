@@ -305,3 +305,33 @@ def test_N3_the_property_fails_when_a_defence_is_disabled(defence, monkeypatch):
     else:
         monkeypatch.setattr(R.ResolvedFact, "_check_stray_value", lambda self, e: None)
     assert _violations(), defence
+
+
+def test_signing_order_incomplete_is_unresolved_not_a_cycle():
+    """The Z3 witness: a (effective 0, signed 0), b (effective -2, signed 1), c (effective -1, unsigned): a<b by signing, b<c and
+    c<a by effective date. The contract refuses any figure (signing_order_incomplete); with every change signed S1 applies."""
+    from runtime_contracts.graph.resolved import signing_order_incomplete
+    def ch(ref, eff, signed, doc):
+        return dataclasses.replace(gf.item(f"{doc}#{ref}", ER.SUPERSEDED, FS.SUPERSEDED, EK.CHANGE, scope=gf.SCOPE_B,
+                                           value=parse_duration("12 months"), effective_from=eff, superseded_by="x"),
+                                   signed=signed)
+    a = ch("a", "2023-03-01", "2023-01-01", gf.VARIATION)
+    b = ch("b", "2023-01-01", "2023-02-01", THIRD)
+    c = ch("c", "2023-02-01", "", REVOKER)
+    assert signing_order_incomplete([a, b, c])
+    assert not signing_order_incomplete([a, b, dataclasses.replace(c, signed="2023-01-15")])
+    assert not signing_order_incomplete([a, b])
+    assert R.applies_before(a, b) and R.applies_before(b, c) and R.applies_before(c, a)      # the cycle the rule prevents
+
+
+def test_a_fact_with_an_incomplete_signing_order_has_no_figure():
+    def build():
+        f = _retro()
+        extra = dataclasses.replace(gf.item(f"{REVOKER}#1#c9", ER.SUPERSEDED, FS.SUPERSEDED, EK.CHANGE, scope=gf.SCOPE_B,
+                                            value=parse_duration("48 months"), effective_from="2022-12-15",
+                                            superseded_by=f"{THIRD}#1#c1"))
+        g = dataclasses.replace(f, evidence=tuple(gf.bind(dataclasses.replace(f, evidence=(*f.evidence, extra, _member(REVOKER)),
+                                                                              analysis=None)).evidence))
+        return T.analysed(g)
+    assert figure(build) is None
+    assert figure(_retro) == "48 months"                       # fully signed: the later-signed change prevails
