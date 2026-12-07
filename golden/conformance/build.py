@@ -59,12 +59,25 @@ KIND_WORDS = {"precedence_clause": "The later-signed instrument prevails.",
               "passage": "The escrow arrangements are described in the schedule."}
 
 
+_FROZEN = {"on": False}
+
+
 def reset_documents() -> None:
     """Forget every placed text: a pack build starts here, so its offsets do not depend on what was built before it."""
     _PLACED.clear()
+    _FROZEN["on"] = False
+
+
+def freeze_documents() -> None:
+    """From here on the stored documents are fixed: a text written later (a lie) gets an offset of its own but is not stored,
+    so the stored documents hold only what the honest answers cite."""
+    _FROZEN["on"] = True
 
 
 def _offset(sha: str, text: str) -> int:
+    if _FROZEN["on"] and text not in _PLACED.get(sha, {}):
+        import hashlib as _h
+        return 150_000 + int(_h.sha256(text.encode("utf-8")).hexdigest()[:6], 16) % 40_000
     placed = _PLACED.setdefault(sha, {})
     if text not in placed:
         placed[text] = TEXT_BASE + sum(len(t) + 2 for t in placed)

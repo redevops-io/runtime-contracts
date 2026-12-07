@@ -1137,6 +1137,7 @@ def pack() -> Dict[str, Any]:
     b.reset_documents()
     bases = {"base": b.base_response(), **{k: v for k, v in semantic._bases().items() if k != "base"}}
     out = []
+    b.freeze_documents()               # the honest bases are built: what is written from here on is not in the stored documents
     built = build_cases()
     table = b.real_hashes()            # every text is placed once all cases are built
     for c in built:
@@ -1151,8 +1152,9 @@ def pack() -> Dict[str, Any]:
             rec = {"id": c["id"], "category": c["category"], "description": c["description"], "base": real_base,
                    "patch": diff(bases[real_base], payload), "expected": b.rehash(c["expected"], table),
                    "options": c["options"], "requires": "source",
+                   # every stored document of the family the honest answer cites (a document the lie leaves out included)
                    "documents": {real: text for fake, (real, _ch, text) in table.items()
-                                 if real in json.dumps(payload)},
+                                 if real in json.dumps(payload) or real in json.dumps(bases[real_base])},
                    "verdict": reference_verdict(payload, c["options"])}
             out.append(rec)
             continue

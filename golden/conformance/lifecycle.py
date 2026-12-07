@@ -74,7 +74,7 @@ def revoked(*, twice: bool = False, restore: str = "24 months", value: Optional[
     return b.analysed(f)
 
 
-def retro(*, order_ok: bool = True, signed: Tuple[str, str] = ("2023-01-01", "2023-03-01"), undated: bool = False,
+def retro(*, order_ok: bool = True, signed: Tuple[str, str] = ("2023-01-02", "2023-03-01"), undated: bool = False,
           winner: str = "third") -> ResolvedFact:
     """The third variation, signed later (2023-03-01) and effective earlier (2022-12-01), prevails: 48 months. The keywords
     write the lies: the chain order flipped, the signing dates swapped, the first change undated, the other change made the
@@ -145,14 +145,14 @@ def mutants(bases: Dict[str, Dict[str, Any]], Mutant: Any) -> List[Any]:
         ("revocation.of_revocation_dropped", "lifecycle_revoked_twice", lambda: revoked(twice=False), "source"),
         ("signing.chain_order_flipped", "lifecycle_retro", lambda: retro(order_ok=False), "wire"),
         ("signing.dates_swapped_winner_flipped", "lifecycle_retro",
-         lambda: retro(signed=("2023-03-01", "2023-01-01"), winner="second"), "source"),
+         lambda: retro(signed=("2023-03-01", "2023-01-02"), winner="second"), "source"),
         ("signing.winner_flipped_dates_kept", "lifecycle_retro", lambda: retro(winner="second"), "wire"),
         # the bound signing dates stripped: only the documents' own dates show the later-signed change
         ("signing.dates_removed_winner_flipped", "lifecycle_retro", lambda: retro(signed=(), winner="second"), "source"),
         ("undated.no_signing_dates", "lifecycle_retro", lambda: retro(undated=True, signed=()), "wire"),
         ("undated.winner_flipped", "lifecycle_retro", lambda: retro(undated=True, winner="second"), "wire"),
         ("undated.dates_swapped_winner_flipped", "lifecycle_retro",
-         lambda: retro(undated=True, signed=("2023-03-01", "2023-01-01"), winner="second"), "source"),
+         lambda: retro(undated=True, signed=("2023-03-01", "2023-01-02"), winner="second"), "source"),
     ]
     for mid, base, make, needs in lies:
         def build(make=make, base=base):
