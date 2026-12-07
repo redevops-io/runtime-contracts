@@ -267,8 +267,21 @@ def inputs_of(f: ResolvedFact) -> ResolutionInputs:
                             f.analysis.verifier_version if f.analysis is not None else VERIFIER, tuple(bindings))
 
 
+#: Canonical decision inputs: every family document of the reader scope in ``inputs.documents`` (not only the evidence
+#: documents). Context Runtime's source verifier checks the family over the whole reader scope for every fact; switch on when
+#: that check lands.
+CANONICAL_INPUTS = False
+
+
 def response(ctx: ResolvedContext) -> Dict[str, Any]:
     """The full answer: the v2 context and the decision of every fact (the producer's output)."""
+    if CANONICAL_INPUTS and ctx.analysis is not None:
+        family = tuple(sorted({x.source_version for x in ctx.analysis}))
+        def inputs(f):
+            i = inputs_of(f)
+            return ResolutionInputs(tuple(sorted(set(i.documents) | set(family))), i.extractor_version, i.linker_version,
+                                    i.verifier_version, i.confirmations)
+        return copy.deepcopy(_response(ctx, [decide(f, inputs(f)) for f in ctx.facts]))
     return copy.deepcopy(_response(ctx, [decide(f, inputs_of(f)) for f in ctx.facts]))
 
 
