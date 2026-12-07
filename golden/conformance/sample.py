@@ -63,9 +63,14 @@ def generate(count: int = COUNT, seed: int = SEED) -> Dict[str, Any]:
             "excluded": excluded}
 
 
+def dump(doc: Any) -> str:
+    """Compact (the sample is large and machine-read)."""
+    return json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=True) + "\n"
+
+
 def main() -> None:
     doc = generate()
-    PATH.write_text(fx.dump(doc), encoding="utf-8")
+    PATH.write_text(dump(doc), encoding="utf-8")
     print(f"wrote {PATH.name}: {doc['count']} cases, {len(doc['excluded'])} excluded")
 
 

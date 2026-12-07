@@ -43,7 +43,7 @@ def view_of(response, options):
 # ---------------------------------------------------------------------------------------------- the pack itself
 def test_the_pack_files_are_generated_from_the_builders():
     assert fx.dump(fx.pack()) == runner.FIXTURES.read_text(encoding="utf-8"), "run python -m golden.conformance.fixtures"
-    assert fx.dump(sample.generate()) == runner.GENERATED.read_text(encoding="utf-8"), \
+    assert sample.dump(sample.generate()) == runner.GENERATED.read_text(encoding="utf-8"), \
         "run python -m golden.conformance.sample"
 
 
@@ -192,3 +192,24 @@ def test_the_schema_rejects_every_response_the_validator_withholds_as_a_whole():
     accepted = [c.id for c in CASES + GEN_CASES if not c.options and
                 oracle.outcome(c.response)["withheld_all"] is not None and not list(v.iter_errors(c.response))]
     assert accepted == [], accepted
+
+
+# ---------------------------------------------------------------------------------------------- vendoring into consumers
+def test_the_export_is_a_standalone_runner(tmp_path):
+    import importlib
+    import sys
+    from golden.conformance import export
+    out = tmp_path / "fact_conformance"
+    m = export.export(out)
+    assert export.verify(out) == [] and set(m["files"]) >= {"runner.py", "fixtures.json", "MANIFEST.json"} - {"MANIFEST.json"}
+    sys.path.insert(0, str(tmp_path))
+    try:
+        mod = importlib.import_module("fact_conformance.runner")
+        report = mod.run(view_of, packs=(out / "fixtures.json",), categories=("positive",))
+        assert report.results and not report.failures
+    finally:
+        sys.path.remove(str(tmp_path))
+        for k in [k for k in sys.modules if k.startswith("fact_conformance")]:
+            del sys.modules[k]
+    (out / "fixtures.json").write_text("{}", encoding="utf-8")
+    assert export.verify(out) == ["fixtures.json"]
