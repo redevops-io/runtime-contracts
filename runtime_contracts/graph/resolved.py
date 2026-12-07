@@ -240,6 +240,14 @@ def voided_steps(chain: Tuple["ChainStep", ...], items: Dict[str, "EvidenceItem"
         if st.op == "patch" and i not in removed and (it is None or it.value is None):
             removed.add(i)
             removed.update(j for j, x in enumerate(chain) if x.change == st.target)
+    changed = True
+    while changed:                       # a patch of a voided change is voided with it
+        changed = False
+        gone = {chain[j].change for j in removed}
+        for i, st in enumerate(chain):
+            if i not in removed and st.op == "patch" and st.target in gone:
+                removed.add(i)
+                changed = True
     return frozenset(removed)
 
 
@@ -1677,12 +1685,15 @@ class ResolvedFact:
         if not self.slot.signed and _is_negative(self.value):
             raise ResolvedFactError("a negative value is in force only for a slot declared signed")
         self._check_kind()
-        computed = [c for c in controlling if c.ref in steps and steps[c.ref].op in ("relative", "setref")]
+        last = self._last_applied()
+        computed = [c for c in controlling if c.ref in steps and steps[c.ref].op in ("relative", "setref") and
+                    last is not None and last.change == c.ref]
         if computed:
             if len(computed) != 1:
                 raise ResolvedFactError("a computed value has exactly one controlling change")
             c = computed[0]
-            if not self.chain or self.chain[-1].change != c.ref:
+            last = self._last_applied()
+            if last is None or last.change != c.ref:
                 raise ResolvedFactError("the computing change is the last change applied")
             result, used, transformation = derive(self.chain, len(self.chain) - 1, adm, signed=self.slot.signed)
             if result is None or result.value_key() != self.value.value_key():
@@ -1767,7 +1778,8 @@ class ResolvedFact:
             if e.verification is VerificationState.PROPOSED and (states_change(e) or e.value is not None):
                 raise ResolvedFactError(f"a proposed change ({e.ref!r}) of the slot keeps its value from being current, whatever "
                                         "its role (S4)")
-        if self.value is not None and not (self.chain and self.chain[-1].op in ("relative", "setref")):
+        last = self._last_applied()
+        if self.value is not None and not (last is not None and last.op in ("relative", "setref")):
             for c in controlling:
                 if c.text is not None and c.value is not None and \
                         any(f"{w} {_plain_compare(c.value.raw).lower()}" in _plain_compare(c.text.text).lower() for w in SIGN_WORDS):
@@ -1843,9 +1855,17 @@ class ResolvedFact:
         elif changes:
             raise ResolvedFactError("a change controls a fact only as a step of its chain")
 
+    def _last_applied(self) -> Optional["ChainStep"]:
+        """The last step that is not voided (a revocation, an expiry or a void patch states no value)."""
+        removed = voided_steps(self.chain, {e.ref: e for e in self.evidence})
+        kept = [st for i, st in enumerate(self.chain) if i not in removed]
+        return kept[-1] if kept else None
+
     def _revokes(self, x_ref: str, e: "EvidenceItem") -> bool:
         """Whether step ``x_ref`` voids ``e`` (a revocation of e's instrument, or a void patch of e)."""
-        return any(st.change == x_ref and ((st.op == "revoke" and e.ref.split("#", 1)[0] == st.target) or
+        patched = {p.target for p in self.chain if p.change == e.ref and p.op == "patch"}   # what e itself patches
+        return any(st.change == x_ref and ((st.op == "revoke" and (e.ref.split("#", 1)[0] == st.target or
+                                                                   any(t.split("#", 1)[0] == st.target for t in patched))) or
                                            (st.op == "patch" and st.target == e.ref)) for st in self.chain)
 
     def _check_prevails(self, by_ref: Dict[str, "EvidenceItem"]) -> None:

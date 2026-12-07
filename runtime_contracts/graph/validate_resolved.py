@@ -123,6 +123,13 @@ class FactVerdict:
     reasons: Tuple[str, ...] = ()            # reason classes, then the decision's own reasons
     decision: Optional[Any] = None
 
+    def __post_init__(self) -> None:
+        # fail closed by construction: a presentable verdict carries a validated value, its decision, and no reason class
+        if self.presentable is not True or self.value is None or self.decision is None or \
+                set(self.reasons) & set(REASON_CLASSES) or self.fact_ref.startswith("unreadable:"):
+            object.__setattr__(self, "presentable", False)
+            object.__setattr__(self, "value", None)
+
 
 @dataclass(frozen=True)
 class Presentation:
@@ -351,7 +358,8 @@ def _verdict(ref, fws, dws, snapshot_id, as_of, reader, doc_analysis, context_do
     if not confirmations_hold(f, confirmation_verifier):
         return withheld("confirmation_mismatch")
     classes = ["conflict"] if f.status.value == "conflicted" else []
-    ok = d.presentable_current and not classes
+    ok = d.presentable_current and not classes and f.status.value in ("in_force", "deleted") and f.analysis.complete and \
+        f.value is not None and d.status == f.status.value and not f.uncertainty
     return FactVerdict(ref, ok, f.value if ok else None, tuple(classes) + tuple(d.reasons), d)
 
 
