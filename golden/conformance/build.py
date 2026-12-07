@@ -40,6 +40,23 @@ PRESENTABLE = ("in_force_later_effective", "in_force_by_precedence", "deleted")
 #: each item's text really is at its offsets in its document.
 _PLACED: Dict[str, Dict[str, int]] = {}
 _DOC_LEN = 200_000
+#: Every stored document opens with its heading (title, parties, signing date), as Context Runtime's extractor reads it; the
+#: controlling texts start after it.
+HEADINGS = {
+    gf.SHA_MSA: "MASTER SERVICES AGREEMENT between Alpha Services Ltd and Beta Holdings plc, made on 2022-01-15.",
+    gf.SHA_VAR: "VARIATION AGREEMENT No. 2 between Alpha Services Ltd and Beta Holdings plc, dated 2023-01-02; the changes below "
+                "apply from the date of signature.",
+    gf.SHA_LETTER: "ORDER OF PRECEDENCE LETTER between Alpha Services Ltd and Beta Holdings plc, dated 2023-01-20.",
+    gf.SHA_REG: "CONTRACT REGISTER of Alpha Services Ltd, as at 2023-06-30.",
+}
+TEXT_BASE = 400
+#: The words of a value-less item's controlling text, by kind (what Context Runtime's extractor reads; no document hash).
+KIND_WORDS = {"precedence_clause": "The later-signed instrument prevails.",
+              "recital": "WHEREAS this agreement is supplemental to the Master Services Agreement dated 15 January 2022.",
+              "heading": "MASTER SERVICES AGREEMENT between Alpha Services Ltd and Beta Holdings plc",
+              "register_listing": "Variation (Second), listed in the register",
+              "condition": "upon the Customer's Consent Notice",
+              "passage": "The escrow arrangements are described in the schedule."}
 
 
 def reset_documents() -> None:
@@ -50,7 +67,7 @@ def reset_documents() -> None:
 def _offset(sha: str, text: str) -> int:
     placed = _PLACED.setdefault(sha, {})
     if text not in placed:
-        placed[text] = 100 + sum(len(t) + 2 for t in placed)
+        placed[text] = TEXT_BASE + sum(len(t) + 2 for t in placed)
     return placed[text]
 
 
@@ -67,7 +84,9 @@ def bind(f: ResolvedFact) -> ResolvedFact:
             out.append(e)
             continue
         loc = "lines-" + gf.letters(e.span.locator)
-        text = f"[{e.span.locator}] " + (e.value.raw if e.value is not None else e.ref)
+        # no document hash in a controlling text (a value-less item states its kind), so the stored documents can carry real hashes
+        text = f"[{e.span.locator}] " + (e.value.raw if e.value is not None else
+                                          KIND_WORDS.get(e.kind.value, e.kind.value.replace("_", " ")))
         if f.status.value == "deleted" and e.role.value == "controlling":
             text += " is deleted"
         start = _offset(e.source_version, text)
@@ -84,9 +103,64 @@ def documents() -> Dict[str, str]:
     out = {}
     for sha, placed in sorted(_PLACED.items()):
         buf = [" "] * max(start + len(t) for t, start in placed.items())
+        head = HEADINGS.get(sha, "")
+        buf[0:len(head)] = list(head)
         for t, start in placed.items():
             buf[start:start + len(t)] = list(t)
         out[sha] = "".join(buf)
+    return out
+
+
+def real_hashes() -> Dict[str, Tuple[str, str, str]]:
+    """For every synthetic document: ``fake sha -> (real sha256 of its stored text, its rcv1 content hash, the text)``."""
+    from runtime_contracts.canonical import content_hash
+    import hashlib
+    out = {}
+    for sha, text in documents().items():
+        out[sha] = (hashlib.sha256(text.encode("utf-8")).hexdigest(), content_hash({"text": text}), text)
+    return out
+
+
+def rehash(obj: Any, table: Dict[str, Tuple[str, str, str]]) -> Any:
+    """``obj`` (any JSON) with every synthetic document hash replaced by the real hash of its stored text (and ``rcv1:`` content
+    hashes by the real content hash)."""
+    import json as _json
+    text = _json.dumps(obj, sort_keys=True)
+    for fake, (real, chash, _t) in table.items():
+        text = text.replace("rcv1:" + fake, chash).replace(fake, real)
+    return _json.loads(text)
+
+
+def reissue(resp: Dict[str, Any]) -> Dict[str, Any]:
+    """After :func:`rehash`: every confirmation re-bound and every decision re-derived from its (parsable) fact, as the producer
+    issues them for the documents' real hashes."""
+    from runtime_contracts.graph.analysis import binding_of
+    from runtime_contracts.graph.resolved import item_content
+    out = copy.deepcopy(resp)
+    if isinstance(out["context"].get("analysis"), list):
+        out["context"]["analysis"].sort(key=lambda a: (a.get("source_id", ""), a.get("source_version", "")))
+    for i, fw in enumerate(out["context"]["facts"]):
+        if not isinstance(fw, dict):
+            continue
+        for e in fw.get("evidence", []):
+            c = e.get("confirmation") if isinstance(e, dict) else None
+            if isinstance(c, dict):
+                c["binding"] = binding_of(slot=fw["slot"], item=item_content(e), relation=c.get("relation"),
+                                          verifier_version=c["verifier_version"], documents=c["documents"])
+                for st in fw.get("chain", []):
+                    if st.get("change") == e["ref"] and "confirmation" in st:
+                        st["confirmation"] = copy.deepcopy(c)
+                c["approval_ref"] = approval_ref_of(c["binding"])
+                for st in fw.get("chain", []):
+                    if st.get("change") == e["ref"] and "confirmation" in st:
+                        st["confirmation"] = copy.deepcopy(c)
+        try:
+            f = ResolvedFact.from_dict(fw)
+            out["context"]["facts"][i] = f.to_dict()        # canonical order again (the new hashes sort differently)
+            j = decision_index(out, f.slot.ref)
+            out["decisions"][j] = decide(f, inputs_of(f)).to_dict()
+        except Exception:  # noqa: BLE001 - a fact the contract refuses keeps its decision as it was
+            continue
     return out
 
 
@@ -107,6 +181,11 @@ def base_facts() -> Dict[str, ResolvedFact]:
     return {name: analysed(f) for name, f in gf.facts().items()}
 
 
+def approval_ref_of(binding: str) -> str:
+    """A digit-free approval reference of its own for each binding (agentic-os format: ``fact-approval-`` + letters g-v)."""
+    return "fact-approval-" + "".join("ghijklmnopqrstuv"[int(c, 16)] for c in binding[:20])
+
+
 def confirmed(f: ResolvedFact, ref: str, *, documents: Optional[Sequence[str]] = None, verifier: str = VERIFIER,
               at: str = CONFIRMED_AT, binding: Optional[str] = None, person: str = "Reviewer A",
               extra_docs: Iterable[DocumentAnalysis] = ()) -> ResolvedFact:
@@ -118,7 +197,7 @@ def confirmed(f: ResolvedFact, ref: str, *, documents: Optional[Sequence[str]] =
     rel = step_content(step) if step is not None else None
     b = binding or binding_of_item(f.slot, {**e.to_dict(), "extractor": MODEL.to_dict()}, relation=rel,
                                    verifier_version=verifier, documents=docs)
-    c = HumanConfirmation(person, at, b, verifier, docs, "approvals:record-alpha", "approvals:signature-alpha", rel)
+    c = HumanConfirmation(person, at, b, verifier, docs, approval_ref_of(b), "approvals:signature-alpha", rel)
     ev = tuple(dataclasses.replace(x, extractor=MODEL, verification=VerificationState.VERIFIED_HUMAN, confirmation=c)
                if x.ref == ref else x for x in f.evidence)
     chain = tuple(dataclasses.replace(s, verification=VerificationState.VERIFIED_HUMAN, confirmation=c)

@@ -1072,6 +1072,14 @@ def _(r):
 
 
 # ---------------------------------------------------------------------------------------------- the pack
+def _documents_of(payload: Any) -> Dict[str, str]:
+    docs = b.documents()
+    shas = {e["source_version"] for f in payload["context"]["facts"] if isinstance(f, dict)
+            for e in f.get("evidence", []) if isinstance(e, dict)}
+    shas |= {x["source_version"] for x in payload["context"].get("analysis", []) if isinstance(x, dict)}
+    return {h: docs[h] for h in sorted(shas) if h in docs}
+
+
 def reference_verdict(payload: Any, options: Dict[str, Any]) -> Dict[str, Any]:
     """What the shared validator (``present()``) decides for the case at the contract head the pack was built on:
     ``{withheld_all, facts: {fact_ref: {presentable, reasons, resolution_version}}}``. A consumer that renders server verdicts
@@ -1119,8 +1127,25 @@ def pack() -> Dict[str, Any]:
     b.reset_documents()
     bases = {"base": b.base_response(), **{k: v for k, v in semantic._bases().items() if k != "base"}}
     out = []
-    for c in build_cases():
+    built = build_cases()
+    table = b.real_hashes()            # every text is placed once all cases are built
+    for c in built:
         name = c.get("base_name", "base")
+        if c.get("requires") == "source":
+            # a source-only case is checked against the stored documents, so it carries their real hashes: its base and answer
+            # are re-hashed and re-issued as the producer would issue them, and its documents are keyed by those hashes
+            real_base = f"{name}@sources"
+            if real_base not in bases:
+                bases[real_base] = b.reissue(b.rehash(bases[name], table))
+            payload = b.reissue(b.rehash(c["payload"], table))
+            rec = {"id": c["id"], "category": c["category"], "description": c["description"], "base": real_base,
+                   "patch": diff(bases[real_base], payload), "expected": b.rehash(c["expected"], table),
+                   "options": c["options"], "requires": "source",
+                   "documents": {real: text for fake, (real, _ch, text) in table.items()
+                                 if real in json.dumps(payload)},
+                   "verdict": reference_verdict(payload, c["options"])}
+            out.append(rec)
+            continue
         rec = {"id": c["id"], "category": c["category"], "description": c["description"], "base": name,
                "patch": diff(bases[name], c["payload"]), "expected": c["expected"], "options": c["options"]}
         if "requires" in c:
@@ -1136,8 +1161,8 @@ def pack() -> Dict[str, Any]:
                            "wire, show nothing current for any other fact, and never attach an entry listed in 'unbound' "
                            "to its fact. All data is synthetic."),
             "categories": list(CATEGORIES), "bases": bases, "cases": out,
-            # the stored text of every document (content hash -> text), for a source verifier (requires: source cases)
-            "documents": b.documents()}
+            # the stored text of every synthetic document under its real hash (sha256 of the text), for a source verifier
+            "documents": {real: text for _fake, (real, _ch, text) in table.items()}}
 
 
 def dump(doc: Any) -> str:

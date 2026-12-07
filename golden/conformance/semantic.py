@@ -148,7 +148,7 @@ def _rebind_text(e: Dict[str, Any]) -> None:
     from runtime_contracts.graph.models import quote_hash
     if "text" not in e:
         return
-    text = f"[{e['span']['locator']}] " + (e["value"]["raw"] if "value" in e else e["ref"])
+    text = f"[{e['span']['locator']}] " + (e["value"]["raw"] if "value" in e else e["kind"].replace("_", " "))
     start = e["text"]["start"]
     e["text"] = {"start": start, "end": start + len(text), "text": text}
     e["span"]["quote_hash"] = quote_hash(text)
