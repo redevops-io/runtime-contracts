@@ -50,7 +50,7 @@ ESCROW = b.ref_of("not_stated")
 CATEGORIES = ("positive", "analysis_missing_or_malformed", "contradictory_status", "duplicate_slot",
               "confirmation_wrong_fact", "confirmation_stale", "incomplete_processing", "conflicting_values",
               "unsupported_version", "malformed_record", "history_not_current", "citation_binding",
-              "context_consistency", "resolution_version_canonical", "second_review")
+              "context_consistency", "resolution_version_canonical", "second_review", "escaped_mutation")
 
 
 # ---------------------------------------------------------------------------------------------- expectations
@@ -1005,16 +1005,41 @@ def _(r):
 
 
 # ---------------------------------------------------------------------------------------------- the pack
+def escaped_cases() -> List[Case]:
+    """Every mutant that ever escaped the validator (semantic.escaped()), as a permanent case: the lie is never presented.
+    ``requires`` says what can catch it: ``wire`` (the shared validator must) or ``source`` (only a verifier that reads the
+    document text can: Context Runtime's source verifier; response-only consumers skip it)."""
+    from . import semantic
+    bases = semantic._bases()
+    mutants = semantic.by_id()
+    out = []
+    for mid, info in semantic.escaped().items():
+        m = mutants[mid]
+        payload = m.build()
+        exp = base_expected(bases[m.base])
+        withheld(exp, m.target)
+        out.append({"id": f"escaped.{mid}", "category": "escaped_mutation",
+                    "description": f"{m.category} lie ({m.invariant}) at {m.level}, first escaped at {info['first_seen']}",
+                    "payload": payload, "expected": exp, "options": dict(oracle.DEFAULT_OPTIONS), "requires": info["needs"],
+                    "base_name": m.base})
+    return out
+
+
 def build_cases() -> List[Case]:
-    return [make() for make in CASES]
+    return [make() for make in CASES] + escaped_cases()
 
 
 def pack() -> Dict[str, Any]:
-    base = b.base_response()
+    from . import semantic
+    bases = {"base": b.base_response(), **{k: v for k, v in semantic._bases().items() if k != "base"}}
     out = []
     for c in build_cases():
-        out.append({"id": c["id"], "category": c["category"], "description": c["description"], "base": "base",
-                    "patch": diff(base, c["payload"]), "expected": c["expected"], "options": c["options"]})
+        name = c.get("base_name", "base")
+        rec = {"id": c["id"], "category": c["category"], "description": c["description"], "base": name,
+               "patch": diff(bases[name], c["payload"]), "expected": c["expected"], "options": c["options"]}
+        if "requires" in c:
+            rec["requires"] = c["requires"]
+        out.append(rec)
     ids = [c["id"] for c in out]
     assert len(set(ids)) == len(ids), "case ids are unique"
     return {"schema": PACK_SCHEMA, "contract": "aos.resolution-contract/1",
@@ -1023,7 +1048,7 @@ def pack() -> Dict[str, Any]:
                            "figure as current for exactly the facts marked presentable_current, with exactly that value "
                            "wire, show nothing current for any other fact, and never attach an entry listed in 'unbound' "
                            "to its fact. All data is synthetic."),
-            "categories": list(CATEGORIES), "bases": {"base": base}, "cases": out}
+            "categories": list(CATEGORIES), "bases": bases, "cases": out}
 
 
 def dump(doc: Any) -> str:

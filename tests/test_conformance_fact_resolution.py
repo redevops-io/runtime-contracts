@@ -20,6 +20,7 @@ from runtime_contracts.graph.analysis import AnalysisReason
 PACK = runner.load(runner.FIXTURES)
 GENERATED = runner.load(runner.GENERATED)
 CASES = list(runner.cases(PACK))
+SOURCE_CASES = [c for c in runner.cases(PACK, include_source=True) if c.requires == "source"]
 GEN_CASES = list(runner.cases(GENERATED))
 
 
@@ -56,8 +57,8 @@ def test_every_category_is_covered_and_every_reason_withholds():
 
 
 def test_patches_round_trip():
-    base = PACK["bases"]["base"]
     for c in fx.build_cases():
+        base = PACK["bases"][c.get("base_name", "base")]
         got = apply(base, diff(base, c["payload"]))
         assert json.dumps(got, sort_keys=True) == json.dumps(c["payload"], sort_keys=True), c["id"]
 

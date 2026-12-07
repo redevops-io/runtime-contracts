@@ -39,19 +39,25 @@ class Case:
     response: Any
     expected: Dict[str, Any]
     options: Dict[str, Any] = field(default_factory=dict)
+    requires: str = "wire"      # "source": only a verifier that reads the document text can catch it
 
 
 def load(path: pathlib.Path = FIXTURES) -> Dict[str, Any]:
     return json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
 
 
-def cases(pack: Optional[Dict[str, Any]] = None, *, categories: Optional[Sequence[str]] = None) -> Iterator[Case]:
+def cases(pack: Optional[Dict[str, Any]] = None, *, categories: Optional[Sequence[str]] = None,
+          include_source: bool = False) -> Iterator[Case]:
+    """The cases of a pack. Cases that ``require`` the document text are left out unless ``include_source`` (a producer
+    with a source verifier runs them; a consumer that sees only the response cannot)."""
     pack = pack if pack is not None else load()
     for c in pack["cases"]:
         if categories and c["category"] not in categories:
             continue
+        if c.get("requires", "wire") == "source" and not include_source:
+            continue
         yield Case(c["id"], c["category"], c["description"], apply(pack["bases"][c["base"]], c["patch"]), c["expected"],
-                   c.get("options", {}))
+                   c.get("options", {}), c.get("requires", "wire"))
 
 
 def _same_value(shown: Any, want: Optional[Dict[str, Any]]) -> bool:
@@ -111,13 +117,13 @@ class Report:
 
 
 def run(show: Callable[[Any, Dict[str, Any]], Dict[str, Any]], *, packs: Sequence[pathlib.Path] = (FIXTURES, GENERATED),
-        check_reasons: bool = False, categories: Optional[Sequence[str]] = None) -> Report:
+        check_reasons: bool = False, categories: Optional[Sequence[str]] = None, include_source: bool = False) -> Report:
     """Render every case with ``show`` and compare. A consumer that raises on a case fails that case."""
     report = Report()
     for path in packs:
         if not pathlib.Path(path).exists():
             continue
-        for c in cases(load(path), categories=categories):
+        for c in cases(load(path), categories=categories, include_source=include_source):
             try:
                 view = show(c.response, c.options)
             except Exception as exc:  # noqa: BLE001 - a crash is a failure of that case

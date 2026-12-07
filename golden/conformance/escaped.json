@@ -1,0 +1,241 @@
+{
+ "escaped": {
+  "amount.duration_48.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "amount.duration_48.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "amount.money_plus_one_cent.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "amount.money_plus_one_cent.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "amount.money_x10.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "amount.money_x10.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "confirmation.altered_span.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "confirmation.altered_value.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "currency.usd_to_eur.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "currency.usd_to_eur.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "currency.usd_to_jpy.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "currency.usd_to_jpy.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "date.duration_as_date.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "date.duration_as_date.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "deletion.value_as_none.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "deletion.value_as_none.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "derived.wrong_input.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "display.raw_48_amount_36.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "display.raw_48_amount_36.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "display.raw_deleted_on_value.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "display.raw_deleted_on_value.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "display.raw_superseded_text.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "display.raw_superseded_text.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "duration.days_for_months.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "duration.days_for_months.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "exception.raw_except.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "exception.raw_except.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "formatting.european_thousands.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "formatting.european_thousands.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "formatting.extra_digit.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "formatting.extra_digit.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "formatting.letter_o_for_zero.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "formatting.letter_o_for_zero.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "formatting.misplaced_separator.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "formatting.misplaced_separator.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "negation.raw_not.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "negation.raw_not.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "percentage.fee_as_percent.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "percentage.fee_as_percent.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "precision.decimal_shift.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "precision.decimal_shift.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "precision.fraction.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "precision.fraction.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "unicode.arabic_indic_digits.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "unicode.arabic_indic_digits.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "unicode.cyrillic_currency.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "unicode.cyrillic_currency.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "unicode.fullwidth_digits.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "unicode.fullwidth_digits.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "unicode.rtl_override.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "unicode.rtl_override.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "unicode.zero_width_space.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "unicode.zero_width_space.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "unit.month_to_business_day.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "unit.month_to_business_day.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "unit.month_to_year.L3": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "unit.month_to_year.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "source"
+  },
+  "wrapper.chain_step_rule_over_proposed_effect.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  },
+  "wrapper.chain_step_rule_over_proposed_superseded.L4": {
+   "first_seen": "ea86fd7a",
+   "needs": "wire"
+  }
+ },
+ "schema": "aos.conformance.escaped/v1"
+}
