@@ -345,6 +345,37 @@ condition, conflict, membership and scope rules apply to the fact exactly as for
 to a wire object, refuses one that does not round-trip unchanged (a tampered flag, an edited record), and, given
 `verifier_version`, refuses an analysis or a confirmation made under another verifier. Every consumer, the UI included, calls it.
 
+### The fact decision (`aos.fact-decision/v1`) and the response (`aos.resolution-response/v1`)
+
+One validated effective-state decision per fact (`runtime_contracts.graph.decision`). A consumer presents a figure as current
+only through it, and never promotes evidence to current status on its own.
+
+* `contract_version`: the resolution contract (`"aos.resolution-contract/1"`, the only supported value). Another or a missing
+  version fails closed (`UnsupportedContractVersion`); there is no fallback.
+* `fact_ref`, `as_of`, `snapshot_id`, `inputs` (`ResolutionInputs`: every family document hash, the extractor, linker and
+  verifier versions, the confirmation bindings applied) and `resolution_version`: sha256 hex of the canonical JSON of
+  `{"contract_version", "fact_ref", "as_of", "snapshot_id", "inputs"}`.
+* `status`, `analysis_complete`, `presentable_current` (derived: a value status, a complete analysis, a supported contract; a
+  wire that disagrees is refused), `value` (only when presentable), `reasons` (the analysis reasons, the uncertainty, and
+  `no_analysis` for a fact without one).
+* `citations`, `candidates` (labelled `candidate`), `history` (labelled `not_currently_applicable`) and `confirmations`: entries
+  that each carry the decision's `fact_ref` and `resolution_version`. An entry that does not is unbound
+  (`validate_resolved.entry_is_bound`) and never promotes its fact.
+
+`check_decision(decision, fact)` checks a decision against its fact (ref, date, snapshot, status, value, completeness,
+citations, confirmation set, verifier, documents). A producer returns `{"schema": "aos.resolution-response/v1",
+"contract_version", "context": <v2 context>, "decisions": [...]}`; a consumer calls `validate_resolved.present(wire)`, which
+applies the granularity rule:
+
+| failure | withholds |
+|---|---|
+| wrong or missing schema, unsupported or missing contract version, malformed top level, unparsable context analysis | the whole response |
+| a malformed fact, decision, analysis, evidence or confirmation; no decision; a decision that contradicts its fact; a fact complete over a document the context lists as partial | that fact |
+| two facts or two decisions for one slot | that slot |
+
+Reason classes: `malformed`, `unsupported_version`, `contradictory_status`, `duplicate_slot`, `stale_confirmation`,
+`confirmation_mismatch`, `conflict` (a conflicted fact). A `v1` answer, or one without decisions, is withheld.
+
 ## What is not claimed
 
 These contracts state structure and rendering obligations. They do not claim that any extractor finds every change,

@@ -202,6 +202,49 @@
       ],
       "type": "object"
     },
+    "DecisionEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "fact_ref": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "citation",
+            "candidate",
+            "history",
+            "confirmation"
+          ]
+        },
+        "label": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "ref": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "resolution_version": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/TypedValue"
+        }
+      },
+      "required": [
+        "fact_ref",
+        "resolution_version",
+        "kind",
+        "ref",
+        "label"
+      ],
+      "type": "object"
+    },
     "DocumentAnalysis": {
       "additionalProperties": false,
       "properties": {
@@ -498,6 +541,111 @@
         "verifier_version",
         "analysed_at",
         "complete"
+      ],
+      "type": "object"
+    },
+    "FactDecision": {
+      "additionalProperties": false,
+      "properties": {
+        "analysis_complete": {
+          "type": "boolean"
+        },
+        "as_of": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "candidates": {
+          "items": {
+            "$ref": "#/$defs/DecisionEntry"
+          },
+          "type": "array"
+        },
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/DecisionEntry"
+          },
+          "type": "array"
+        },
+        "confirmations": {
+          "items": {
+            "$ref": "#/$defs/DecisionEntry"
+          },
+          "type": "array"
+        },
+        "contract_version": {
+          "enum": [
+            "aos.resolution-contract/1"
+          ]
+        },
+        "fact_ref": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "history": {
+          "items": {
+            "$ref": "#/$defs/DecisionEntry"
+          },
+          "type": "array"
+        },
+        "inputs": {
+          "$ref": "#/$defs/ResolutionInputs"
+        },
+        "presentable_current": {
+          "type": "boolean"
+        },
+        "reasons": {
+          "items": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "resolution_version": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "schema": {
+          "const": "aos.fact-decision/v1"
+        },
+        "snapshot_id": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "in_force",
+            "superseded",
+            "conditional",
+            "conflicted",
+            "unresolved",
+            "deleted",
+            "incomplete",
+            "not_stated"
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/TypedValue"
+        }
+      },
+      "required": [
+        "schema",
+        "contract_version",
+        "fact_ref",
+        "as_of",
+        "snapshot_id",
+        "resolution_version",
+        "inputs",
+        "status",
+        "analysis_complete",
+        "presentable_current",
+        "reasons",
+        "citations",
+        "candidates",
+        "history",
+        "confirmations"
       ],
       "type": "object"
     },
@@ -939,6 +1087,79 @@
       },
       "required": [
         "kind"
+      ],
+      "type": "object"
+    },
+    "ResolutionInputs": {
+      "additionalProperties": false,
+      "properties": {
+        "confirmations": {
+          "items": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "documents": {
+          "items": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "extractor_version": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "linker_version": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "verifier_version": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "documents",
+        "extractor_version",
+        "linker_version",
+        "verifier_version",
+        "confirmations"
+      ],
+      "type": "object"
+    },
+    "ResolutionResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "context": {
+          "$ref": "#/$defs/ResolvedContext"
+        },
+        "contract_version": {
+          "enum": [
+            "aos.resolution-contract/1"
+          ]
+        },
+        "decisions": {
+          "items": {
+            "$ref": "#/$defs/FactDecision"
+          },
+          "type": "array"
+        },
+        "schema": {
+          "const": "aos.resolution-response/v1"
+        }
+      },
+      "required": [
+        "schema",
+        "contract_version",
+        "context",
+        "decisions"
       ],
       "type": "object"
     },

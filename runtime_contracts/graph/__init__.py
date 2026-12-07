@@ -37,7 +37,7 @@ from .vocabulary import (CORE_TYPES, LEGACY_ALIASES, VOCABULARY_SCHEMA, Directio
                          legacy_name, parse_vocabulary_document)
 # Contract facts (additive, v0.3.19): typed node values, the x-contracts domain, resolved facts and contexts.
 # Exported here as modules, so the names above stay exactly what they were.
-from . import analysis, resolved, typed_value, validate_resolved, x_contracts
+from . import analysis, decision, resolved, typed_value, validate_resolved, x_contracts
 from .typed_value import TypedValue
 
 __all__ = [
@@ -55,5 +55,5 @@ __all__ = [
     "NamedQuerySpec", "ParamSpec", "ParamType", "parameters_digest", "available_providers", "open_provider",
     "register_provider", "CORE_TYPES", "LEGACY_ALIASES", "VOCABULARY_SCHEMA", "Directionality",
     "RelationTypeDef", "Vocabulary", "legacy_name", "parse_vocabulary_document",
-    "analysis", "resolved", "typed_value", "validate_resolved", "x_contracts", "TypedValue",
+    "analysis", "decision", "resolved", "typed_value", "validate_resolved", "x_contracts", "TypedValue",
 ]

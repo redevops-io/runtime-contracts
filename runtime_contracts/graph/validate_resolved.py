@@ -15,12 +15,14 @@ approval record's signature, are checked by the agentic-os identity and approval
 """
 from __future__ import annotations
 
-from typing import Any, Iterable, Optional
+from dataclasses import dataclass, field
+from typing import Any, Dict, Iterable, Optional, Tuple
 
 from ..canonical import canonical_json
 from .analysis import HumanConfirmation
+from .errors import GraphContractError
 from .resolved import (CONTEXT_SCHEMA, CONTEXT_SCHEMA_V2, FACT_SCHEMA, FACT_SCHEMA_V2, ResolvedContext, ResolvedFact,
-                       ResolvedFactError)
+                       ResolvedFactError, SlotRef)
 
 
 class ResolvedValidationError(ResolvedFactError):
@@ -97,4 +99,143 @@ def require_analysis(obj: Any) -> None:
         raise ResolvedValidationError("require_analysis takes a ResolvedFact or a ResolvedContext")
 
 
-__all__ = ["ResolvedValidationError", "require_analysis", "validate_context", "validate_fact"]
+__all__ = ["FactVerdict", "Presentation", "REASON_CLASSES", "RESPONSE_SCHEMA", "ResolvedValidationError", "entry_is_bound",
+           "present", "require_analysis", "response", "validate_context", "validate_fact"]
+
+
+# ---------------------------------------------------------------------------------------------- the response envelope
+RESPONSE_SCHEMA = "aos.resolution-response/v1"
+#: Consumer-level reason classes of a withheld response or fact.
+REASON_CLASSES = ("malformed", "unsupported_version", "contradictory_status", "duplicate_slot", "stale_confirmation",
+                  "confirmation_mismatch", "conflict")
+
+
+@dataclass(frozen=True)
+class FactVerdict:
+    fact_ref: str
+    presentable: bool
+    value: Optional[Any] = None
+    reasons: Tuple[str, ...] = ()            # reason classes, then the decision's own reasons
+    decision: Optional[Any] = None
+
+
+@dataclass(frozen=True)
+class Presentation:
+    withheld_all: Optional[str]              # a reason class: the whole response is withheld
+    facts: Dict[str, FactVerdict] = field(default_factory=dict)
+    detail: str = ""
+
+    def value(self, fact_ref: str):
+        """The figure a consumer may show as current for ``fact_ref``, or None (withhold)."""
+        if self.withheld_all is not None:
+            return None
+        v = self.facts.get(fact_ref)
+        return v.value if v is not None and v.presentable else None
+
+
+def response(context, decisions) -> Dict[str, Any]:
+    """The envelope a producer returns: the v2 context and one decision per fact."""
+    from .decision import CONTRACT_VERSION
+    return {"schema": RESPONSE_SCHEMA, "contract_version": CONTRACT_VERSION, "context": context.to_dict(),
+            "decisions": [d.to_dict() for d in decisions]}
+
+
+def _fact_error_class(exc: Exception) -> str:
+    text = str(exc)
+    if "not current" in text or "void" in text or "after the analysis" in text or "another verifier" in text:
+        return "stale_confirmation"
+    if "bound to something else" in text or "does not carry" in text or "confirmation" in text:
+        return "confirmation_mismatch"
+    return "malformed"
+
+
+def present(wire: Any) -> Presentation:
+    """Decide, for every fact of a response, whether a consumer may present its figure as current (the granularity rule):
+
+    * an envelope failure (wrong or missing schema, unsupported or missing contract version, a malformed top level, an
+      unparsable context analysis) withholds the whole response;
+    * a fact-level failure (a malformed fact, decision, analysis, evidence or confirmation, a missing decision, a decision that
+      contradicts its fact, a fact complete over a document the context lists as partial) withholds that fact only;
+    * two facts or two decisions for one slot withhold that slot only;
+    * an entry with a missing or mismatched fact ref or resolution version is unbound and never promotes its fact.
+    """
+    from .analysis import DocumentAnalysis
+    from .decision import SUPPORTED_CONTRACT_VERSIONS, DecisionError, FactDecision, UnsupportedContractVersion, check_decision
+    if not isinstance(wire, dict) or wire.get("schema") != RESPONSE_SCHEMA:
+        return Presentation("malformed", detail="not a resolution response")
+    if wire.get("contract_version") not in SUPPORTED_CONTRACT_VERSIONS:
+        return Presentation("unsupported_version", detail=f"contract version {wire.get('contract_version')!r}")
+    ctx, decisions = wire.get("context"), wire.get("decisions")
+    if not isinstance(ctx, dict) or not isinstance(decisions, list) or ctx.get("schema") != CONTEXT_SCHEMA_V2 or \
+            not isinstance(ctx.get("facts"), list) or not isinstance(ctx.get("analysis"), list):
+        return Presentation("malformed", detail="the context is not a v2 context with its analysis")
+    try:
+        doc_analysis = {x.key: x for x in (DocumentAnalysis.from_dict(a) for a in ctx["analysis"])}
+    except Exception as exc:                                            # noqa: BLE001 - an unparsable analysis: envelope
+        return Presentation("malformed", detail=f"context analysis: {exc}"[:300])
+    facts: Dict[str, list] = {}
+    for fw in ctx["facts"]:
+        try:
+            ref = SlotRef.from_dict(fw["slot"]).ref
+        except Exception:                                              # noqa: BLE001 - no identity: it cannot be shown at all
+            continue
+        facts.setdefault(ref, []).append(fw)
+    by_ref: Dict[str, list] = {}
+    for dw in decisions:
+        ref = dw.get("fact_ref") if isinstance(dw, dict) else None
+        if isinstance(ref, str):
+            by_ref.setdefault(ref, []).append(dw)
+    out: Dict[str, FactVerdict] = {}
+    for ref, fws in facts.items():
+        dws = by_ref.get(ref, [])
+        if len(fws) != 1 or len(dws) > 1:
+            out[ref] = FactVerdict(ref, False, reasons=("duplicate_slot",))
+            continue
+        try:
+            f = ResolvedFact.from_dict(fws[0])
+            if canonical_json(f.to_dict()) != canonical_json(fws[0]):
+                raise ResolvedValidationError("the fact does not round-trip")
+            if f.analysis is None:
+                raise ResolvedValidationError("a fact without analysis")
+        except (GraphContractError, ValueError, TypeError, KeyError) as exc:
+            out[ref] = FactVerdict(ref, False, reasons=(_fact_error_class(exc),))
+            continue
+        if not dws:
+            out[ref] = FactVerdict(ref, False, reasons=("malformed",))
+            continue
+        try:
+            d = FactDecision.from_dict(dws[0])
+            check_decision(d, f)
+        except UnsupportedContractVersion:
+            out[ref] = FactVerdict(ref, False, reasons=("unsupported_version",))
+            continue
+        except DecisionError as exc:
+            cls = "confirmation_mismatch" if "confirmation" in str(exc) else (
+                "contradictory_status" if any(w in str(exc) for w in ("status", "value", "analysis_complete")) else "malformed")
+            out[ref] = FactVerdict(ref, False, reasons=(cls,))
+            continue
+        except (GraphContractError, ValueError, TypeError, KeyError):
+            out[ref] = FactVerdict(ref, False, reasons=("malformed",))
+            continue
+        classes = []
+        if f.analysis.complete and any(not doc_analysis.get((e.source_id, e.source_version), _Missing).complete
+                                       for e in f.evidence):
+            classes.append("contradictory_status")
+        if f.status.value == "conflicted":
+            classes.append("conflict")
+        ok = d.presentable_current and not classes
+        out[ref] = FactVerdict(ref, ok, d.value if ok else None, tuple(classes) + tuple(d.reasons), d)
+    return Presentation(None, out)
+
+
+class _MissingDoc:
+    complete = False
+
+
+_Missing = _MissingDoc()
+
+
+def entry_is_bound(entry_wire: Any, decision) -> bool:
+    """A citation, candidate or export entry is bound only when it names its decision's fact ref and resolution version."""
+    return isinstance(entry_wire, dict) and decision is not None and \
+        entry_wire.get("fact_ref") == decision.fact_ref and entry_wire.get("resolution_version") == decision.resolution_version

@@ -19,6 +19,7 @@ from .models import (MAX_DEPTH_HARD_CAP, MAX_NODES_HARD_CAP, MAX_SEEDS, MAX_TIME
                      CoverageStatus, Direction, ExtractorKind, ScopeKind, TruncationReason)
 from .pack import PACK_SCHEMA
 from .analysis import AnalysisReason
+from .decision import DECISION_SCHEMA, ENTRY_KINDS, SUPPORTED_CONTRACT_VERSIONS
 from .resolved import (CONTEXT_SCHEMA, CONTEXT_SCHEMA_V2, FACT_SCHEMA, FACT_SCHEMA_V2,  # noqa: I001
                        BasisKind, ConditionState, EvidenceKind, EvidenceRole, FactStatus,
                        Uncertainty, VerificationState)
@@ -214,6 +215,26 @@ def _fact_defs() -> Dict[str, Any]:
                               "analysed_at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
                               "complete": {"type": "boolean"}},
                              ["documents", "reasons", "verifier_version", "analysed_at", "complete"]),
+        "ResolutionInputs": _obj({"documents": arr(STR), "extractor_version": STR, "linker_version": STR,
+                                  "verifier_version": STR, "confirmations": arr(STR)},
+                                 ["documents", "extractor_version", "linker_version", "verifier_version", "confirmations"]),
+        "DecisionEntry": _obj({"fact_ref": STR, "resolution_version": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                               "kind": {"enum": list(ENTRY_KINDS)}, "ref": STR, "label": STR, "value": _ref("TypedValue")},
+                              ["fact_ref", "resolution_version", "kind", "ref", "label"]),
+        "FactDecision": _obj({
+            "schema": {"const": DECISION_SCHEMA}, "contract_version": {"enum": list(SUPPORTED_CONTRACT_VERSIONS)},
+            "fact_ref": STR, "as_of": DATE, "snapshot_id": STR,
+            "resolution_version": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "inputs": _ref("ResolutionInputs"),
+            "status": enum(FactStatus), "analysis_complete": {"type": "boolean"}, "presentable_current": {"type": "boolean"},
+            "value": _ref("TypedValue"), "reasons": arr(STR), "citations": arr(_ref("DecisionEntry")),
+            "candidates": arr(_ref("DecisionEntry")), "history": arr(_ref("DecisionEntry")),
+            "confirmations": arr(_ref("DecisionEntry"))},
+            ["schema", "contract_version", "fact_ref", "as_of", "snapshot_id", "resolution_version", "inputs", "status",
+             "analysis_complete", "presentable_current", "reasons", "citations", "candidates", "history", "confirmations"]),
+        "ResolutionResponse": _obj({"schema": {"const": "aos.resolution-response/v1"},
+                                    "contract_version": {"enum": list(SUPPORTED_CONTRACT_VERSIONS)},
+                                    "context": _ref("ResolvedContext"), "decisions": arr(_ref("FactDecision"))},
+                                   ["schema", "contract_version", "context", "decisions"]),
         "HumanConfirmation": _obj({
             "person": {"type": "string", "minLength": 1, "maxLength": 200},
             "at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
