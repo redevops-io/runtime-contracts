@@ -18,8 +18,11 @@ from typing import Any, Dict
 from .models import (MAX_DEPTH_HARD_CAP, MAX_NODES_HARD_CAP, MAX_SEEDS, MAX_TIMEOUT_MS_HARD_CAP, NOT_CLAIMED,
                      CoverageStatus, Direction, ExtractorKind, ScopeKind, TruncationReason)
 from .pack import PACK_SCHEMA
-from .resolved import (CONTEXT_SCHEMA, FACT_SCHEMA, BasisKind, ConditionState, EvidenceKind, EvidenceRole, FactStatus,
-                       Uncertainty, VerificationState)
+from .analysis import AnalysisReason
+from .decision import DECISION_SCHEMA, ENTRY_KINDS, ENTRY_LABELS, SUPPORTED_CONTRACT_VERSIONS
+from .resolved import (CONTEXT_SCHEMA, CONTEXT_SCHEMA_V2, FACT_SCHEMA, FACT_SCHEMA_V2,  # noqa: I001
+                       BasisKind, ConditionState, EvidenceKind, EvidenceRole, FactStatus,
+                       ROUNDING_EXACT, TRANSFORMATIONS, Uncertainty, VerificationState)
 from .typed_value import CANONICAL_DURATION_UNITS, RATE_PERIODS, ValueKind
 from .vocabulary import VOCABULARY_SCHEMA, Directionality
 from .x_contracts import CHANGE_OPS
@@ -166,26 +169,36 @@ def _fact_defs() -> Dict[str, Any]:
                                                                               "maxLength": 200},
             "content_hash": HASH, "span": span, "extractor": _ref("Extractor"),
             "verification": {"enum": [v.value for v in VerificationState if v is not VerificationState.REFUTED]},
-            "value": _ref("TypedValue"), "effective_from": DATE, "superseded_by": STR},
+            "value": _ref("TypedValue"), "effective_from": DATE, "superseded_by": STR,
+            "confirmation": _ref("HumanConfirmation"), "text": _ref("EvidenceText"), "signed": DATE,
+            "prevails": STR},
             ["ref", "role", "status", "kind", "scope", "source_id", "source_version", "content_hash", "span",
              "extractor", "verification"]),
+        "EvidenceText": _obj({"start": {"type": "integer", "minimum": 0, "maximum": 2147483648},
+                              "end": {"type": "integer", "minimum": 1, "maximum": 2147483648},
+                              "text": {"type": "string", "minLength": 1, "maxLength": 4000}}, ["start", "end", "text"]),
+        "Derivation": _obj({"transformation": {"enum": sorted(TRANSFORMATIONS)},
+                            "inputs": {"type": "array", "minItems": 1, "items": STR}, "result": _ref("TypedValue"),
+                            "rounding": {"const": ROUNDING_EXACT}}, ["transformation", "inputs", "result", "rounding"]),
         "ChainStep": _obj({
             "change": STR, "op": {"enum": list(CHANGE_OPS)},
             "verification": {"enum": [v.value for v in VerificationState if v is not VerificationState.REFUTED]},
             "spans": {"type": "array", "minItems": 1, "items": _ref("ScopeRef")},
-            "condition_state": enum(ConditionState), "effective_from": DATE, "precedence": STR},
+            "condition_state": enum(ConditionState), "effective_from": DATE, "precedence": STR,
+            "confirmation": _ref("HumanConfirmation"), "target": STR},
             ["change", "op", "verification", "spans", "condition_state"]),
         "ResolutionBasis": _obj({"kind": enum(BasisKind), "ref": STR,
                                  "detail": {"type": "string", "minLength": 1, "maxLength": 500}}, ["kind"]),
         "Alternative": _obj({"refs": {"type": "array", "minItems": 1, "items": STR}, "basis": enum(BasisKind),
                              "value": _ref("TypedValue"), "applies_from": DATE}, ["refs", "basis"]),
         "ResolvedFact": _obj({
-            "schema": {"const": FACT_SCHEMA}, "slot": _ref("SlotRef"), "as_of": DATE, "status": enum(FactStatus),
+            "schema": {"enum": [FACT_SCHEMA, FACT_SCHEMA_V2]}, "slot": _ref("SlotRef"), "as_of": DATE, "status": enum(FactStatus),
             "value": _ref("TypedValue"), "evidence": arr(_ref("EvidenceItem")),
             "completeness": _ref("Completeness"), "snapshot_id": HASH, "reader_scope": _ref("ReaderScope"),
             "chain": arr(_ref("ChainStep")), "basis": arr(_ref("ResolutionBasis")),
             "alternatives": arr(_ref("Alternative")), "uncertainty": arr(enum(Uncertainty)),
-            "gaps": arr({"type": "string", "minLength": 1, "maxLength": 500})},
+            "gaps": arr({"type": "string", "minLength": 1, "maxLength": 500}), "analysis": _ref("FactAnalysis"),
+            "derivation": _ref("Derivation")},
             ["schema", "slot", "as_of", "status", "evidence", "completeness", "snapshot_id", "reader_scope", "chain",
              "basis", "alternatives", "uncertainty", "gaps"]),
         "Passage": _obj({"id": STR, "scope": _ref("ScopeRef"), "source_id": STR,
@@ -194,12 +207,79 @@ def _fact_defs() -> Dict[str, Any]:
         "LineAnnotation": _obj({"line_id": STR, "passage_id": STR, "slot": STR, "ref": STR,
                                 "status": enum(FactStatus)}, ["line_id", "passage_id", "slot", "ref", "status"]),
         "ResolvedContext": _obj({
-            "schema": {"const": CONTEXT_SCHEMA}, "snapshot_id": HASH, "as_of": DATE,
+            "schema": {"enum": [CONTEXT_SCHEMA, CONTEXT_SCHEMA_V2]}, "snapshot_id": HASH, "as_of": DATE,
             "reader_scope": _ref("ReaderScope"), "passages": arr(_ref("Passage")),
             "line_annotations": arr(_ref("LineAnnotation")), "facts": arr(_ref("ResolvedFact")),
-            "gaps": arr({"type": "string", "minLength": 1, "maxLength": 500})},
+            "gaps": arr({"type": "string", "minLength": 1, "maxLength": 500}), "analysis": arr(_ref("DocumentAnalysis"))},
             ["schema", "snapshot_id", "as_of", "reader_scope", "passages", "line_annotations", "facts", "gaps"]),
+        "DocumentAnalysis": _obj({
+            "source_id": STR, "source_version": {"type": "string", "minLength": 1, "maxLength": 200}, "path": STR,
+            "reasons": arr(enum(AnalysisReason)), "complete": {"type": "boolean"},
+            "unresolved_candidates": {"type": "integer", "minimum": 0}, "pending_confirmations": {"type": "integer", "minimum": 0},
+            "detail": {"type": "string", "maxLength": 500}},
+            ["source_id", "source_version", "reasons", "complete"]),
+        "FactAnalysis": _obj({"documents": arr(_ref("DocumentAnalysis")), "reasons": arr(enum(AnalysisReason)),
+                              "verifier_version": {"type": "string", "minLength": 1, "maxLength": 100},
+                              "analysed_at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
+                              "complete": {"type": "boolean"}},
+                             ["documents", "reasons", "verifier_version", "analysed_at", "complete"]),
+        "ResolutionInputs": _obj({"documents": arr(STR), "extractor_version": STR, "linker_version": STR,
+                                  "verifier_version": STR, "confirmations": arr(STR)},
+                                 ["documents", "extractor_version", "linker_version", "verifier_version", "confirmations"]),
+        "DecisionEntry": _obj({"fact_ref": STR, "resolution_version": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                               "kind": {"enum": list(ENTRY_KINDS)}, "ref": STR, "label": {"enum": sorted(ENTRY_LABELS)},
+                               "value": _ref("TypedValue")},
+                              ["fact_ref", "resolution_version", "kind", "ref", "label"]),
+        "FactDecision": _obj({
+            "schema": {"const": DECISION_SCHEMA}, "contract_version": {"enum": list(SUPPORTED_CONTRACT_VERSIONS)},
+            "fact_ref": STR, "as_of": DATE, "snapshot_id": HASH,
+            "resolution_version": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "inputs": _ref("ResolutionInputs"),
+            "status": enum(FactStatus), "analysis_complete": {"type": "boolean"}, "presentable_current": {"type": "boolean"},
+            "value": _ref("TypedValue"), "reasons": arr(STR), "citations": arr(_ref("DecisionEntry")),
+            "candidates": arr(_ref("DecisionEntry")), "history": arr(_ref("DecisionEntry")),
+            "confirmations": arr(_ref("DecisionEntry"))},
+            ["schema", "contract_version", "fact_ref", "as_of", "snapshot_id", "resolution_version", "inputs", "status",
+             "analysis_complete", "presentable_current", "reasons", "citations", "candidates", "history", "confirmations"]),
+        "ResolutionResponse": _obj({"schema": {"const": "aos.resolution-response/v1"},
+                                    "contract_version": {"enum": list(SUPPORTED_CONTRACT_VERSIONS)},
+                                    "context": _ref("ResolvedContextV2"), "decisions": arr(_ref("FactDecision"))},
+                                   ["schema", "contract_version", "context", "decisions"]),
+        "HumanConfirmation": _obj({
+            "person": {"type": "string", "minLength": 1, "maxLength": 200},
+            "at": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
+            "binding": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+            "verifier_version": {"type": "string", "minLength": 1, "maxLength": 100},
+            "documents": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "maxLength": 200}},
+            "approval_ref": {"type": "string", "minLength": 1, "maxLength": 500},
+            "signature_ref": {"type": "string", "minLength": 1, "maxLength": 500}, "relation": {"type": "object"}},
+            ["person", "at", "binding", "verifier_version", "documents", "approval_ref", "signature_ref"]),
     })
+    # what JSON Schema can express of the analysis and decision rules (the rest is enforced by the Python validator only)
+    t = lambda name: {"const": True} if name else {"const": False}  # noqa: E731
+    defs["DocumentAnalysis"]["allOf"] = [
+        {"if": {"properties": {"complete": t(1)}}, "then": {"properties": {"reasons": {"maxItems": 0}}}},
+        {"if": {"properties": {"complete": t(0)}}, "then": {"properties": {"reasons": {"minItems": 1}}}},
+        {"if": {"required": ["unresolved_candidates"], "properties": {"unresolved_candidates": {"minimum": 1}}},
+         "then": {"properties": {"reasons": {"contains": {"const": "unread_candidates"}}}}},
+        {"if": {"required": ["pending_confirmations"], "properties": {"pending_confirmations": {"minimum": 1}}},
+         "then": {"properties": {"reasons": {"contains": {"const": "unconfirmed"}}}}}]
+    defs["FactAnalysis"]["allOf"] = [
+        {"if": {"properties": {"complete": t(1)}},
+         "then": {"properties": {"reasons": {"maxItems": 0}, "documents": {"minItems": 1}}}}]
+    defs["FactDecision"]["allOf"] = [
+        {"if": {"properties": {"presentable_current": t(0)}}, "then": {"not": {"required": ["value"]}}},
+        {"if": {"properties": {"presentable_current": t(1)}},
+         "then": {"required": ["value"], "properties": {"analysis_complete": t(1), "status": {"enum": ["in_force", "deleted"]}}}}]
+    defs["FactDecision"]["properties"]["reasons"] = {"type": "array", "uniqueItems": True, "items": {
+        "enum": sorted({r.value for r in AnalysisReason} | {u.value for u in Uncertainty} | {"unsupported_version"})}}
+    defs["ResolvedFactV2"] = {**defs["ResolvedFact"], "properties": {**defs["ResolvedFact"]["properties"],
+                                                                   "schema": {"const": FACT_SCHEMA_V2}},
+                              "required": [*defs["ResolvedFact"]["required"], "analysis"]}
+    defs["ResolvedContextV2"] = {**defs["ResolvedContext"], "properties": {
+        **defs["ResolvedContext"]["properties"], "schema": {"const": CONTEXT_SCHEMA_V2},
+        "facts": {"type": "array", "items": _ref("ResolvedFactV2")}},
+        "required": [*defs["ResolvedContext"]["required"], "analysis"]}
+    defs["ResolutionInputs"]["properties"]["documents"] = {"type": "array", "minItems": 1, "uniqueItems": True, "items": STR}
     return defs
 
 

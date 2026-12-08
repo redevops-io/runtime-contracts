@@ -59,6 +59,37 @@ def item(ref: str, role: Any, status: Any, kind: Any, *, scope: ScopeRef = SCOPE
                         value, effective_from, superseded_by)
 
 
+def letters(text: str) -> str:
+    """A digit-free name for ``text`` (a locator or reference a v2 object shows as free text): its hash in the letters a-p."""
+    return "".join("abcdefghijklmnop"[int(c, 16)] for c in hashlib.sha256(text.encode("utf-8")).hexdigest()[:16])
+
+
+def bind(f: ResolvedFact) -> ResolvedFact:
+    """``f`` with every evidence item bound to a synthetic controlling text (``EvidenceText``): the text states the item's
+    value raw form, and the span's quote hash digests it. Locators get digit-free names and gaps lose their figures (the strict
+    free-text rule of v2), and so do extractor ids and versions. A ``v2`` fact binds every item; the ``v1`` vectors stay as
+    released."""
+    import dataclasses
+    from runtime_contracts.graph.resolved import EvidenceText, free_text_problem, strip_figures
+    out = []
+    for e in f.evidence:
+        if e.text is not None:
+            out.append(e)
+            continue
+        loc = "lines-" + letters(e.span.locator)
+        text = f"[{e.span.locator}] " + (e.value.raw if e.value is not None else e.ref)
+        if f.status.value == "deleted" and e.role.value == "controlling":
+            text += " is deleted"
+        ex = e.extractor
+        if e.kind.value == "precedence_clause" and not e.prevails:
+            # "the Supplemental Agreement prevails over any Change Order": the variation's instrument prevails
+            e = dataclasses.replace(e, prevails=VARIATION)
+        out.append(dataclasses.replace(e, span=EvidenceSpan.of_quote(loc, text), text=EvidenceText(100, 100 + len(text), text),
+                                       extractor=Extractor(ex.kind, ex.id if not free_text_problem(ex.id) else
+                                                           "x-" + letters(ex.id), "v-" + letters(ex.version))))
+    return dataclasses.replace(f, evidence=tuple(out), gaps=tuple(strip_figures(g) for g in f.gaps))
+
+
 def complete() -> Completeness:
     return Completeness((CoverageRecord("registration-1", SHA_MSA, xc.CHANGES, CoverageStatus.COMPLETE),
                          CoverageRecord("registration-2", SHA_VAR, xc.CHANGES, CoverageStatus.COMPLETE)), True)
@@ -186,7 +217,7 @@ def facts() -> Dict[str, ResolvedFact]:
         item(f"{VARIATION}#5#c1", EvidenceRole.CONTROLLING, FactStatus.DELETED, EvidenceKind.CHANGE, scope=SCOPE_B,
              effective_from="2023-02-01"),
         *membership()],
-        value=TypedValue.none(raw="Clause 7.4 is deleted"),
+        value=TypedValue.none(raw="deleted"),
         chain=(ChainStep(f"{VARIATION}#5#c1", "delete", VerificationState.VERIFIED_RULE, (SCOPE_A, SCOPE_B),
                          "2023-02-01"),), basis=(ResolutionBasis(BasisKind.DELETION),))
     # incomplete: one instrument of the family was only partly read; its lines are withheld

@@ -890,6 +890,15 @@
     },
     {
       "dst": [
+        "slot"
+      ],
+      "relation_type": "core.derived_from",
+      "src": [
+        "slot"
+      ]
+    },
+    {
+      "dst": [
         "assertion",
         "change"
       ],
@@ -1515,7 +1524,7 @@
       }
     },
     "deleted": {
-      "id": "rcv1:0b7dc43aac19e54a85c2a3e8918f4dae56c5d0bdbd38e5786f76d6859868d788",
+      "id": "rcv1:aed2069300c833b80b526c96ab9cd56ec1ff698a4a1fc8f219fc958d732267fc",
       "status": "deleted",
       "wire": {
         "alternatives": [],
@@ -1721,7 +1730,7 @@
         "uncertainty": [],
         "value": {
           "kind": "none",
-          "raw": "Clause 7.4 is deleted"
+          "raw": "deleted"
         }
       }
     },
@@ -2990,7 +2999,7 @@
   "rendering": [
     {
       "label": "in force as of {as_of}: {value} (from {controlling}); the chain is listed",
-      "may_present_value_as_current": true,
+      "may_present_value_as_current": false,
       "may_show_lines": true,
       "shows": "value",
       "status": "in_force"
@@ -3025,7 +3034,7 @@
     },
     {
       "label": "deleted by {controlling} from {effective_from}; no value applies",
-      "may_present_value_as_current": true,
+      "may_present_value_as_current": false,
       "may_show_lines": true,
       "shows": "value",
       "status": "deleted"

@@ -15,7 +15,8 @@ is unchanged. Import from here.
 
 Contract facts (``docs/graph-contract-facts.md``): :mod:`.typed_value` (the closed ``TypedValue`` a node may carry
 as ``Node.value``), :mod:`.x_contracts` (the ``x-contracts`` vocabulary, node types, edge rules, refs, reader
-scopes) and :mod:`.resolved` (``ResolvedFact`` / ``ResolvedContext`` with their status and rendering rules).
+scopes) and :mod:`.resolved` (``ResolvedFact`` / ``ResolvedContext`` with their status and rendering rules); :mod:`.analysis`
+(analysis completeness per document and per fact, and a person's confirmation of a model-proposed item).
 """
 from .errors import (ExplainError, GraphContractError, PackError, ProvenanceError, RequestError, ScopeError,
                      ScopeNotFound, TransactionError, UndeclaredRelationType, UnknownNamedQuery)
@@ -26,7 +27,8 @@ from .models import (EDGE_SCHEMA, MAX_DEPTH_HARD_CAP, MAX_EDGES_HARD_CAP, MAX_NO
                      DeletionSemantics, Direction, DropStatus, Edge, EffectiveBounds, EvidenceSpan, Explanation,
                      ExplainStep, Extractor, ExtractorKind, GraphHit, GraphScope, ImportResult, ItemStatus, Node,
                      Provenance, Retention, ScopeInfo, ScopeKind, ScopeRef, ScopeStats, TraversalRequest,
-                     TraversalResult, TruncationReason, compute_snapshot_id, estimate_node_tokens, quote_hash)
+                     TraversalResult, TruncationReason, compute_snapshot_id, estimate_node_tokens, quote_hash,
+                     traversable)
 from .pack import PACK_SCHEMA, GraphPack
 from .provider import (PORT_FORBIDDEN_PARAMETERS, PORT_METHODS, TRANSACTION_METHODS, GraphProvider,
                        GraphTransaction)
@@ -36,7 +38,7 @@ from .vocabulary import (CORE_TYPES, LEGACY_ALIASES, VOCABULARY_SCHEMA, Directio
                          legacy_name, parse_vocabulary_document)
 # Contract facts (additive, v0.3.19): typed node values, the x-contracts domain, resolved facts and contexts.
 # Exported here as modules, so the names above stay exactly what they were.
-from . import resolved, typed_value, x_contracts
+from . import analysis, decision, resolved, typed_value, validate_resolved, x_contracts
 from .typed_value import TypedValue
 
 __all__ = [
@@ -49,10 +51,10 @@ __all__ = [
     "Edge", "EffectiveBounds", "EvidenceSpan", "Explanation", "ExplainStep", "Extractor", "ExtractorKind",
     "GraphHit", "GraphScope", "ImportResult", "ItemStatus", "Node", "Provenance", "Retention", "ScopeInfo",
     "ScopeKind", "ScopeRef", "ScopeStats", "TraversalRequest", "TraversalResult", "TruncationReason",
-    "compute_snapshot_id", "estimate_node_tokens", "quote_hash", "PACK_SCHEMA", "GraphPack",
+    "compute_snapshot_id", "estimate_node_tokens", "quote_hash", "traversable", "PACK_SCHEMA", "GraphPack",
     "PORT_FORBIDDEN_PARAMETERS", "PORT_METHODS", "TRANSACTION_METHODS", "GraphProvider", "GraphTransaction",
     "NamedQuerySpec", "ParamSpec", "ParamType", "parameters_digest", "available_providers", "open_provider",
     "register_provider", "CORE_TYPES", "LEGACY_ALIASES", "VOCABULARY_SCHEMA", "Directionality",
     "RelationTypeDef", "Vocabulary", "legacy_name", "parse_vocabulary_document",
-    "resolved", "typed_value", "x_contracts", "TypedValue",
+    "analysis", "decision", "resolved", "typed_value", "validate_resolved", "x_contracts", "TypedValue",
 ]

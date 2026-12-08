@@ -773,3 +773,10 @@ class ImportResult:
     edge_ids: Tuple[str, ...] = ()
     #: Always ``"disabled"``: an import never activates anything.
     arrived_as: str = "disabled"
+
+
+def traversable(edge: "Edge") -> bool:
+    """An edge a query may follow: active, and not extracted by a model. A model's relationship becomes part of the graph only
+    as the edge of the person who confirmed it (extractor kind ``human``); an active edge with a model extractor (a writer
+    that bypassed this rule) is never walked by a closure, a neighbourhood, a snapshot or an export."""
+    return edge.status is ItemStatus.ACTIVE and edge.provenance.extractor.kind is not ExtractorKind.MODEL

@@ -65,6 +65,9 @@
             "n/a"
           ]
         },
+        "confirmation": {
+          "$ref": "#/$defs/HumanConfirmation"
+        },
         "effective_from": {
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
           "type": "string"
@@ -91,6 +94,11 @@
           },
           "minItems": 1,
           "type": "array"
+        },
+        "target": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
         },
         "verification": {
           "enum": [
@@ -199,6 +207,225 @@
       ],
       "type": "object"
     },
+    "DecisionEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "fact_ref": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "citation",
+            "candidate",
+            "history",
+            "confirmation"
+          ]
+        },
+        "label": {
+          "enum": [
+            "candidate",
+            "conditional",
+            "confirmed",
+            "conflicted",
+            "deleted",
+            "in_force",
+            "incomplete",
+            "not_currently_applicable",
+            "not_stated",
+            "superseded",
+            "unresolved"
+          ]
+        },
+        "ref": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "resolution_version": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/TypedValue"
+        }
+      },
+      "required": [
+        "fact_ref",
+        "resolution_version",
+        "kind",
+        "ref",
+        "label"
+      ],
+      "type": "object"
+    },
+    "Derivation": {
+      "additionalProperties": false,
+      "properties": {
+        "inputs": {
+          "items": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "result": {
+          "$ref": "#/$defs/TypedValue"
+        },
+        "rounding": {
+          "const": "exact"
+        },
+        "transformation": {
+          "enum": [
+            "relative/v1",
+            "setref/v1"
+          ]
+        }
+      },
+      "required": [
+        "transformation",
+        "inputs",
+        "result",
+        "rounding"
+      ],
+      "type": "object"
+    },
+    "DocumentAnalysis": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "complete": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reasons": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "complete": {
+                "const": false
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reasons": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "unresolved_candidates": {
+                "minimum": 1
+              }
+            },
+            "required": [
+              "unresolved_candidates"
+            ]
+          },
+          "then": {
+            "properties": {
+              "reasons": {
+                "contains": {
+                  "const": "unread_candidates"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "pending_confirmations": {
+                "minimum": 1
+              }
+            },
+            "required": [
+              "pending_confirmations"
+            ]
+          },
+          "then": {
+            "properties": {
+              "reasons": {
+                "contains": {
+                  "const": "unconfirmed"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "properties": {
+        "complete": {
+          "type": "boolean"
+        },
+        "detail": {
+          "maxLength": 500,
+          "type": "string"
+        },
+        "path": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "pending_confirmations": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "reasons": {
+          "items": {
+            "enum": [
+              "truncated",
+              "timeout",
+              "not_processed",
+              "unread_candidates",
+              "model_negative",
+              "unconfirmed",
+              "model_unavailable",
+              "model_not_used"
+            ]
+          },
+          "type": "array"
+        },
+        "source_id": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "source_version": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "unresolved_candidates": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "source_id",
+        "source_version",
+        "reasons",
+        "complete"
+      ],
+      "type": "object"
+    },
     "Edge": {
       "additionalProperties": false,
       "properties": {
@@ -236,6 +463,9 @@
     "EvidenceItem": {
       "additionalProperties": false,
       "properties": {
+        "confirmation": {
+          "$ref": "#/$defs/HumanConfirmation"
+        },
         "content_hash": {
           "pattern": "^rcv1:[0-9a-f]{64}$",
           "type": "string"
@@ -265,6 +495,11 @@
             "passage"
           ]
         },
+        "prevails": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
         "ref": {
           "maxLength": 512,
           "minLength": 1,
@@ -287,6 +522,10 @@
         },
         "scope": {
           "$ref": "#/$defs/ScopeRef"
+        },
+        "signed": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
         },
         "source_id": {
           "maxLength": 512,
@@ -317,6 +556,9 @@
           "maxLength": 512,
           "minLength": 1,
           "type": "string"
+        },
+        "text": {
+          "$ref": "#/$defs/EvidenceText"
         },
         "value": {
           "$ref": "#/$defs/TypedValue"
@@ -363,6 +605,32 @@
       ],
       "type": "object"
     },
+    "EvidenceText": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "maximum": 2147483648,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "start": {
+          "maximum": 2147483648,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "text": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "text"
+      ],
+      "type": "object"
+    },
     "Extractor": {
       "additionalProperties": false,
       "properties": {
@@ -389,6 +657,239 @@
         "kind",
         "id",
         "version"
+      ],
+      "type": "object"
+    },
+    "FactAnalysis": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "complete": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "documents": {
+                "minItems": 1
+              },
+              "reasons": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ],
+      "properties": {
+        "analysed_at": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+          "type": "string"
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "documents": {
+          "items": {
+            "$ref": "#/$defs/DocumentAnalysis"
+          },
+          "type": "array"
+        },
+        "reasons": {
+          "items": {
+            "enum": [
+              "truncated",
+              "timeout",
+              "not_processed",
+              "unread_candidates",
+              "model_negative",
+              "unconfirmed",
+              "model_unavailable",
+              "model_not_used"
+            ]
+          },
+          "type": "array"
+        },
+        "verifier_version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "documents",
+        "reasons",
+        "verifier_version",
+        "analysed_at",
+        "complete"
+      ],
+      "type": "object"
+    },
+    "FactDecision": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "presentable_current": {
+                "const": false
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "value"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "presentable_current": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "analysis_complete": {
+                "const": true
+              },
+              "status": {
+                "enum": [
+                  "in_force",
+                  "deleted"
+                ]
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        }
+      ],
+      "properties": {
+        "analysis_complete": {
+          "type": "boolean"
+        },
+        "as_of": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "candidates": {
+          "items": {
+            "$ref": "#/$defs/DecisionEntry"
+          },
+          "type": "array"
+        },
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/DecisionEntry"
+          },
+          "type": "array"
+        },
+        "confirmations": {
+          "items": {
+            "$ref": "#/$defs/DecisionEntry"
+          },
+          "type": "array"
+        },
+        "contract_version": {
+          "enum": [
+            "aos.resolution-contract/1"
+          ]
+        },
+        "fact_ref": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "history": {
+          "items": {
+            "$ref": "#/$defs/DecisionEntry"
+          },
+          "type": "array"
+        },
+        "inputs": {
+          "$ref": "#/$defs/ResolutionInputs"
+        },
+        "presentable_current": {
+          "type": "boolean"
+        },
+        "reasons": {
+          "items": {
+            "enum": [
+              "ambiguous_target",
+              "condition_state_unknown",
+              "conflicting_changes",
+              "instrument_named_not_present",
+              "membership_corroborated_only",
+              "model_negative",
+              "model_not_used",
+              "model_unavailable",
+              "not_processed",
+              "outside_reader_scope",
+              "partial_coverage",
+              "proposed_only",
+              "signing_order_incomplete",
+              "timeout",
+              "truncated",
+              "unconfirmed",
+              "unparsed_value",
+              "unread_candidates",
+              "unsupported_version"
+            ]
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
+        "resolution_version": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "schema": {
+          "const": "aos.fact-decision/v1"
+        },
+        "snapshot_id": {
+          "pattern": "^rcv1:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "in_force",
+            "superseded",
+            "conditional",
+            "conflicted",
+            "unresolved",
+            "deleted",
+            "incomplete",
+            "not_stated"
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/TypedValue"
+        }
+      },
+      "required": [
+        "schema",
+        "contract_version",
+        "fact_ref",
+        "as_of",
+        "snapshot_id",
+        "resolution_version",
+        "inputs",
+        "status",
+        "analysis_complete",
+        "presentable_current",
+        "reasons",
+        "citations",
+        "candidates",
+        "history",
+        "confirmations"
       ],
       "type": "object"
     },
@@ -422,6 +923,61 @@
         "seed",
         "depth",
         "path"
+      ],
+      "type": "object"
+    },
+    "HumanConfirmation": {
+      "additionalProperties": false,
+      "properties": {
+        "approval_ref": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        "at": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+          "type": "string"
+        },
+        "binding": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "documents": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "person": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "relation": {
+          "type": "object"
+        },
+        "signature_ref": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+        },
+        "verifier_version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "person",
+        "at",
+        "binding",
+        "verifier_version",
+        "documents",
+        "approval_ref",
+        "signature_ref"
       ],
       "type": "object"
     },
@@ -787,9 +1343,90 @@
       ],
       "type": "object"
     },
+    "ResolutionInputs": {
+      "additionalProperties": false,
+      "properties": {
+        "confirmations": {
+          "items": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "documents": {
+          "items": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "extractor_version": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "linker_version": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "verifier_version": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "documents",
+        "extractor_version",
+        "linker_version",
+        "verifier_version",
+        "confirmations"
+      ],
+      "type": "object"
+    },
+    "ResolutionResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "context": {
+          "$ref": "#/$defs/ResolvedContextV2"
+        },
+        "contract_version": {
+          "enum": [
+            "aos.resolution-contract/1"
+          ]
+        },
+        "decisions": {
+          "items": {
+            "$ref": "#/$defs/FactDecision"
+          },
+          "type": "array"
+        },
+        "schema": {
+          "const": "aos.resolution-response/v1"
+        }
+      },
+      "required": [
+        "schema",
+        "contract_version",
+        "context",
+        "decisions"
+      ],
+      "type": "object"
+    },
     "ResolvedContext": {
       "additionalProperties": false,
       "properties": {
+        "analysis": {
+          "items": {
+            "$ref": "#/$defs/DocumentAnalysis"
+          },
+          "type": "array"
+        },
         "as_of": {
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
           "type": "string"
@@ -824,7 +1461,10 @@
           "$ref": "#/$defs/ReaderScope"
         },
         "schema": {
-          "const": "aos.resolved-context/v1"
+          "enum": [
+            "aos.resolved-context/v1",
+            "aos.resolved-context/v2"
+          ]
         },
         "snapshot_id": {
           "pattern": "^rcv1:[0-9a-f]{64}$",
@@ -843,6 +1483,69 @@
       ],
       "type": "object"
     },
+    "ResolvedContextV2": {
+      "additionalProperties": false,
+      "properties": {
+        "analysis": {
+          "items": {
+            "$ref": "#/$defs/DocumentAnalysis"
+          },
+          "type": "array"
+        },
+        "as_of": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "facts": {
+          "items": {
+            "$ref": "#/$defs/ResolvedFactV2"
+          },
+          "type": "array"
+        },
+        "gaps": {
+          "items": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "line_annotations": {
+          "items": {
+            "$ref": "#/$defs/LineAnnotation"
+          },
+          "type": "array"
+        },
+        "passages": {
+          "items": {
+            "$ref": "#/$defs/Passage"
+          },
+          "type": "array"
+        },
+        "reader_scope": {
+          "$ref": "#/$defs/ReaderScope"
+        },
+        "schema": {
+          "const": "aos.resolved-context/v2"
+        },
+        "snapshot_id": {
+          "pattern": "^rcv1:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema",
+        "snapshot_id",
+        "as_of",
+        "reader_scope",
+        "passages",
+        "line_annotations",
+        "facts",
+        "gaps",
+        "analysis"
+      ],
+      "type": "object"
+    },
     "ResolvedFact": {
       "additionalProperties": false,
       "properties": {
@@ -851,6 +1554,9 @@
             "$ref": "#/$defs/Alternative"
           },
           "type": "array"
+        },
+        "analysis": {
+          "$ref": "#/$defs/FactAnalysis"
         },
         "as_of": {
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
@@ -871,6 +1577,9 @@
         "completeness": {
           "$ref": "#/$defs/Completeness"
         },
+        "derivation": {
+          "$ref": "#/$defs/Derivation"
+        },
         "evidence": {
           "items": {
             "$ref": "#/$defs/EvidenceItem"
@@ -889,7 +1598,10 @@
           "$ref": "#/$defs/ReaderScope"
         },
         "schema": {
-          "const": "aos.resolved-fact/v1"
+          "enum": [
+            "aos.resolved-fact/v1",
+            "aos.resolved-fact/v2"
+          ]
         },
         "slot": {
           "$ref": "#/$defs/SlotRef"
@@ -921,6 +1633,7 @@
               "instrument_named_not_present",
               "unparsed_value",
               "membership_corroborated_only",
+              "signing_order_incomplete",
               "outside_reader_scope"
             ]
           },
@@ -944,6 +1657,118 @@
         "alternatives",
         "uncertainty",
         "gaps"
+      ],
+      "type": "object"
+    },
+    "ResolvedFactV2": {
+      "additionalProperties": false,
+      "properties": {
+        "alternatives": {
+          "items": {
+            "$ref": "#/$defs/Alternative"
+          },
+          "type": "array"
+        },
+        "analysis": {
+          "$ref": "#/$defs/FactAnalysis"
+        },
+        "as_of": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string"
+        },
+        "basis": {
+          "items": {
+            "$ref": "#/$defs/ResolutionBasis"
+          },
+          "type": "array"
+        },
+        "chain": {
+          "items": {
+            "$ref": "#/$defs/ChainStep"
+          },
+          "type": "array"
+        },
+        "completeness": {
+          "$ref": "#/$defs/Completeness"
+        },
+        "derivation": {
+          "$ref": "#/$defs/Derivation"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceItem"
+          },
+          "type": "array"
+        },
+        "gaps": {
+          "items": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "reader_scope": {
+          "$ref": "#/$defs/ReaderScope"
+        },
+        "schema": {
+          "const": "aos.resolved-fact/v2"
+        },
+        "slot": {
+          "$ref": "#/$defs/SlotRef"
+        },
+        "snapshot_id": {
+          "pattern": "^rcv1:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "in_force",
+            "superseded",
+            "conditional",
+            "conflicted",
+            "unresolved",
+            "deleted",
+            "incomplete",
+            "not_stated"
+          ]
+        },
+        "uncertainty": {
+          "items": {
+            "enum": [
+              "condition_state_unknown",
+              "conflicting_changes",
+              "ambiguous_target",
+              "proposed_only",
+              "partial_coverage",
+              "instrument_named_not_present",
+              "unparsed_value",
+              "membership_corroborated_only",
+              "signing_order_incomplete",
+              "outside_reader_scope"
+            ]
+          },
+          "type": "array"
+        },
+        "value": {
+          "$ref": "#/$defs/TypedValue"
+        }
+      },
+      "required": [
+        "schema",
+        "slot",
+        "as_of",
+        "status",
+        "evidence",
+        "completeness",
+        "snapshot_id",
+        "reader_scope",
+        "chain",
+        "basis",
+        "alternatives",
+        "uncertainty",
+        "gaps",
+        "analysis"
       ],
       "type": "object"
     },
