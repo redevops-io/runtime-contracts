@@ -353,9 +353,12 @@ def _verdict(ref, fws, dws, snapshot_id, as_of, reader, doc_analysis, context_do
     except Exception as exc:                                            # noqa: BLE001
         from .decision import ContradictoryDecision, IncompleteInputs
         return withheld("contradictory_status" if isinstance(exc, (ContradictoryDecision, IncompleteInputs)) else "malformed")
-    for k in d.inputs.documents:                                       # every input document's context analysis agrees
+    for k in d.inputs.documents:
+        # every input document has a context analysis: a family document with none withholds every figure of the family. One
+        # analysed only in part withholds only the facts that depend on it (their evidence, chain, confirmations, or the fact's own
+        # analysis naming it: check_fact_in_context, shared with ResolvedContext); unrelated facts stay presentable
         x = next((v for key, v in doc_analysis.items() if key[1] == k), None)
-        if f.analysis.complete and (x is None or not x.complete) and k not in {y.source_version for y in f.analysis.documents}:
+        if f.analysis.complete and x is None:
             return withheld("contradictory_status")
     if not confirmations_hold(f, confirmation_verifier):
         return withheld("confirmation_mismatch")

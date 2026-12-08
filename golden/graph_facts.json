@@ -890,6 +890,15 @@
     },
     {
       "dst": [
+        "slot"
+      ],
+      "relation_type": "core.derived_from",
+      "src": [
+        "slot"
+      ]
+    },
+    {
+      "dst": [
         "assertion",
         "change"
       ],

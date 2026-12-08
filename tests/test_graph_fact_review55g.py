@@ -278,8 +278,13 @@ def test_M1_the_refusal_reports_signing_order_incomplete():
 def test_retroactive_later_signed_change_applies_even_if_signed_after_as_of():
     """Owner S1 as written: as_of is the date the figure is effective for, with everything signed up to now; a later-signed
     retroactive change applies at an earlier as_of."""
-    assert figure(lambda: F.lifecycle_analysed(dataclasses.replace(F._retro(), analysis=None),
-                                               signed={THIRD: "2024-03-01"})) == "48 months"
+    def make():
+        f = F._retro()
+        # every item of the third variation is signed on its one date (ORDER-7: one document, one signing date)
+        ev = tuple(dataclasses.replace(e, signed="2024-03-01") if e.ref.startswith(THIRD) else e for e in f.evidence)
+        return F.lifecycle_analysed(dataclasses.replace(f, evidence=ev, analysis=None),
+                                    signed={THIRD: "2024-03-01", gf.VARIATION: "2023-01-01"})
+    assert figure(make) == "48 months"
 
 
 # ------------------------------------------------------------------------------------------------ M2 undated

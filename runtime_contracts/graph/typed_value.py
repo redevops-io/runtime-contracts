@@ -29,7 +29,7 @@ import unicodedata
 from dataclasses import dataclass, replace
 from datetime import date as _date
 from decimal import Context, Decimal, Inexact, Rounded
-from typing import Any, Dict, Mapping, Optional
+from typing import Any, Dict, FrozenSet, Mapping, Optional
 
 from ..canonical import CanonicalizationError
 from ._util import only_keys
@@ -104,6 +104,11 @@ TWO_DECIMAL_CURRENCIES = frozenset({
 #: Currency symbols that name exactly one currency. ``$`` and ``¥`` name several and are refused.
 CURRENCY_SYMBOLS: Mapping[str, str] = {"€": "EUR", "£": "GBP", "US$": "USD", "A$": "AUD", "C$": "CAD",
                                        "NZ$": "NZD", "HK$": "HKD", "S$": "SGD", "₹": "INR", "₩": "KRW"}
+
+#: Currencies written with a bare ``$``. A bare ``$`` names none of them on its own: it states one only together with an explicit
+#: choice of currency (``parse_money(raw, dollar=...)``), which the producer takes from the currency its contract family states
+#: and a consumer re-derives from the same documents.
+DOLLAR_CURRENCIES: FrozenSet[str] = frozenset({"USD", "AUD", "CAD", "NZD", "HKD", "SGD", "MXN", "ARS", "COP", "TWD"})
 
 _CURRENCY = re.compile(r"^[A-Z]{3}$", re.ASCII)
 _DATE = re.compile(r"^([0-9]{4})-([0-9]{2})-([0-9]{2})$", re.ASCII)
@@ -446,11 +451,23 @@ _DURATION_UNITS = {"calendar day": DurationUnit.DAY, "day": DurationUnit.DAY,
                    "hour": DurationUnit.HOUR}
 
 
-def parse_money(raw: str) -> TypedValue:
+_BARE_DOLLAR_RE = re.compile(rf"^\$\s*{_NUM}$", re.ASCII)
+
+
+def parse_money(raw: str, *, dollar: Optional[str] = None) -> TypedValue:
     """``"USD 13,600"``, ``"13600 USD"``, ``"USD13,600.00"``, ``"€ 1,250.50"`` and ``"1250.5 EUR"``. Exactly one
     currency marker; thousands groups of three separated by commas; ``.`` is the decimal point. ``$`` alone,
-    ``¥``, words, signs and European decimal commas are refused."""
+    ``¥``, words, signs and European decimal commas are refused.
+
+    ``dollar``: the currency a bare ``$`` stands for, given explicitly (one of :data:`DOLLAR_CURRENCIES`): ``"$24,100"`` with
+    ``dollar="USD"`` is USD 24,100. Without it a bare ``$`` is refused."""
     text = _norm_text(_req_raw(raw))
+    if dollar is not None:
+        if dollar not in DOLLAR_CURRENCIES:
+            raise TypedValueError(f"{dollar!r} is not a currency written with a bare $")
+        b = _BARE_DOLLAR_RE.match(text)
+        if b:
+            return TypedValue.money(b.group("num").replace(",", ""), dollar, raw=raw)
     m = _MONEY_RE.match(text)
     if not m:
         raise TypedValueError(f"{raw!r} is not a recognised money form")

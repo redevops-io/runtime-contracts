@@ -268,3 +268,34 @@ def test_lifecycle_sweep_with_text_operators_has_no_escape(name):
             # (condition, option, scope, another title, a homoglyph) leaves it unknown: nothing is presented
             allowed = {"36 months"} if name == "negate" else set()
             assert not v.presentable or v.value.raw in allowed, (name, v.value.raw, [(s.change[-8:], s.op) for s in g.chain])
+
+
+# ------------------------------------------------------------------------------------------------ ORDER-7, ORDER-8 (formal)
+def test_ORDER7_a_document_signed_on_two_dates_is_signing_order_incomplete():
+    f = F._retro()
+    wire = f.to_dict()
+    var_items = [e for e in wire["evidence"] if e["ref"].startswith(gf.VARIATION)]
+    assert len(var_items) >= 2
+    var_items[0]["signed"] = "2023-01-01"
+    var_items[1]["signed"] = "2023-01-05"
+    with pytest.raises(R.SigningOrderIncomplete):
+        R.ResolvedFact.from_dict(wire)
+
+
+def test_ORDER8_dated_and_undated_changes_of_one_document_are_signing_order_incomplete():
+    """The witness: a (effective 1, text 0), b (undated, text 1), c (effective 0, text 2), all of one document."""
+    a, b, c = f"{gf.VARIATION}#1#c1", f"{gf.VARIATION}#2#c1", f"{gf.VARIATION}#3#c1"
+    items = [it(BASE, ER.SUPERSEDED, EK.CLAUSE, value="24 months", eff="2022-01-15", sb=c),
+             it(c, ER.SUPERSEDED, value="30 months", eff="2023-01-01", sb=a),
+             it(a, ER.SUPERSEDED, value="36 months", eff="2023-02-01", sb=b),
+             it(b, ER.CONTROLLING, value="40 months", eff="2023-03-01")]
+    f = build(items, [step(c, "set", "2023-01-01"), step(a, "set", "2023-02-01"), step(b, "set", "2023-03-01")], "40 months")
+    wire = f.to_dict()
+    for e in wire["evidence"]:
+        if e["ref"] == b:
+            e.pop("effective_from", None)
+    for st in wire["chain"]:
+        if st["change"] == b:
+            st.pop("effective_from", None)
+    with pytest.raises(R.SigningOrderIncomplete):
+        R.ResolvedFact.from_dict(wire)
