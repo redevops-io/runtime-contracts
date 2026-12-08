@@ -332,7 +332,45 @@ def test_N2_every_input_document_is_covered_by_an_analysis():
     assert _shown(w).presentable                                           # covered by the context: fine
     w["context"]["analysis"][[x["source_version"] for x in w["context"]["analysis"]].index("e" * 64)].update(
         reasons=["timeout"], complete=False)
-    assert not _shown(w).presentable                                       # covered, but partial
+    # covered, but partial: an input document the fact does not depend on (no evidence, chain, confirmation or analysis entry of
+    # the fact names it) does not withhold it (coordinator decision 2026-12-08); a document with no analysis still does
+    assert _shown(w).presentable
+    w["context"]["analysis"] = [x for x in w["context"]["analysis"] if x["source_version"] != "e" * 64]
+    assert _shown(w).reasons[0] == "contradictory_status"
+
+
+def test_a_partial_family_document_withholds_only_the_facts_that_depend_on_it():
+    """Conformance n.family_document_partial_in_context: every family document is an input of every decision; one family
+    document (a notice no fact cites) is analysed only in part. The facts that do not depend on it present; the fact whose
+    person's confirmation depended on it is withheld."""
+    from tests.test_graph_fact_analysis import confirm
+    notice = "9" * 64
+    F = analysed(gf.facts()["in_force_later_effective"])
+    docs = tuple(sorted({e.source_version for e in F.evidence} | {notice}))
+    f, c = confirm(F, gf.VAR_36, verifier=VER, documents=docs,
+                   analysis_docs=(*F.analysis.documents, DocumentAnalysis("registration-1", notice)))
+    ctx = context()
+    every = tuple(sorted({e.source_version for x in ctx.facts for e in x.evidence} | {notice}))
+    facts = tuple(f if x.slot.ref == F_REF else x for x in ctx.facts)
+    analysis = tuple(sorted((*ctx.analysis, DocumentAnalysis("registration-1", notice)), key=lambda x: x.key))
+    w = response(dataclasses.replace(ctx, facts=facts, analysis=analysis),
+                 [decide(x, dataclasses.replace(inputs_of(x), documents=every,
+                                                confirmations=(c.binding,) if x.slot.ref == F_REF else ())) for x in facts])
+    p0 = present(w)
+    before = {k for k, x in p0.facts.items() if x.presentable}
+    assert before and p0.facts[F_REF].reasons[0] != "contradictory_status"
+    for x in w["context"]["analysis"]:
+        if x["source_version"] == notice:
+            x["reasons"], x["complete"] = ["timeout"], False
+    p = present(w)
+    assert {k for k, x in p.facts.items() if x.presentable} == before - {F_REF}   # unrelated facts stay presentable
+    assert not p.facts[F_REF].presentable
+    assert p.facts[F_REF].reasons[0] == "contradictory_status"
+    # the same rule in ResolvedContext (one shared per-fact check)
+    with pytest.raises(Exception, match="analysed in part"):
+        dataclasses.replace(ctx, facts=facts, analysis=tuple(sorted((*ctx.analysis, DocumentAnalysis(
+            "registration-1", notice, reasons=("timeout",))), key=lambda x: x.key)))
+
 
 
 @pytest.mark.parametrize("change", ["drop_citations", "drop_history", "add_candidate", "duplicate", "unbind_all_but_one"])

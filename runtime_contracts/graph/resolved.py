@@ -2822,6 +2822,8 @@ def check_fact_in_context(f: "ResolvedFact", *, snapshot_id: str, as_of: str, re
     if f.analysis is None:
         raise ResolvedFactError(f"every fact of a {CONTEXT_SCHEMA_V2} context carries its analysis")
     keys = {(e.source_id, e.source_version) for e in f.evidence} | {x.key for x in f.analysis.documents}
+    # a document analysed only in part withholds the facts that depend on it (evidence, chain, the fact's own analysis, which
+    # holds every document a confirmation names), never unrelated ones (coordinator decision 2026-12-08)
     for k in sorted(keys):
         x = analysis_by_key.get(k)
         if x is None:
