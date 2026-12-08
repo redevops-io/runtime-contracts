@@ -2,10 +2,17 @@
 
 No curated changelog is kept. History:
 
-- Tags: <https://github.com/redevops-io/runtime-contracts/tags> (`v0.1.0-alpha.1..3`, `v0.2.0..v0.2.4`, `v0.3.0..v0.3.19`; never delete or rewrite them).
+- Tags: <https://github.com/redevops-io/runtime-contracts/tags> (`v0.1.0-alpha.1..3`, `v0.2.0..v0.2.4`, `v0.3.0..v0.3.20`; never delete or rewrite them).
 - GitHub releases: none.
 - Release rules and what each version number means: [docs/RELEASE_DISCIPLINE.md](docs/RELEASE_DISCIPLINE.md).
 - `git log --oneline v0.3.13..v0.3.14` style ranges give per-release changes.
+
+## v0.3.20 (2026-12-08)
+
+- Resolution contract for resolved contract facts (graph, additive): the per-fact `FactDecision`, the `aos.resolution-response/v1` envelope, explicit analysis-completeness states, a `HumanConfirmation` record bound to exactly what was shown, and one shared validator, `validate_resolved.present()`. A `v2` fact or context presents a figure only when the contract derives from admissible evidence that it is current; producer labels are never trusted on their own. Existing `v1` golden ids and wire forms are unchanged; a `v1` object stays readable but never presents a value.
+- Resolution validator: a family document analysed only in part withholds only the facts that depend on it; a document with no analysis still withholds every figure of its family.
+- Typed values: a bare "$" with an explicit dollar currency (`parse_money(raw, dollar=...)`, `DOLLAR_CURRENCIES`); without the choice it is still refused.
+- x-contracts: `CLOSURE_ORIENTATION` and the `core.derived_from` slot -> slot relation.
 
 ## v0.3.19 (2026-12-06)
 
