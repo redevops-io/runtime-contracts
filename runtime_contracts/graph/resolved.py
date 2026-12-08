@@ -887,7 +887,7 @@ def raw_states_value(v: TypedValue) -> bool:
     a negative value needs a stated negative sign and a stated sign must agree with the value. A count may carry its number
     word and one plain noun ("three (3) sites"); a date is ISO or "13 January 2023" / "January 13, 2023"; ``none`` is one of
     :data:`NONE_RAWS`. A ``text`` value has no typed reading and states no figure."""
-    from .typed_value import parse_duration, parse_money, parse_percent
+    from .typed_value import DOLLAR_CURRENCIES, parse_duration, parse_money, parse_percent
     if not isinstance(v, TypedValue) or not raw_is_plain(v.raw):
         return False
     text = " ".join(v.raw.replace("\u00a0", " ").replace("\u202f", " ").split())
@@ -924,7 +924,10 @@ def raw_states_value(v: TypedValue) -> bool:
     if parser is None:
         return False
     try:
-        got = parser(body).value_key()
+        if v.kind is ValueKind.MONEY and v.currency in DOLLAR_CURRENCIES:
+            got = parse_money(body, dollar=v.currency).value_key()      # "$24,100" states a dollar currency the family chose
+        else:
+            got = parser(body).value_key()
     except (TypedValueError, ValueError):
         return False
     return got == (_negated(v) if sign < 0 else v.value_key()) and (sign < 0) == _is_negative(v)

@@ -262,12 +262,31 @@ EDGE_RULES: Mapping[str, EdgeRule] = {r.relation_type: r for r in (
     _r(GOVERNS, ["precedence"], ["family"]),
     _r(LISTED_IN_REGISTER, ["provision"], ["instrument"]),
     _r("core.defines", ["provision"], ["term"]),
+    _r("core.derived_from", ["slot"], ["slot"]),
     _r("core.uses_defined_term", ["provision", "assertion", "change"], ["term"]),
     _r("core.condition_of", ["condition"], ["change", "effect", "instrument"]),
     _r("core.supersedes", ["assertion", "change"], ["assertion", "change"]),
     _r("core.conflicts_with", ["change", "assertion"], ["change", "assertion"]),
     _r("core.unknown", ["change", "instrument", "assertion"], ["slot", "family", "provision", "change", "instrument"]),
 )}
+
+#: The orientation of every relation a closure over ``x-contracts`` follows, for a dependency map ("forward": the source
+#: depends on the target; "reverse": the target depends on the source). A slot needs its statements, its changes and what
+#: they refer to, when they take effect and the events they count from, the precedence rules ranking its instruments, and the
+#: slots it is derived from: a change to an input of a derived figure reaches the figure through ``core.derived_from``.
+CLOSURE_ORIENTATION: Mapping[str, str] = {
+    ASSERTS: "reverse",            # the slot needs the assertion that states it
+    MADE_BY: "forward",            # the assertion or change needs the provision that makes it
+    CHANGES: "reverse",            # the changed slot, change or instrument needs the change
+    REFERS_TO: "forward",          # a set-by-reference change needs the slot it takes its value from
+    EFFECTIVE: "reverse",          # the change or instrument needs the effect that says when it applies
+    COUNTS_FROM: "forward",        # an effect needs the event it counts from
+    SATISFIES: "reverse",          # a condition needs the provision that states it was satisfied
+    RANKS_HIGHER: "reverse",       # the ranked instrument needs the precedence rule
+    RANKS_LOWER: "reverse",
+    GOVERNS: "reverse",            # the family needs its precedence rules
+    "core.derived_from": "forward",  # a derived slot needs the slots it is computed from
+}
 
 #: Relations whose endpoints are unordered (stored with sorted endpoints by the vocabulary).
 SYMMETRIC_RELATIONS: FrozenSet[str] = frozenset({"core.conflicts_with"})
