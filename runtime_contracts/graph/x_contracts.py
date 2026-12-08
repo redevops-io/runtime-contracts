@@ -338,8 +338,8 @@ def check_edge(edge: Edge, src: Node, dst: Node) -> EdgeRule:
 
 # ---------------------------------------------------------------------------------------------- membership
 class MembershipEvidence(str, enum.Enum):
-    RECITAL = "recital"                        # the instrument names its base by title and date
-    HEADING = "heading"                        # the instrument's heading names its base by title and date
+    RECITAL = "recital"                        # a recital names the base: title and date, or a reference resolving to exactly one base
+    HEADING = "heading"                        # the heading names the base ("AMENDMENT No. 1 TO …"): resolving to exactly one base
     CONTRACT_ID = "contract_id"                # the instrument carries the base's contract identifier
     HUMAN_CONFIRMATION = "human_confirmation"  # a person confirmed the membership
     REGISTER_LISTING = "register_listing"      # a register document lists the instrument
