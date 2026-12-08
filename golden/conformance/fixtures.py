@@ -31,6 +31,7 @@ from runtime_contracts.graph.resolved import ResolvedFact
 from golden import graph_facts as gf
 
 from . import build as b
+from . import cr_sources
 from . import oracle
 from .patch import diff
 
@@ -50,7 +51,8 @@ ESCROW = b.ref_of("not_stated")
 CATEGORIES = ("positive", "analysis_missing_or_malformed", "contradictory_status", "duplicate_slot",
               "confirmation_wrong_fact", "confirmation_stale", "incomplete_processing", "conflicting_values",
               "unsupported_version", "malformed_record", "history_not_current", "citation_binding",
-              "context_consistency", "resolution_version_canonical", "second_review", "escaped_mutation")
+              "context_consistency", "resolution_version_canonical", "second_review", "escaped_mutation",
+              "producer_source")
 
 
 # ---------------------------------------------------------------------------------------------- expectations
@@ -916,10 +918,16 @@ def _(r):
 
 
 @case("context_consistency", "context.evidence_document_not_in_context_analysis",
-      "a fact cites a document version the context's analysis does not list")
+      "a fact cites a document version the context's analysis does not list: every figure of the family is withheld")
 def _(r):
     r["context"]["analysis"] = [x for x in r["context"]["analysis"] if x["source_version"] != gf.SHA_LETTER]
-    return withheld(base_expected(r), FEE, "contradictory_status")
+    exp = base_expected(r)
+    # every decision resolves from the whole family (canonical inputs): a family document no analysis covers withholds every
+    # figure of the family, not only the fee whose evidence cites it
+    for ref, f in list(exp["facts"].items()):
+        if f["presentable_current"]:
+            withheld(exp, ref, "contradictory_status")
+    return exp
 
 
 @case("context_consistency", "context.decision_without_fact", "a decision for a slot the context does not resolve")
@@ -1014,8 +1022,12 @@ def _(r):
 def _confirmed_with_family_doc(timeout_in_context: bool) -> Dict[str, Any]:
     newdoc = "f" * 64
     f0 = gf.facts()["in_force_later_effective"]
-    fam = tuple(sorted({e.source_version for e in f0.evidence} | {newdoc}))
-    f = b.confirmed(b.analysed(f0), gf.VAR_36, documents=fam, extra_docs=(DocumentAnalysis("registration-1", newdoc),))
+    golden_family = {gf.SHA_MSA, gf.SHA_VAR, gf.SHA_LETTER, gf.SHA_REG}
+    fam = tuple(sorted({e.source_version for e in f0.evidence} | {newdoc} | golden_family))
+    cited = {e.source_version for e in f0.evidence}
+    extra = (DocumentAnalysis("registration-1", newdoc),) + tuple(
+        DocumentAnalysis(b._SOURCE_ID[d], d) for d in sorted(golden_family - cited))
+    f = b.confirmed(b.analysed(f0), gf.VAR_36, documents=fam, extra_docs=extra)
     fs = b.base_facts()
     fs["in_force_later_effective"] = f
     resp = b.response(b.context([fs[n] for n in b.BASE], extra_docs=(DocumentAnalysis("registration-1", newdoc),)))
@@ -1027,9 +1039,13 @@ def _confirmed_with_family_doc(timeout_in_context: bool) -> Dict[str, Any]:
 
 
 @case("second_review", "n.family_document_partial_in_context",
-      "a confirmation depends on a family document the fact calls complete and the context says timed out")
+      "a confirmation depends on a family document the fact calls complete and the context says timed out: only the figure "
+      "it could change is withheld")
 def _(r):
     resp = _confirmed_with_family_doc(True)
+    # a family document analysed only in part withholds only the slots it could change (here the warranty, whose confirmation
+    # depended on it); the other figures stand (owner directive: one document's incomplete analysis does not block the rest).
+    # A family document with no analysis at all withholds every figure (context.evidence_document_not_in_context_analysis).
     return resp, withheld(base_expected(resp), W, "contradictory_status")
 
 
@@ -1151,7 +1167,7 @@ def pack() -> Dict[str, Any]:
             payload = b.reissue(b.rehash(c["payload"], table))
             rec = {"id": c["id"], "category": c["category"], "description": c["description"], "base": real_base,
                    "patch": diff(bases[real_base], payload), "expected": b.rehash(c["expected"], table),
-                   "options": c["options"], "requires": "source",
+                   "options": c["options"], "requires": "source", "base_origin": "synthetic",
                    # every stored document of the family the honest answer cites (a document the lie leaves out included)
                    "documents": {real: text for fake, (real, _ch, text) in table.items()
                                  if real in json.dumps(payload) or real in json.dumps(bases[real_base])},
@@ -1164,6 +1180,7 @@ def pack() -> Dict[str, Any]:
             rec["requires"] = c["requires"]
         rec["verdict"] = reference_verdict(c["payload"], c["options"])
         out.append(rec)
+    out.extend(producer_source_cases(bases))
     ids = [c["id"] for c in out]
     assert len(set(ids)) == len(ids), "case ids are unique"
     return {"schema": PACK_SCHEMA, "contract": "aos.resolution-contract/1",
@@ -1174,7 +1191,42 @@ def pack() -> Dict[str, Any]:
                            "to its fact. All data is synthetic."),
             "categories": list(CATEGORIES), "bases": bases, "cases": out,
             # the stored text of every synthetic document under its real hash (sha256 of the text), for a source verifier
-            "documents": {real: text for _fake, (real, _ch, text) in table.items()}}
+            "documents": {**{real: text for _fake, (real, _ch, text) in table.items()}, **cr_sources.documents()}}
+
+
+def producer_source_cases(bases: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Coordinated lies on Context Runtime's own honest answers (cr_sources): the lied figure is withheld, every other figure
+    of the honest answer stands. ``requires`` is ``source`` when the shared validator presents the lie (only the stored
+    documents expose it), else ``wire``. ``base_origin`` names the producer of the honest base."""
+    from . import oracle
+    out = []
+    for name, rec in sorted(cr_sources.load()["bases"].items()):
+        bases[name] = rec["response"]
+        if rec.get("never_present"):
+            # a review scenario: the honest answer, except that a figure a reader would get by missing the scenario's point
+            # is never presented
+            opts = dict(oracle.DEFAULT_OPTIONS)
+            exp = base_expected(rec["response"])
+            for f in rec["response"]["context"]["facts"]:
+                if (f.get("value") or {}).get("raw") == rec["never_present"].get(f["slot"]["key"]):
+                    withheld(exp, b.fact_ref_of(f))
+            out.append({"id": f"cr_source.{name[3:]}.honest", "category": "producer_source",
+                        "description": f"review scenario {rec['scenario']} on Context Runtime's own answer: never presents "
+                                       f"{rec['never_present']}",
+                        "base": name, "patch": [], "expected": exp, "options": opts, "requires": "source",
+                        "base_origin": "context-runtime", "documents": rec["documents"],
+                        "verdict": reference_verdict(rec["response"], opts)})
+    for c in cr_sources.cases():
+        opts = dict(oracle.DEFAULT_OPTIONS)
+        exp = withheld(base_expected(bases[c["base_name"]]), c["target"])
+        shown = oracle.current(oracle.outcome(c["payload"], opts))
+        requires = "source" if c["target"] in shown else "wire"
+        out.append({"id": c["id"], "category": "producer_source",
+                    "description": f"{c['category']} lie at {c['level']} on Context Runtime's own answer ({c['base_name']})",
+                    "base": c["base_name"], "patch": diff(bases[c["base_name"]], c["payload"]), "expected": exp,
+                    "options": opts, "requires": requires, "base_origin": "context-runtime", "documents": c["documents"],
+                    "verdict": reference_verdict(c["payload"], opts)})
+    return out
 
 
 def dump(doc: Any) -> str:

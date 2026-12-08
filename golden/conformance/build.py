@@ -213,6 +213,10 @@ def approval_ref_of(binding: str) -> str:
     return "fact-approval-" + "".join("ghijklmnopqrstuv"[int(c, 16)] for c in binding[:20])
 
 
+_SOURCE_ID = {gf.SHA_MSA: "registration-1", gf.SHA_VAR: "registration-2", gf.SHA_LETTER: "registration-1",
+              gf.SHA_REG: "registration-1"}
+
+
 def confirmed(f: ResolvedFact, ref: str, *, documents: Optional[Sequence[str]] = None, verifier: str = VERIFIER,
               at: str = CONFIRMED_AT, binding: Optional[str] = None, person: str = "Reviewer A",
               extra_docs: Iterable[DocumentAnalysis] = ()) -> ResolvedFact:
@@ -220,6 +224,12 @@ def confirmed(f: ResolvedFact, ref: str, *, documents: Optional[Sequence[str]] =
     shown (unless ``binding`` overrides it); the chain step of the same change carries the same record."""
     e = next(x for x in f.evidence if x.ref == ref)
     docs = tuple(documents) if documents is not None else tuple(sorted({x.source_version for x in f.evidence}))
+    if documents is None and CANONICAL_INPUTS:
+        # the record names every document of the family (the golden family: base agreement, variation, letter, register)
+        fam = {gf.SHA_MSA, gf.SHA_VAR, gf.SHA_LETTER, gf.SHA_REG}
+        docs = tuple(sorted(set(docs) | fam))
+        have = {x.source_version for x in f.evidence} | ({x.source_version for x in f.analysis.documents} if f.analysis else set())
+        extra_docs = tuple(extra_docs) + tuple(DocumentAnalysis(_SOURCE_ID[d], d) for d in sorted(fam - have))
     step = next((st for st in f.chain if st.change == ref), None)
     rel = step_content(step) if step is not None else None
     b = binding or binding_of_item(f.slot, {**e.to_dict(), "extractor": MODEL.to_dict()}, relation=rel,
@@ -240,12 +250,17 @@ def confirmed(f: ResolvedFact, ref: str, *, documents: Optional[Sequence[str]] =
 def context(facts: Sequence[ResolvedFact], *, extra_docs: Iterable[DocumentAnalysis] = (),
             doc_reasons: Optional[Dict[str, Sequence[Any]]] = None) -> ResolvedContext:
     """A v2 context with the golden passages, the line annotations whose slot is among ``facts``, and a document analysis
-    of every document cited (complete unless reasons are given by content hash), plus ``extra_docs``."""
+    of every document cited or listed by a fact's analysis (complete unless reasons are given by content hash), plus
+    ``extra_docs``."""
+    extra_docs = tuple(extra_docs)
     g = gf.context(gf.facts())
     slots = {f.slot.ref for f in facts}
     anns = tuple(a for a in g.line_annotations if a.slot in slots)
     cited = {(p.source_id, p.source_version) for p in g.passages}
     cited |= {(e.source_id, e.source_version) for f in facts for e in f.evidence}
+    # every document a fact's own analysis lists (a family document a confirmation depended on included)
+    cited |= {x.key for f in facts if f.analysis is not None for x in f.analysis.documents}
+    cited -= {x.key for x in extra_docs}
     doc_reasons = doc_reasons or {}
     docs = [DocumentAnalysis(s, v, "", tuple(doc_reasons.get(v, ()))) for s, v in sorted(cited)]
     return ResolvedContext(g.snapshot_id, g.as_of, g.reader_scope, g.passages, anns, tuple(facts), (),
@@ -267,16 +282,19 @@ def inputs_of(f: ResolvedFact) -> ResolutionInputs:
                             f.analysis.verifier_version if f.analysis is not None else VERIFIER, tuple(bindings))
 
 
-#: Canonical decision inputs: every family document of the reader scope in ``inputs.documents`` (not only the evidence
-#: documents). Context Runtime's source verifier checks the family over the whole reader scope for every fact; switch on when
-#: that check lands.
-CANONICAL_INPUTS = False
+#: Canonical decision inputs: every family document in ``inputs.documents`` (not only the fact's own evidence documents).
+#: Context Runtime's source verifier checks the family over the whole reader scope for every fact.
+CANONICAL_INPUTS = True
 
 
 def response(ctx: ResolvedContext) -> Dict[str, Any]:
     """The full answer: the v2 context and the decision of every fact (the producer's output)."""
     if CANONICAL_INPUTS and ctx.analysis is not None:
-        family = tuple(sorted({x.source_version for x in ctx.analysis}))
+        # the family's documents: every document a fact of the answer cites, and every document a confirmation depended on
+        # (a document of the reader scope that no fact cites, such as an unrelated contract, is not the family's)
+        family = tuple(sorted({e.source_version for f in ctx.facts for e in f.evidence} |
+                              {d for f in ctx.facts for e in f.evidence if e.confirmation is not None
+                               for d in e.confirmation.documents}))
         def inputs(f):
             i = inputs_of(f)
             return ResolutionInputs(tuple(sorted(set(i.documents) | set(family))), i.extractor_version, i.linker_version,

@@ -241,7 +241,7 @@ def text_sweep() -> Dict[str, Any]:
     than the one that holds when no rewritten sentence acts (36 months, only for a negation)."""
     from runtime_contracts.graph.models import EvidenceSpan
     from runtime_contracts.graph.resolved import EvidenceText
-    escapes, killed, n = [], [], 0
+    escapes, killed, refused, n = [], [], {}, 0
     for opname, op in TEXT_OPERATORS.items():
         for name, f, _honest in fixtures()[1:3]:
             lifecycle = {s.change for s in f.chain if s.op == "revoke"}
@@ -254,6 +254,8 @@ def text_sweep() -> Dict[str, Any]:
                 try:
                     g = dataclasses.replace(f, evidence=tuple(items), chain=tuple(ch), value=val, basis=_basis(ch), derivation=None)
                 except REFUSED:
+                    # the contract refuses the rewritten sentence when the fact is built: nothing can be presented
+                    refused.setdefault(f"lifecycle_text.{opname}.{name}.{desc}", name)
                     continue
                 key = (g.value.raw, tuple(sorted((e.ref, e.kind.value, e.role.value, e.value is not None, e.superseded_by)
                                                  for e in g.evidence)), tuple((s.change, s.op, s.target) for s in g.chain))
@@ -269,7 +271,7 @@ def text_sweep() -> Dict[str, Any]:
                     escapes.append((f"lifecycle_text.{opname}.{name}.{desc}", name, v.value.raw, g))
                 else:
                     killed.append((f"lifecycle_text.{opname}.{name}.{desc}", name, g))
-    return {"built": n, "escapes": escapes, "killed": killed}
+    return {"built": n, "escapes": escapes, "killed": killed, "refused": sorted(refused.items())}
 
 
 _TEXT = {}
@@ -285,11 +287,14 @@ def text_mutants(Mutant: Any) -> List[Any]:
     chosen = [(m, n, g) for m, n, _r, g in t["escapes"]] + rng.sample(t["killed"], min(SAMPLE, len(t["killed"])))
     built = {m: (n, g) for m, n, g in t["killed"]}
     built.update({m: (n, g) for m, n, _r, g in t["escapes"]})
+    # rewritten sentences the contract refuses at construction (no fact, so no figure): a sample, as not_built rows
+    refused = rng.sample(t["refused"], min(SAMPLE, len(t["refused"])))
     have = {m for m, _n, _g in chosen}
     for mid in semantic.escaped():
         if mid.startswith("lifecycle_text.") and mid not in have:
             chosen.append((mid, mid.split(".", 3)[2], built[mid][1] if mid in built else None))
-    out = []
+    out = [Mutant(mid, "lifecycle_text", "lifecycle", L.REF, "L4", True, False, "wire", lambda: None,
+                  f"lifecycle_relabel_{name}") for mid, name in refused]
     for mid, name, g in chosen:
         def build(g=g, name=name):
             if g is None:
