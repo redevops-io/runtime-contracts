@@ -55,8 +55,9 @@ ending with its parent. It holds the refusal codes of `check_mint`, `check_narro
 ## Money
 
 `is_money_action(name)` is true when the name:
-- holds a money word anywhere (`MONEY_TOKENS`: billing, capture, charge, credit, disburse, payment, payout, refund, remit,
-  transfer);
+- holds a money word or word stem anywhere (`MONEY_TOKENS`: billing, capture, cashback, charge, compensat, credit,
+  disburse, funds, giftcard, goodwill, make_whole, payment, payout, rebate, refund, reimburs, remit, settle, transfer,
+  voucher);
 - has a money segment (`MONEY_SEGMENTS`: cash, pay, wire);
 - or matches a `MONEY_MOVEMENT` pattern.
 
