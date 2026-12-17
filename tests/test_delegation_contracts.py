@@ -174,14 +174,144 @@ def test_a_narrowed_grant_must_name_its_parent_and_a_stranger_cannot_narrow():
     assert e.value.code == "narrow_not_permitted"
 
 
-def test_revocation_by_customer_agent_or_tenant_person_only():
+def test_revocation_by_customer_agent_or_tenant_person_with_a_verified_role_only():
     g = grant(ceiling())
     assert may_revoke(g, PrincipalRef("cust-42", "user", "shop-1"))
     assert may_revoke(g, PrincipalRef("agent:dlg:g-1", "agent", "shop-1"))
-    assert may_revoke(g, PrincipalRef("person-ops-1", "user", "shop-1"))
-    assert not may_revoke(g, PrincipalRef("person-ops-1", "user", "shop-2"))
-    assert not may_revoke(g, PrincipalRef("agent:support-bot", "agent", "shop-1"))
-    assert not may_revoke(g, PrincipalRef("agent:x", "user", "shop-1"))
+    assert may_revoke(g, PrincipalRef("person-ops-1", "user", "shop-1"), role="merchant_operator")
+    assert not may_revoke(g, PrincipalRef("person-ops-1", "user", "shop-1"))                       # no verified role
+    assert not may_revoke(g, PrincipalRef("person-ops-1", "user", "shop-1"), role="  ")
+    assert not may_revoke(g, PrincipalRef("person-ops-1", "user", "shop-1", roles=("merchant_admin",)))   # asserted, not verified
+    assert not may_revoke(g, PrincipalRef("cust-43", "user", "shop-1"))                            # another customer of the tenant
+    assert not may_revoke(g, PrincipalRef("cust-42", "user", "shop-2"))                            # the same id at another tenant
+    assert not may_revoke(g, PrincipalRef("person-ops-1", "user", "shop-2"), role="merchant_operator")
+    assert not may_revoke(g, PrincipalRef("agent:support-bot", "agent", "shop-1"), role="merchant_operator")
+    assert not may_revoke(g, PrincipalRef("agent:x", "user", "shop-1"), role="merchant_operator")
+
+
+MONEY_NAMES = ("BILLING.REFUND", "Payments.charge", "retail.Refund.create", "refund.issue", "retail.claim.issue_refund",
+               "retail.order.cash_payout", "payout.create", "transfer.funds", "retail.claim.wire_transfer", "retail.payments.capture",
+               "billing", "payments", "orders.pay", "retail.claim.store_credit", "Retail.Claim.Issue_Refund")
+
+
+@pytest.mark.parametrize("name", MONEY_NAMES)
+def test_a_money_name_is_refused_however_it_is_spelled(name):
+    from runtime_contracts.delegation import is_money_action
+    assert is_money_action(name)
+    with pytest.raises(DelegationContractError) as e:
+        ceiling(actions=ACTIONS + (name,))
+    assert e.value.code == "forbidden_action"
+    with pytest.raises(DelegationContractError) as e:
+        grant(ceiling(), actions=(name,))
+    assert e.value.code == "forbidden_action"
+    d = evaluate_delegation(grant(ceiling()), ceiling(), tenant="shop-1", action=name, arguments={}, now=NOW)
+    assert not d.allowed and d.reason is DelegationReason.FORBIDDEN
+
+
+@pytest.mark.parametrize("name", ACTIONS)
+def test_the_customer_facing_names_move_no_money(name):
+    from runtime_contracts.delegation import is_money_action
+    assert not is_money_action(name)
+
+
+@pytest.mark.parametrize("pattern,name", [("billing.*", "BILLING.refund"), ("*.refund*", "orders.REFUND"),
+                                          ("*.charge.create*", "stripe.Charge.Create")])
+def test_forbidden_patterns_match_without_regard_to_case(pattern, name):
+    from runtime_contracts.delegation._common import matches_any
+    assert matches_any(name, (pattern,))
+
+
+def test_non_text_is_money_and_an_agent():
+    from runtime_contracts.delegation import is_money_action
+    assert is_money_action(None) and is_money_action(42) and is_agent_principal(None)
+    assert is_agent_principal("AGENT:x") and is_agent_principal(" agent:x")
+
+
+@pytest.mark.parametrize("value", ["g-1\n", "g-1\r", "g 1", " g-1", "", "x" * 201])
+def test_an_identifier_is_the_whole_value(value):
+    with pytest.raises(DelegationContractError):
+        grant(ceiling(), grant_id=value)
+
+
+def test_the_integration_identifier_rule_matches_the_whole_value():
+    from runtime_contracts.integration._common import IntegrationContractError, require_ident
+    assert require_ident("ord-1001", what="x") == "ord-1001"
+    with pytest.raises(IntegrationContractError):
+        require_ident("ord-1001\n", what="x")
+
+
+def test_readers_refuse_unknown_versions_and_rebuild_known_ones():
+    from runtime_contracts.delegation import DelegationRevocation, ceiling_from_record, grant_from_record, revocation_from_record
+    c = ceiling()
+    g = grant(c)
+    assert grant_from_record(g.canonical_form()) == g and ceiling_from_record(c.canonical_form()) == c
+    r = DelegationRevocation("g-1", "shop-1", "cust-42", NOW, "lost phone")
+    assert revocation_from_record(r.canonical_form()) == r
+    for fn, rec in ((grant_from_record, {**g.canonical_form(), "version": "delegation-grant/v2"}),
+                    (ceiling_from_record, {**c.canonical_form(), "version": None}),
+                    (revocation_from_record, {**r.canonical_form(), "version": "delegation-revocation/v0"}),
+                    (grant_from_record, "not a record")):
+        with pytest.raises(DelegationContractError) as e:
+            fn(rec)
+        assert e.value.code == "unsupported_version"
+    broken = g.canonical_form()
+    del broken["consent"]
+    with pytest.raises(DelegationContractError) as e:
+        grant_from_record(broken)
+    assert e.value.code == "invalid_record"
+    with pytest.raises(DelegationContractError):
+        grant_from_record({**g.canonical_form(), "grant_id": "g-1\n"})          # rebuilt: every construction rule applies
+
+
+def test_narrowing_keeps_the_consent_and_stays_inside_the_calls_left():
+    c = ceiling()
+    p = grant(c)
+    sv = ConsentEvidence("support_verified", "cust-42", "2026-12-09T23:59:00Z", "t-1", witnessed_by="person-ops-1")
+    with pytest.raises(DelegationContractError) as e:
+        check_narrow(p, _child(p, c, consent=sv), c, requested_by="agent:dlg:g-1")
+    assert e.value.code == "consent_changed"
+    with pytest.raises(DelegationContractError) as e:
+        check_narrow(p, _child(p, c), c, requested_by="agent:dlg:g-1", parent_calls_used=1)    # 20 > 20 - 1
+    assert e.value.code == "delegation_not_narrowing"
+    check_narrow(p, _child(p, c, max_calls=19), c, requested_by="agent:dlg:g-1", parent_calls_used=1)
+    with pytest.raises(DelegationContractError):
+        check_narrow(p, _child(p, c, max_calls=1), c, requested_by="agent:dlg:g-1", parent_calls_used=-1)
+    with pytest.raises(DelegationContractError) as e:
+        check_narrow(p, _child(p, c, issued_at="2026-12-09T23:59:30Z"), c, requested_by="cust-42")
+    assert e.value.code == "delegation_not_narrowing"
+    with pytest.raises(DelegationContractError) as e:
+        check_narrow(p, grant(c, parent_grant_id="g-1", parent_digest=p.content_hash), c, requested_by="cust-42")
+    assert e.value.code == "duplicate_grant"
+
+
+@pytest.mark.parametrize("arguments,reason", [
+    ({"customer_ref": ["cust-42"], "order_id": "ord-1001"}, "resource_out_of_scope"),
+    ({"customer_ref": "cust-42", "order_id": "ord-1001", "Customer_Ref": "cust-43"}, "resource_out_of_scope"),
+    ({"customer_ref": "cust-42", "order_id": "ord-1001", "ORDER-ID": "ord-2001"}, "resource_out_of_scope"),
+    ({"customer_ref": "cust-42", "order_id": "ord-1001", "amount": 99999}, "amount_invalid"),
+    ({"customer_ref": "cust-42", "order_id": "ord-1001", "requestedAmountMinor": 1}, "amount_invalid"),
+])
+def test_a_lax_schema_cannot_widen_the_resources_or_rename_the_amount(arguments, reason):
+    d = evaluate_delegation(grant(ceiling()), ceiling(), tenant="shop-1", action="retail.claim.submit", arguments=arguments, now=NOW)
+    assert not d.allowed and d.reason.value == reason
+
+
+def test_a_missing_amount_is_refused_only_where_the_action_asks_for_money():
+    args = {"customer_ref": "cust-42", "order_id": "ord-1001"}
+    g, c = grant(ceiling()), ceiling()
+    assert evaluate_delegation(g, c, tenant="shop-1", action="retail.claim.submit", arguments=args, now=NOW).allowed
+    d = evaluate_delegation(g, c, tenant="shop-1", action="retail.claim.submit", arguments=args, now=NOW, amount_required=True)
+    assert d.reason is DelegationReason.AMOUNT_INVALID
+    uncapped = grant(c, max_amount_minor=None, currency="")
+    assert evaluate_delegation(uncapped, c, tenant="shop-1", action="retail.claim.submit", arguments=args, now=NOW,
+                               amount_required=True).allowed
+
+
+def test_approver_ids_are_compared_canonically():
+    g = grant(ceiling(), consent=ConsentEvidence("support_verified", "cust-42", "2026-12-09T00:00:00Z", "t", witnessed_by="person-3"))
+    for who in ("Cust-42", " cust-42", "PERSON-3", "person-3 ", "AGENT:x", " agent:dlg:g-1", "cust-42\n"):
+        assert not may_approve(g, who), who
+    assert may_approve(g, "person-9")
 
 
 def test_no_agent_the_customer_or_the_witness_approves():

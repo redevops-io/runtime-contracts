@@ -10,6 +10,14 @@ No curated changelog is kept. History:
 ## Unreleased
 
 - Delegation contracts (additive, opt-in: `runtime_contracts.delegation`, [docs/DELEGATION_CONTRACTS.md](docs/DELEGATION_CONTRACTS.md)): `ExternalPrincipal` (`external-principal/v1`), `DelegationCeiling` (`delegation-ceiling/v1`), `DelegationGrant` with `ConsentEvidence` (`delegation-grant/v1`), `DelegationRevocation` (`delegation-revocation/v1`), and `check_mint`, `check_narrow`, `may_revoke`, `may_approve`, `evaluate_delegation`. New fixture `golden/delegation.json`. No existing export, hash or golden file changed.
+  - Money: `is_money_action` matches money words and segments with case and width ignored (`MONEY_TOKENS`, `MONEY_SEGMENTS`), and ceilings and grants refuse such actions when built.
+  - Readers `ceiling_from_record`, `grant_from_record` and `revocation_from_record` refuse unknown versions.
+  - `may_revoke(..., role=)` takes the verified role. Another customer of the same tenant may not revoke.
+  - `check_narrow(..., parent_calls_used=)` keeps the consent and the start, and caps calls at what the parent has left.
+  - `evaluate_delegation(..., amount_required=)`. `customer_ref` is scalar. Look-alike argument names are refused.
+  - `may_approve` compares canonical ids.
+  - Golden vectors pin the order of reasons, the boundaries and the refusal codes.
+- `runtime_contracts.integration`: identifiers are matched as whole values (`fullmatch`). A trailing newline was accepted before.
 
 ## v0.3.20 (2026-12-08)
 

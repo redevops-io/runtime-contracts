@@ -29,12 +29,12 @@ Rules every implementation enforces (``check_mint``, ``check_narrow``, ``may_rev
 
 Additive: ``runtime_contracts.__all__`` and every existing golden file are unchanged.
 """
-from ._common import DelegationContractError, is_agent_principal
-from .ceiling import DELEGATION_CEILING_CONTRACT_VERSION, MONEY_MOVEMENT, DelegationCeiling
+from ._common import MONEY_SEGMENTS, MONEY_TOKENS, DelegationContractError, canonical_id, is_agent_principal, is_money_action
+from .ceiling import DELEGATION_CEILING_CONTRACT_VERSION, MONEY_MOVEMENT, DelegationCeiling, ceiling_from_record
 from .grant import (
     AGENT_CLAIM_EVIDENCE, CONSENT_METHODS, CUSTOMER_REF, DELEGATION_GRANT_CONTRACT_VERSION, DELEGATION_REVOCATION_CONTRACT_VERSION, ConsentEvidence,
     DelegationDecision, DelegationGrant, DelegationReason, DelegationRevocation, check_mint, check_narrow,
-    evaluate_delegation, may_approve, may_revoke,
+    evaluate_delegation, grant_from_record, may_approve, may_revoke, revocation_from_record,
 )
 from .principal import (
     DELEGATED_PREFIX, EXTERNAL_PRINCIPAL_CONTRACT_VERSION, ExternalPrincipal, PrincipalKind,
@@ -45,7 +45,8 @@ SUPPORTED_VERSIONS = frozenset({EXTERNAL_PRINCIPAL_CONTRACT_VERSION, DELEGATION_
                                 DELEGATION_GRANT_CONTRACT_VERSION, DELEGATION_REVOCATION_CONTRACT_VERSION})
 
 __all__ = [
-    "DelegationContractError", "is_agent_principal", "SUPPORTED_VERSIONS",
+    "DelegationContractError", "is_agent_principal", "canonical_id", "is_money_action", "MONEY_TOKENS", "MONEY_SEGMENTS",
+    "SUPPORTED_VERSIONS", "ceiling_from_record", "grant_from_record", "revocation_from_record",
     "EXTERNAL_PRINCIPAL_CONTRACT_VERSION", "DELEGATED_PREFIX", "ExternalPrincipal", "PrincipalKind",
     "DELEGATION_CEILING_CONTRACT_VERSION", "MONEY_MOVEMENT", "DelegationCeiling",
     "DELEGATION_GRANT_CONTRACT_VERSION", "DELEGATION_REVOCATION_CONTRACT_VERSION", "AGENT_CLAIM_EVIDENCE", "CONSENT_METHODS",
