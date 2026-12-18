@@ -26,8 +26,9 @@ def instant(value: str, *, what: str) -> datetime:
 
 
 def require_ident(value: str, *, what: str) -> str:
-    """An opaque, non-secret identifier: no whitespace, no wildcard, bounded length."""
-    if not isinstance(value, str) or not _IDENT.match(value):
+    """An opaque, non-secret identifier: no whitespace, no wildcard, bounded length. The whole value is matched (``$`` alone
+    would accept a trailing newline)."""
+    if not isinstance(value, str) or not _IDENT.fullmatch(value):
         raise IntegrationContractError(f"{what} must be a non-empty identifier of 1-200 characters without whitespace")
     return value
 

@@ -7,6 +7,18 @@ No curated changelog is kept. History:
 - Release rules and what each version number means: [docs/RELEASE_DISCIPLINE.md](docs/RELEASE_DISCIPLINE.md).
 - `git log --oneline v0.3.13..v0.3.14` style ranges give per-release changes.
 
+## Unreleased
+
+- Delegation contracts (additive, opt-in: `runtime_contracts.delegation`, [docs/DELEGATION_CONTRACTS.md](docs/DELEGATION_CONTRACTS.md)): `ExternalPrincipal` (`external-principal/v1`), `DelegationCeiling` (`delegation-ceiling/v1`), `DelegationGrant` with `ConsentEvidence` (`delegation-grant/v1`), `DelegationRevocation` (`delegation-revocation/v1`), and `check_mint`, `check_narrow`, `may_revoke`, `may_approve`, `evaluate_delegation`. New fixture `golden/delegation.json`. No existing export, hash or golden file changed.
+  - Money: `is_money_action` matches money words and segments with case and width ignored (`MONEY_TOKENS`, `MONEY_SEGMENTS`), and ceilings and grants refuse such actions when built. The words include reimbursement, settlement, compensation, cashback, rebates, vouchers, gift cards, goodwill, funds and make-whole.
+  - Readers `ceiling_from_record`, `grant_from_record` and `revocation_from_record` refuse unknown versions.
+  - `may_revoke(..., role=)` takes the verified role. Another customer of the same tenant may not revoke.
+  - `check_narrow(..., parent_calls_used=)` keeps the consent and the start, and caps calls at what the parent has left.
+  - `evaluate_delegation(..., amount_required=)`. `customer_ref` is scalar. Look-alike argument names are refused.
+  - `may_approve` compares canonical ids.
+  - Golden vectors pin the order of reasons, the boundaries and the refusal codes.
+- `runtime_contracts.integration`: identifiers are matched as whole values (`fullmatch`). A trailing newline was accepted before.
+
 ## v0.3.20 (2026-12-08)
 
 - Resolution contract for resolved contract facts (graph, additive): the per-fact `FactDecision`, the `aos.resolution-response/v1` envelope, explicit analysis-completeness states, a `HumanConfirmation` record bound to exactly what was shown, and one shared validator, `validate_resolved.present()`. A `v2` fact or context presents a figure only when the contract derives from admissible evidence that it is current; producer labels are never trusted on their own. Existing `v1` golden ids and wire forms are unchanged; a `v1` object stays readable but never presents a value.

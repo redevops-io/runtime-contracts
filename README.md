@@ -178,6 +178,14 @@ integer minor units and typed vendor extensions, `ContactPoint` (email, E.164 ph
 `InteractionEvent`, extended additively. Opt-in: import `runtime_contracts.business`; nothing is re-exported at top level and no
 existing hash, schema or golden file changed. See [docs/BUSINESS_CONTRACTS.md](docs/BUSINESS_CONTRACTS.md).
 
+**Delegation contracts (`runtime_contracts/delegation/`)** — who may act through an agent gateway, and under whose authority:
+`ExternalPrincipal` (a tenant's agent, a customer's agent, a runtime agent; a view mapping onto `ExecutionIdentity`),
+`DelegationCeiling` (the most a tenant lets customers delegate; money movement always forbidden), `DelegationGrant` (one
+customer's explicit, expiring, consented delegation to one agent, bound to that customer; it can only narrow) and an
+append-only `DelegationRevocation`, with the mint, narrow, revoke, approve and evaluate rules. Opt-in: import
+`runtime_contracts.delegation`; nothing is re-exported at top level and no existing hash, schema or golden file changed.
+See [docs/DELEGATION_CONTRACTS.md](docs/DELEGATION_CONTRACTS.md).
+
 **Bounded decision provider protocol (`protocol/decision_provider.py`)** — the
 shared `decision-provider/v1` request/result contract for rules, compact
 decision models, LLM adapters and learned policies. A provider scores or selects
