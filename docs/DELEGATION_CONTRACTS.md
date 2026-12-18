@@ -55,15 +55,26 @@ ending with its parent. It holds the refusal codes of `check_mint`, `check_narro
 ## Money
 
 `is_money_action(name)` is true when the name:
-- holds a money word or word stem anywhere (`MONEY_TOKENS`: billing, capture, cashback, charge, compensat, credit,
-  disburse, funds, giftcard, goodwill, make_whole, payment, payout, rebate, refund, reimburs, remit, settle, transfer,
-  voucher);
+- holds a money word or word stem anywhere (`MONEY_TOKENS`):
+  - billing, capture, cashback, charge, compensat, credit, disburse, funds, giftcard, goodwill, make_whole, payment,
+    payout, rebate, refund, reimburs, remit, settle, transfer, voucher;
+  - adjust_balance, award, balance_adjust, cashout, coupon, deposit, discount, indemn, make_good, money, paid, payback,
+    refnd, reimb, repay, restitut, top_up, waive, write_off;
+  - in other languages: dedommag, devoluc, erstattung, pagament, pagar, paiement, reembols, reintegr, rembours, rimbors,
+    verguet, vergut, zahlung;
 - has a money segment (`MONEY_SEGMENTS`: cash, pay, wire);
 - or matches a `MONEY_MOVEMENT` pattern.
 
-Case and width are ignored, and a name that is not text counts as money. A ceiling or a grant that includes such an
-action is refused when it is built, and `evaluate_delegation` refuses the action as `forbidden`. If a name is refused but
-moves no money, rename it; it is never allowed as it is.
+Words are matched with case, width, accents and every separator dropped: `make-whole`, `MakeWhole` and `make_whole` are
+one spelling, and `Rückzahlung` is `ruckzahlung`. They are matched again with the digits 0, 1, 3, 4, 5 and 7 read as
+the letters they stand in for (`r3fund`). A camel-case boundary separates segments (`orders.sendPay`). A name that is
+not text counts as money. A ceiling or a grant that includes such an action is refused when it is built, and
+`evaluate_delegation` refuses the action as `forbidden`. If a name is refused but moves no money, rename it; it is never
+allowed as it is.
+
+This list is a deny-list, so it is defence in depth and never complete. A conforming runtime admits a customer
+delegation only for an explicit allow-list of actions that it names itself (a closed vocabulary). The money rule only
+refuses; it never adds an action.
 
 ## Identifiers
 

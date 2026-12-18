@@ -208,7 +208,29 @@ def test_a_money_name_is_refused_however_it_is_spelled(name):
     assert not d.allowed and d.reason is DelegationReason.FORBIDDEN
 
 
-@pytest.mark.parametrize("name", ACTIONS)
+def _golden_money_names():
+    from golden.delegation import MONEY_NAMES as GOLDEN_MONEY, MONEY_TEXT
+    return GOLDEN_MONEY + MONEY_TEXT
+
+
+@pytest.mark.parametrize("name", _golden_money_names())
+def test_other_money_words_spellings_and_languages_are_money(name):
+    from runtime_contracts.delegation import is_money_action
+    assert is_money_action(name)
+    assert is_money_action(name.replace(".", "-"))
+    if name != "orders.sendPay":                                   # upper case hides the camel-case segment boundary
+        assert is_money_action(name.upper())
+
+
+@pytest.mark.parametrize("name", ["retail.claim.make-whole", "retail.claim.MakeWhole", "retail.claim.MAKE_WHOLE", "retail.claim.r3fund",
+                                  "retail.claim.Rückerstattung", "retail.claim.re­fund", "orders.sendPay", "retail.claim.ｍａｋｅ－ｗｈｏｌｅ"])
+def test_separators_camel_case_accents_and_lookalike_digits_do_not_hide_a_money_word(name):
+    from runtime_contracts.delegation import is_money_action
+    assert is_money_action(name)
+
+
+@pytest.mark.parametrize("name", ACTIONS + ("retail.claim.withdraw", "retail.claim.fundamental_check", "retail.catalog.display",
+                                            "retail.claim.replay_status", "retail.order.track_parcel", "retail.loyalty.rewards"))
 def test_the_customer_facing_names_move_no_money(name):
     from runtime_contracts.delegation import is_money_action
     assert not is_money_action(name)
